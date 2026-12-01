@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// The second tab: what the app is, which map it draws, and the countries downloaded for
-/// OpenStreetMap.
+/// The second tab: what the app is, the unit, which map it draws, and the countries downloaded
+/// for OpenStreetMap.
 struct SettingsView: View {
+    @AppStorage("speedUnit") private var unit: SpeedUnit = .kilometersPerHour
     @AppStorage("map") private var map: MapChoice = .apple
     @EnvironmentObject private var countryMaps: CountryMapStore
 
@@ -14,6 +15,15 @@ struct SettingsView: View {
                     Link("Speedtrack on GitHub", destination: ProjectPage.repository)
                 } footer: {
                     Text("Made for train and plane travel, and also for walking, running and cycling. Do not use it while driving.")
+                }
+                Section {
+                    Picker("Unit", selection: $unit) {
+                        ForEach(SpeedUnit.allCases) { option in
+                            Text(option.title).tag(option)
+                        }
+                    }
+                } header: {
+                    Text("Speed")
                 }
                 Section {
                     Picker("Map", selection: $map) {

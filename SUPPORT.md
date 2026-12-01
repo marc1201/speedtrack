@@ -9,6 +9,7 @@ Speedtrack is an iPhone app that shows how fast you are moving and where you are
   shows within seconds. In min/km and min/mi, standing still always shows "--", because there is
   no pace. Once a speed has been measured, the last one stays on screen in grey until a new one
   arrives.
+- **Where is the unit?** In the app's Settings, which choose km/h, m/s, mph, min/km or min/mi.
 - **"Turn on Precise Location in Settings."** The speed needs precise location. In the iPhone's
   Settings, open Privacy & Security, then Location Services, then Speedtrack, and turn on Precise
   Location.

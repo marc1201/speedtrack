@@ -2,7 +2,8 @@
 
 A small native iOS app that shows how fast the device is moving and where it is on a map, using
 SwiftUI, CoreLocation, CoreMotion, MapKit and [MapLibre Native](https://maplibre.org). Settings
-chooses the map: Apple's, built-in outlines made from [Natural Earth](https://www.naturalearthdata.com)
+chooses the unit and the map: Apple's, built-in outlines made from
+[Natural Earth](https://www.naturalearthdata.com)
 data, which is in the public domain, or OpenStreetMap for countries downloaded once and used
 offline. The OpenStreetMap data is © OpenStreetMap contributors, prepared by
 [Protomaps](https://protomaps.com). The label font is Noto Sans, under the SIL Open Font License.

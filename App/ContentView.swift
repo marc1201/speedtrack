@@ -8,7 +8,7 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 24) {
             // Redrawn every second, so a speed that stops updating turns grey.
             TimelineView(.periodic(from: .now, by: 1)) { timeline in
                 let speed = monitor.speedometer.shown(in: unit, at: timeline.date)
@@ -60,16 +60,9 @@ struct ContentView: View {
             }
             // The numbers and the map always get the same height, by Marc's word of 2026-11-18: on
             // a short or wide screen the speed shrinks, not the map. Both take any height offered,
-            // so the stack gives them equal shares of the room the unit picker leaves.
+            // so the stack gives them equal shares. The unit is chosen in Settings, by Marc's word
+            // of 2026-12-01.
             .frame(maxHeight: .infinity)
-            Picker("Unit", selection: $unit) {
-                ForEach(SpeedUnit.allCases) { option in
-                    Text(option.title).tag(option)
-                }
-            }
-            .pickerStyle(.segmented)
-            .padding(.top, 24)
-            .padding(.bottom, 8)
             mapView
                 .frame(maxHeight: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: 12))

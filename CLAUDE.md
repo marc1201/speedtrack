@@ -21,7 +21,8 @@ project.
   that needs only Foundation, and are unit-tested; `ci/local-check.sh` lists their files.
   `SpeedMonitor` wraps CoreLocation and CoreMotion, and `Connectivity` the Network framework's path
   monitor. `ContentView` shows the number, the status line, the top speed of the day and the map;
-  `SettingsView`, the second tab, chooses the map and downloads countries.
+  `SettingsView`, the second tab, chooses the unit and the map, and downloads countries. The unit
+  moved there from under the number by Marc's word of 2026-12-01.
 - The map is one of three, chosen in Settings (`MapChoice`). Apple's (`PositionMap`) draws the
   built-in overview on top without internet. Outlines is that overview alone, `App/OverviewMap.dat`
   from Natural Earth, which is in the public domain. OpenStreetMap draws downloaded countries over
