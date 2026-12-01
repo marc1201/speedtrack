@@ -23,6 +23,18 @@
       "bytes": 887961169,
       "sha256": "7e1afeedfa591f044ac4666d4bf24313a336de8f845b720317aa8d7c6f0ac1ce",
       "title": "Germany"
+    },
+    {
+      "name": "fr-z12-20261201.pmtiles",
+      "bytes": 673116617,
+      "sha256": "1eaef549594c2746d32a29b5d4538afc4fa93e8d350686f22c6e06cceaf4a8eb",
+      "title": "France"
+    },
+    {
+      "name": "es-z12-20261201.pmtiles",
+      "bytes": 305726850,
+      "sha256": "b532ff093bb5ac7fd5b837c218b6a4a10fb3d1ec633a5961aed58c856a1deccd",
+      "title": "Spain"
     }
   ]
 }
