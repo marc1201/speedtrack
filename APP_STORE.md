@@ -63,8 +63,9 @@ app exactly.
   access (links open Safari), user-generated content, social media, messaging, advertising,
   gambling, loot boxes, shared location, and dating and relationships. Every content question is
   None. Not "Made for Kids". The store job sets these answers, except shared location and dating
-  and relationships: Apple asks those from 2026-11-16 and has no attribute for them, so Marc answers
-  them in the console. The job set the others on 2026-11-18, and Marc answered both No that day.
+  and relationships, which Apple asks from 2026-11-16: they stay Marc's by his decision, and the job
+  neither reads nor sets them, although Apple's API now names them `sharedLocation` and
+  `datingAndRelationships`. The job set the others on 2026-11-18, and Marc answered both No that day.
 - **Content rights:** the app shows third-party content (OpenStreetMap, Natural Earth, Apple Maps)
   and has the rights to it.
 - **Export compliance:** answered by `ITSAppUsesNonExemptEncryption` = NO in `App/Info.plist`: the
