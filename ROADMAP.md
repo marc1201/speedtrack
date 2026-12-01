@@ -14,3 +14,9 @@ since 2026-12-01 France and Spain, about 2.33 GB in all, from `maps.1201.de` on 
 - **More countries, fresher data:** each is one more run of `tools/extract-country-map.py` and a new
   dated entry in `App/CountryMaps.json`, which ships with a release. The box's maps verb takes 12
   files and 4 GiB at most, which leaves 6 files and about 1.97 GB.
+
+## Android
+
+On 2026-12-01 Marc asked for a concept of an Android port, concept only for now, and for a way to
+test it without an Android phone. `ANDROID.md` holds the concept and the decisions it needs from
+him. Nothing is built.

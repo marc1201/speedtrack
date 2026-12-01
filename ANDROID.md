@@ -1,0 +1,255 @@
+# Android port: a concept
+
+Concept only, 1 December 2026: nothing is built, and nothing here is a rule yet. iOS 1.0.4 is the
+reference. † marks a fact newer than Claude's training, seen only at its source on 2026-12-01.
+
+## What the port is, and what it leaves out
+
+- A native Android app in `android/` of this repository, in Kotlin and Jetpack Compose, for phones
+  with GPS on Android 9 or later. It has the features of iOS 1.0.4 and the same promises: no
+  account, no analytics, location only while on screen, one tapped download from `maps.1201.de`.
+- Left out:
+  - Apple's map, which has no counterpart, so there is no online map at first.
+  - Google Play services, Firebase and any tracking library.
+  - Downloads that go on in the background, as on iOS.
+  - A tablet design. Android 16 ignores a portrait lock on large screens, so landscape must work.
+  - Changes to the iOS app beyond one test file, and distribution until Marc decides it.
+
+## Recommendation
+
+Build a native Kotlin and Compose app whose logic mirrors, one to one, the eight Swift files that
+need only Foundation, kept in step by golden vectors that the Swift code writes; the map data in
+`App/` is used in place. Location comes from the platform's GPS provider, not Google Play services,
+and the map from MapLibre's OpenGL build, which draws only files on the phone. Start lean, with the
+speed, the units, the top speed and the permission states in about 1,000 lines, then grow to full
+parity at about 3,000. Test without a phone in GitHub Actions: JVM tests on every push, and a
+headless emulator that replays a synthetic train ride and flight, checks the screen and records a
+video Marc can watch on his iPhone, for no money and with no credential; his one step is committing
+one workflow file. Distribution waits: Google Play's internal track, the TestFlight counterpart,
+would bring an upload key, Speedtrack's second credential, and a Google identity for its API.
+
+## Architecture
+
+The 11 UI and platform files (1,300 lines) are Apple-only, so every route writes them again. The
+routes differ in what they do with the 8 logic files (1,060 lines) that need only Foundation.
+
+| Route | Lines | Main cost | Verdict |
+|---|---|---|---|
+| A. Kotlin and Compose, logic mirrored, vectors | ~3,000 | logic written twice | recommended |
+| B. Swift SDK for Android, the 8 files via JNI | ~2,000 | +30 to 60 MB per ABI | later spike |
+| C. Kotlin Multiplatform for both apps | ~4,000 | Gradle where Apple signs | breaks rules |
+| D. Skip, SwiftUI turned into Compose | ~1,500 + rework | plugin where Apple signs | breaks rules |
+| E. Flutter or React Native, Android only | ~3,500 | third language, runtime | no gain |
+
+B is official since Swift 6.3 and could later replace A's logic module, because the vectors are
+the contract, but swift-java has no stable API before 1.0. C and D need code where Apple signs, or
+a `ci_scripts` file, which the project forbids. E adds a third language and a runtime.
+
+Route A in detail:
+
+- `android/logic` is a Gradle build of its own: plain Kotlin, one file per Swift logic file, with
+  the same names, constants and comments. It needs no Android SDK, so the box tests it, capped at
+  2 GB, without a daemon and with the Kotlin compiler in-process.
+- `spec/*.json` holds golden vectors that the Swift code writes on the box. XCTest and the Kotlin
+  tests both check them, so a drift fails the push. A logic change lands in Swift first.
+- They catch real traps. Swift prints `%.0f` of 2.5 as "2" where Java's rule gives "3", and rounds
+  -2.5 to -3 where Kotlin's `roundToInt` gives -2. So Kotlin rounds through `BigDecimal`:
+  `HALF_EVEN` for printed labels, `HALF_UP` for `rounded()`. ICU's grouping spaces are normalised.
+- `App/` stays the one source: the glyph folder becomes an asset folder, a Gradle task copies the
+  outlines and the country list, and MapLibre Android's own licence is fetched pinned.
+- Dependencies are pinned by SHA-256 in `gradle/verification-metadata.xml`, as `Package.resolved`
+  pins them on iOS. Android Studio never opens `android/` on the Mac, because a Gradle sync runs
+  code the push token can change, as Xcode can.
+- The cost: each logic change is written twice. 18 of 105 commits so far touched those files.
+
+## iOS to Android
+
+| iOS | Android |
+|---|---|
+| iOS 17 or later | Android 9 or later (minSdk 28); targetSdk 36, as Play requires† |
+| CLLocationManager | LocationManager's GPS provider through LocationManagerCompat, every second |
+| `speed`, `course` | `getSpeed()` if `hasSpeed()`, `getBearing()` if `hasBearing()` |
+| `altitude`, above sea level | WGS84 ellipsoid height, converted on 14+, tens of metres off below |
+| a fix's time | its age in elapsed realtime, never `getTime()` ([satellite clock][time]) |
+| CoreMotion acceleration in g | accelerometer through Google's gravity filter, divided by 9.80665 |
+| Precise Location off | approximate access strips speed too: ask FINE and COARSE together |
+| usage string in the prompt | an explanation first: the system dialog takes no text from the app |
+| scene phase, idle timer | `onStart` and `onStop`, `Modifier.keepScreenOn()` |
+| UserDefaults | SharedPreferences under the same keys |
+| `Library/Maps`, not backed up | `noBackupFilesDir` |
+| URLSession, Low Data Mode | HttpURLConnection with Range, Data Saver |
+| `UIRequiredDeviceCapabilities` gps | `uses-feature android.hardware.location.gps`, required |
+| `Locale.measurementSystem` | `LocaleData.getMeasurementSystem`, Android 9+ |
+| `vc.1201.speedtrack` | invalid: each part must start with a letter ([rule][appid]) |
+
+## Maps
+
+- MapLibre Native Android (BSD-2) at an exact version, as `android-sdk-opengl`: about 11 MB of
+  native code per 64-bit ABI. The default `android-sdk` renders only with Vulkan and declares it
+  required†, so Play would hide the app from phones without it ([artifacts][vulkan]).
+- Countries as `pmtiles://file://` from `noBackupFilesDir`, the same files and list as iOS.
+  Outlines from a Kotlin `OverviewMap`, as GeoJSON. The position from the app's own fixes.
+- Glyphs ship as assets and load as `asset://`, which invariant 5 would have to accept, because
+  it asks for `file://`. Otherwise the app copies 6.2 MB at first start.
+- No online map. Google's needs Play services, a key in the APK and billing, and it sees the area
+  on screen. An online OpenStreetMap service would show the area to a third party.
+- Test APKs carry arm64-v8a and x86_64 only. MapLibre 13.8.0† is 16 KB aligned, which Play requires
+  from the first upload, and CI checks it.
+
+## Privacy
+
+The iOS promises hold. Android adds traps, each with its fix:
+
+- Permissions, checked in the merged manifest: FINE and COARSE location, INTERNET and
+  ACCESS_NETWORK_STATE. MapLibre's ACCESS_WIFI_STATE is removed. Never background location, never
+  a foreground service.
+- Updates and the sensor stop in `onStop`. No fix goes into a log or into saved state, which
+  Android keeps outside the process, so MapLibre's camera, which follows the user, is not saved
+  either. Its ambient cache, which may hold PMTiles tiles since 13.3.0†, is set to zero.
+- Backup includes only the preferences file, in both the cloud and the device-transfer rules,
+  plus the older format for Android 9 to 11. Otherwise Auto Backup takes the app's files and,
+  once they pass 25 MB as one country does, backs up nothing at all ([Auto Backup][backup]).
+- The download sends its own User-Agent, because the default names the phone's model, and
+  `Accept-Encoding: identity`, because Android asks for gzip and then hides the real length
+  ([HttpURLConnection][http]). No redirects, no retry. A test records the headers that go out.
+- `PRIVACY.md` gains Android wording when the app ships: Google's backup, end-to-end encrypted
+  with a screen lock, the settings path, the headers and the permissions.
+- Invariants 3 and 5 name MapLibre as the one dependency. On Android it brings OkHttp, Okio, Gson,
+  Timber and coroutines, and Compose needs AndroidX. All are pinned; the wording is Marc's.
+
+## Testing without an Android phone
+
+The VPS has no KVM, so it cannot run an emulator. GitHub's Linux runners can, free for this public
+repository. The beginning needs no phone, no account, no credential and no money.
+
+### The beginning
+
+1. **Session:** builds the logic, the vectors and their tests; the box runs them.
+2. **Session:** drafts `.github/workflows/android.yml`, a thin wrapper like `ios.yml`: a push to
+   main, a Linux runner, `contents: read`, no secret, actions pinned by hash, one step running
+   `ci/android-build-test.sh`. The 1201-assistant session reviews it and prints it for Marc.
+3. **Marc, once, about 5 minutes:** commits it. Expected: the next push shows a job `android`.
+4. **Every push:** a debug APK, the JVM tests, then a headless emulator (Android 16, x86_64,
+   software GPU). Tests feed one fix a second through a test location provider and check the
+   screen: a train to 300 km/h with a 10-second tunnel gap, and from phase 2 a flight at 900 km/h
+   and 11,000 m that must switch airplane mode on after about 40 seconds and show "NE 45°". The
+   job records the screen and prints a text summary that the session reads with `gh-runs`.
+5. **Marc, when he likes:** opens the run on GitHub, signed in, on the iPhone or the Mac, and
+   plays the video of the ride. Nothing is due per build.
+
+The job never downloads from `maps.1201.de`, whose 10 GB a day are for users; it uses a local
+server and a small fixture file. Any signed-in GitHub user can read the artifacts, so routes are
+synthetic, never a real trip. The run time, perhaps 10 to 15 minutes, is unmeasured.
+
+### Later
+
+- **Tapping through before a phone, optional:**
+  - Android Device Streaming† (recommended): a real Pixel or Samsung in Google's data centre,
+    mirrored on the Mac by the Android CLI, 30 free minutes a month ([streaming][stream]). The APK
+    runs on Google's phone. It needs a Firebase project and a Google login on the Mac, from an
+    account that cannot publish the app. The phone stands still, so a debug-only "play a ride",
+    about 50 lines, feeds it the tests' routes.
+  - Appetize† in Safari: no install, 30 free minutes a month in 3-minute sessions, upload by hand.
+  - The emulator on the Mac: the most motion, but repository code then runs in a VM that reaches
+    the Mac's localhost, network and internet ([10.0.2.2][loop]), and it wants 16 GB of RAM.
+- **Once Play exists:** the internal track, and pre-launch reports on Google's devices.
+- **A test phone, when phase 2 is green:** `adb install` from the Mac, which needs no developer
+  verification, GPSTest for the satellites, then trains and flights beside the iPhone. Each CI
+  build has its own debug key, so each install first removes the old build and its countries.
+
+## Release route
+
+Google Play never builds from source. Only F-Droid builds and signs on its own side.
+
+- **Stage 0, now:** nothing ships. Actions builds and tests and holds nothing.
+- **Stage 1, when testers should hold the app:** Play's internal track, the TestFlight
+  counterpart: up to 100 testers, builds within minutes, only the first release reviewed.
+  - An organisation account for the company: US$25 once, its D-U-N-S number, 1201.de verified,
+    an ID, a company document and a developer phone. Play shows its address, email and phone.
+  - Play App Signing: Google holds the app's key, and we hold an upload key that Google can reset.
+  - `play.yml`, reviewed like `store.yml` and committed by Marc, starts on a release file under
+    `android/`, never `release/`. Job `build` holds nothing. Job `sign` checks out nothing and runs
+    `jarsigner` with the upload key, its one secret. Job `upload` stores no secret: Workload
+    Identity Federation, pinned to this repository, `main` and the workflow, gives it a short-lived
+    Google token, and `curl` puts the bundle on the track with `ERROR_IF_IN_REVIEW`, because the
+    default cancels a review in progress ([edits.commit][commit]).
+  - Once by hand: the first bundle, because the API needs an app that has one.
+  - The result comes as Play Console mail, read through the assistant, as for App Store Connect.
+- **Stage 2:** production by a promotion commit that points production at an uploaded build.
+- **Once, in the Console:** Data safety, where Apple's "Data Not Collected" does not carry over by
+  itself; a precise-location declaration from December 2026† ([policy][fine]), where continuous
+  tracking while the app is open is an allowed case; trader status, where trader is the safe
+  answer for a company; and a privacy policy that covers Android.
+- **F-Droid, optional:** builds and signs itself and needs no credential of ours, but it has no
+  test track, takes days per version and needs a git tag per release, which the box cannot push.
+- **Not recommended:** GitHub Releases, where our own key would be the app's permanent identity.
+
+Marc's trade-offs: the upload key would be Speedtrack's second credential after `ASC_KEY_P8`, with
+a dated row in the deployment table, and the sign job runs a tool on the build next to it. The
+federated identity stores nothing; Cloud KMS would avoid the stored key for about 300 more lines.
+
+## Phases
+
+1. **Lean app:** SpeedReading, StillnessDetector and LocationAccess (272 of the 1,060 logic lines)
+   with their vectors, location, motion, the speed screen, the unit, the top speed, no native
+   library; `android.yml` with the train test. About 1,000 lines, 120 of them CI. Marc: one commit.
+2. **Full parity:** airplane mode, both maps, downloads, licences, the flight test, videos and
+   screenshots. About 2,000 lines more, 230 of them CI. Marc: nothing.
+3. **Hands-on, optional:** the debug ride, about 50 lines. Marc: a Firebase project and a login.
+4. **Test phone:** no code. Marc: buys one.
+5. **Play internal track:** `play.yml`, about 250 inline lines, and a build script of about 80.
+   Marc: about 20 console steps over days of verification, US$25 and the upload key.
+6. **Production or F-Droid:** a few dozen lines each.
+
+## Decisions for Marc
+
+Before phase 1:
+
+1. **Scope:** lean first, about 1,000 lines, or full parity, about 3,000. Recommended: lean first.
+2. **Route:** A, Kotlin checked by vectors, or B, the Swift SDK for Android. Recommended: A, with
+   B as a spike once swift-java reaches 1.0.
+3. **Online map:** none, Google's, or an online OpenStreetMap service. Recommended: none.
+4. **`android.yml`:** one commit, no secret. Recommended: yes, when phase 1 starts, with no `paths`
+   filter on `ios.yml`, because a release needs a green iOS run of its exact commit.
+5. **Rules text:** invariants 3 to 5 gain the Android traps, MapLibre's dependencies and
+   `asset://` for files inside the APK. Recommended: accept them with phase 1.
+6. **Trying the app before a phone:** the CI videos, Device Streaming, Appetize or the emulator on
+   the Mac. Recommended: the videos, plus Device Streaming for tapping through.
+7. **A read-only `gh-runs` artifact verb,** one install line. Recommended: yes, if nothing widens.
+
+Later:
+
+8. **Distribution:** Play, with the upload key as a second credential; F-Droid alone, with tags;
+   or neither. Recommended: Play, with production by promotion commit rather than a new click.
+9. **Application ID,** permanent once published. Recommended: `vc.einszweinulleins.speedtrack`.
+10. **The phone.** Recommended: a Pixel 8 or later, refurbished is fine, once phase 2 is green.
+
+## Open questions and risks
+
+- Untested: MapLibre and screen recording on the emulator's software renderer, the 888 MB Germany
+  file on Android, Gradle under the box's 2 GB cap, and inline video in iOS Safari.
+- A phone's clock can be seconds off GPS time in airplane mode. Ages from elapsed realtime avoid
+  it; an emulator test with a wrong clock checks it, which the vectors cannot.
+- Phone makers can change what airplane mode turns off. AOSP leaves GNSS on, so the Settings text
+  may need "on most phones".
+- Only a real phone shows whether fixes come fast enough for the flight check (15 in 20 seconds)
+  and whether the filtered accelerometer matches CoreMotion at 0.03 g.
+- CI tests Android 16 first; Android 9 to 13 need a second, shorter emulator pass.
+- Two languages: a feature that was never ported stays invisible to the vectors.
+- Developer verification† reaches all certified phones in 2027. A browser install of an
+  unregistered APK then needs a one-time flow with a 24-hour wait. adb installs are exempt, and
+  Play registers its own apps ([verification][verify]).
+- Play documents the 12-tester test and the device check for personal accounts only, and fastlane,
+  not Google, documents federated tokens for its API. A rejection costs a click.
+- Android users would share `maps.1201.de`'s 10 GB a day and 100 GB a month with iOS users.
+
+[time]: https://developer.android.com/reference/android/location/Location#getTime()
+[appid]: https://developer.android.com/build/configure-app-module
+[vulkan]: https://maplibre.org/maplibre-native/android/examples/artifacts/
+[backup]: https://developer.android.com/identity/data/autobackup
+[http]: https://developer.android.com/reference/java/net/HttpURLConnection
+[stream]: https://developer.android.com/studio/run/android-device-streaming
+[loop]: https://developer.android.com/studio/run/emulator-networking-address
+[commit]: https://developers.google.com/android-publisher/api-ref/rest/v3/edits/commit
+[fine]: https://support.google.com/googleplay/android-developer/answer/17033915
+[verify]: https://developer.android.com/developer-verification
