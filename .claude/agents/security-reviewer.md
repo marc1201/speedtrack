@@ -55,8 +55,11 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    the app's own UserDefaults on the phone, so also in the phone's backup, and the app sends them
    nowhere. Since 2026-11-10 the map is Apple's: MapKit loads the area on screen from Apple's
    servers, so Apple sees that area, and the system may cache it. The country downloads of
-   invariant 5 carry no location. Storing anything else from location, or more than that one speed,
-   or sending location anywhere else, is HIGH. The usage string says what the app really does.
+   invariant 5 carry no location. Airplane mode's trends (`FlightInstruments`) hold the speed and
+   altitude of the last half minute in memory only, and `SpeedMonitor` drops them whenever the app
+   leaves the screen: keeping them longer, or anywhere else, counts as storing. Storing anything
+   else from location, or more than that one speed, or sending location anywhere else, is HIGH. The
+   usage string says what the app really does.
 5. **The app's network and its one dependency.** The app's own code makes one kind of network
    call, by Marc's decision of 2026-11-11: a tap in Settings downloads a file that
    `App/CountryMaps.json` names, from `https://maps.1201.de/` only, and the app uses it only after

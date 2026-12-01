@@ -8,6 +8,9 @@ final class SpeedMonitor: NSObject, ObservableObject, CLLocationManagerDelegate 
     @Published private(set) var access = LocationAccess.undecided
     /// The newest fix, for the map. Like every fix it stays in memory only.
     @Published private(set) var location: CLLocation?
+    /// Airplane mode's direction, altitude and trends, from the fixes of the last half minute,
+    /// which stay in memory only and are dropped whenever the app leaves the screen.
+    @Published private(set) var instruments = FlightInstruments()
 
     private let manager = CLLocationManager()
     private let motion = CMMotionManager()
@@ -41,6 +44,7 @@ final class SpeedMonitor: NSObject, ObservableObject, CLLocationManagerDelegate 
         manager.stopUpdatingLocation()
         motion.stopDeviceMotionUpdates()
         stillness = StillnessDetector()
+        instruments = FlightInstruments()
     }
 
     /// Fires when Precise Location changes too, when authorizationStatus stays the same.
@@ -49,6 +53,7 @@ final class SpeedMonitor: NSObject, ObservableObject, CLLocationManagerDelegate 
         if access != .precise && access != .approximate {
             speedometer.forgetLocation()
             location = nil
+            instruments = FlightInstruments()
         }
         // This also fires while the app is off screen, and start() is what decides.
         if isFollowing {
@@ -60,10 +65,18 @@ final class SpeedMonitor: NSObject, ObservableObject, CLLocationManagerDelegate 
         // A negative accuracy marks invalid coordinates, and 0 is not expected either.
         guard let latest = locations.last, latest.horizontalAccuracy > 0 else { return }
         location = latest
-        speedometer.record(SpeedReading(
+        let reading = SpeedReading(
             rawSpeed: latest.speed,
             measuredAt: latest.timestamp,
             deviceIsStill: stillness.isStill(at: latest.timestamp)
+        )
+        speedometer.record(reading)
+        instruments.record(FlightInstruments.Sample(
+            reading,
+            altitude: latest.altitude,
+            verticalAccuracy: latest.verticalAccuracy,
+            course: latest.course,
+            courseAccuracy: latest.courseAccuracy
         ))
     }
 

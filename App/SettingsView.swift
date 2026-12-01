@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// The second tab: what the app is, the unit, which map it draws, and the countries downloaded
-/// for OpenStreetMap.
+/// The second tab: what the app is, the unit and airplane mode, which map it draws, and the
+/// countries downloaded for OpenStreetMap.
 struct SettingsView: View {
     @AppStorage("speedUnit") private var unit: SpeedUnit = .kilometersPerHour
+    @AppStorage("airplaneMode") private var airplaneMode = false
     @AppStorage("map") private var map: MapChoice = .apple
     @EnvironmentObject private var countryMaps: CountryMapStore
 
@@ -22,8 +23,11 @@ struct SettingsView: View {
                             Text(option.title).tag(option)
                         }
                     }
+                    Toggle("Airplane mode", isOn: $airplaneMode)
                 } header: {
                     Text("Speed")
+                } footer: {
+                    Text("Airplane mode adds a compass with your direction of travel, your altitude, and whether altitude and speed are rising or falling. All of it comes from GPS, which keeps working when the iPhone is in Airplane Mode. With mph or min/mi the altitude is in feet.")
                 }
                 Section {
                     Picker("Map", selection: $map) {

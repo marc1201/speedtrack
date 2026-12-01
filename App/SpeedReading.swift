@@ -1,6 +1,7 @@
 import Foundation
 
-/// The units a speed can be shown in. All conversion and formatting lives here.
+/// The units a speed can be shown in, which also choose those of airplane mode. All conversion and
+/// formatting lives here.
 enum SpeedUnit: String, CaseIterable, Identifiable {
     case kilometersPerHour
     case metersPerSecond
@@ -9,6 +10,7 @@ enum SpeedUnit: String, CaseIterable, Identifiable {
     case minutesPerMile
 
     private static let metersPerMile = 1_609.344
+    private static let metersPerFoot = 0.304_8
     /// A pace of 100 minutes or more means nothing and would not fit the screen.
     private static let slowestPaceSeconds = 6_000.0
 
@@ -40,6 +42,39 @@ enum SpeedUnit: String, CaseIterable, Identifiable {
         let rounded = seconds.rounded()
         guard rounded < slowestPaceSeconds else { return SpeedReading.unknownLabel }
         return String(format: "%d:%02d", Int(rounded) / 60, Int(rounded) % 60)
+    }
+
+    /// The unit a change of speed is shown in. A pace has no useful difference, so it takes the
+    /// speed of its own system.
+    var rateUnit: SpeedUnit {
+        switch self {
+        case .minutesPerKilometer: .kilometersPerHour
+        case .minutesPerMile: .milesPerHour
+        default: self
+        }
+    }
+
+    /// Altitude follows the unit's system: feet with miles, as in the air, metres otherwise.
+    private var usesFeet: Bool {
+        self == .milesPerHour || self == .minutesPerMile
+    }
+
+    func altitudeLabel(meters: Double, locale: Locale) -> String {
+        usesFeet
+            ? "\(Self.whole(meters / Self.metersPerFoot, locale)) ft"
+            : "\(Self.whole(meters, locale)) m"
+    }
+
+    /// A climb as it is read in the air: feet a minute in hundreds, or metres a second.
+    func climbLabel(metersPerSecond climb: Double, locale: Locale) -> String {
+        usesFeet
+            ? "\(Self.whole((climb * 60 / Self.metersPerFoot / 100).rounded() * 100, locale)) ft/min"
+            : "\(Self.whole(climb, locale)) m/s"
+    }
+
+    /// A whole number with the grouping of the iPhone's region, such as 10,970 or 10.970.
+    private static func whole(_ value: Double, _ locale: Locale) -> String {
+        Int(value.rounded()).formatted(.number.locale(locale))
     }
 }
 

@@ -1,7 +1,7 @@
 # Privacy policy
 
 Speedtrack is an iPhone app published by Eins-zwei-null-eins Portugal Unipessoal, Lda. This policy
-says what it does with data. Last changed on 12 November 2026.
+says what it does with data. Last changed on 1 December 2026.
 
 ## In short
 
@@ -13,9 +13,13 @@ what you send.
 ## Location and motion
 
 - The app uses your location only while it is on screen, to show how fast you are moving and where
-  you are on the map. It never asks for your location in the background.
+  you are on the map, and in airplane mode which way you are going and how high you are. It never
+  asks for your location in the background.
 - It keeps one value: the top speed of the day and the time you reached it, in the app's own
   settings on your iPhone. That value is part of your iPhone's backup, and the app sends it nowhere.
+- To show in airplane mode whether your altitude and speed are rising or falling, the app compares
+  those of the last half minute. It holds them in memory only and drops them whenever it leaves the
+  screen.
 - Motion data tells the app when your iPhone is lying still. It is not stored.
 - You can turn off the app's access to location at any time in the iPhone's Settings, under Privacy
   & Security.
