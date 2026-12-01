@@ -3,7 +3,7 @@ import SwiftUI
 /// The second tab: what the app is, the unit and airplane mode, which map it draws, and the
 /// countries downloaded for OpenStreetMap.
 struct SettingsView: View {
-    @AppStorage("speedUnit") private var unit: SpeedUnit = .kilometersPerHour
+    @AppStorage("speedUnit") private var unit: SpeedUnit = .default(for: .current)
     @AppStorage("airplaneMode") private var airplaneMode = false
     @AppStorage("map") private var map: MapChoice = .apple
     @EnvironmentObject private var countryMaps: CountryMapStore

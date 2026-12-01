@@ -23,7 +23,8 @@ project.
   Network framework's path monitor. `ContentView` shows the number, the status line, the top speed
   of the day, airplane mode's `FlightPanel` and the map; `SettingsView`, the second tab, chooses the
   unit, airplane mode and the map, and downloads countries. The unit moved there from under the
-  number by Marc's word of 2026-12-01.
+  number by Marc's word of 2026-12-01. Until one is chosen it is mph where the iPhone measures in
+  miles, as in the US and the UK, and km/h elsewhere (his word of the same day).
 - Airplane mode, which Marc asked for on 2026-12-01, adds a compass with the direction of travel,
   the altitude, and whether altitude and speed are rising or falling. All of it comes from GPS: the
   direction is the course over the ground, because a plane's metal deflects the magnetometer, and

@@ -2,7 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @StateObject private var monitor = SpeedMonitor()
-    @AppStorage("speedUnit") private var unit: SpeedUnit = .kilometersPerHour
+    @AppStorage("speedUnit") private var unit: SpeedUnit = .default(for: .current)
     @AppStorage("airplaneMode") private var airplaneMode = false
     @AppStorage("map") private var map: MapChoice = .apple
     @EnvironmentObject private var countryMaps: CountryMapStore

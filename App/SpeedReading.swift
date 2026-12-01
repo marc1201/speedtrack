@@ -16,6 +16,15 @@ enum SpeedUnit: String, CaseIterable, Identifiable {
 
     var id: Self { self }
 
+    /// The unit until one is chosen in Settings: miles per hour where the iPhone measures in miles,
+    /// as in the US and the UK, by Marc's word of 2026-12-01, and kilometres per hour elsewhere.
+    static func `default`(for locale: Locale) -> SpeedUnit {
+        switch locale.measurementSystem {
+        case .us, .uk: .milesPerHour
+        default: .kilometersPerHour
+        }
+    }
+
     var title: String {
         switch self {
         case .kilometersPerHour: "km/h"

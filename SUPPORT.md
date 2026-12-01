@@ -10,6 +10,8 @@ Speedtrack is an iPhone app that shows how fast you are moving and where you are
   no pace. Once a speed has been measured, the last one stays on screen in grey until a new one
   arrives.
 - **Where is the unit?** In the app's Settings, which choose km/h, m/s, mph, min/km or min/mi.
+  Until you choose, it is mph where the iPhone measures in miles, as in the US and the UK, and
+  km/h elsewhere.
 - **Airplane mode shows "--".** Airplane mode, turned on in the app's Settings, adds a compass, the
   altitude and their trends, all from GPS. The compass needs you to move faster than walking pace,
   and the trends need ten seconds of GPS. In a plane GPS works best at a window, and it keeps

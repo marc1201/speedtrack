@@ -23,6 +23,15 @@ final class SpeedReadingTests: XCTestCase {
         XCTAssertEqual(SpeedReading.unknown.label(in: .kilometersPerHour, at: now), "--")
     }
 
+    func testTheDefaultUnitIsMilesPerHourWhereTheIPhoneMeasuresInMiles() {
+        for identifier in ["en_US", "es_US", "en_GB"] {
+            XCTAssertEqual(SpeedUnit.default(for: Locale(identifier: identifier)), .milesPerHour, identifier)
+        }
+        for identifier in ["de_DE", "pt_PT", "fr_FR", "en_IE", "en_CA", "en_DE", "ja_JP"] {
+            XCTAssertEqual(SpeedUnit.default(for: Locale(identifier: identifier)), .kilometersPerHour, identifier)
+        }
+    }
+
     func testAReadingIsCurrentForFiveSeconds() {
         let reading = SpeedReading(rawSpeed: 10, measuredAt: now)
         XCTAssertEqual(reading.label(in: .kilometersPerHour, at: now.addingTimeInterval(5)), "36")
