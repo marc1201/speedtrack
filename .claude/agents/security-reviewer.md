@@ -50,16 +50,19 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    `xcodebuild` in `ci/` resolves with `-disableAutomaticPackageResolution`. Another package, a
    version range, another URL for it, or a pin that does not match its version is HIGH.
 4. **Location privacy.** Location is used only while the app is in use. No background mode, no
-   `Always` authorization. Location data is not stored, logged or sent off the device, with two
+   `Always` authorization. Location data is not stored, logged or sent off the device, with three
    exceptions by Marc's decisions. Since 2026-11-08 the top speed of the day and its time stay in
    the app's own UserDefaults on the phone, so also in the phone's backup, and the app sends them
    nowhere. Since 2026-11-10 the map is Apple's: MapKit loads the area on screen from Apple's
-   servers, so Apple sees that area, and the system may cache it. The country downloads of
-   invariant 5 carry no location. Airplane mode's trends (`FlightInstruments`) hold the speed and
-   altitude of the last half minute in memory only, and `SpeedMonitor` drops them whenever the app
-   leaves the screen: keeping them longer, or anywhere else, counts as storing. Storing anything
-   else from location, or more than that one speed, or sending location anywhere else, is HIGH. The
-   usage string says what the app really does.
+   servers, so Apple sees that area, and the system may cache it. Since 2026-12-01 a flight that
+   airplane mode's check sees switches the setting `airplaneMode` on, which then stays on like a
+   choice made by hand. That one setting is all a flight leaves: no time, place or count of
+   flights. The country downloads of invariant 5 carry no location. Airplane mode's trends and its
+   check for a flight (`FlightInstruments`) hold the speed and altitude of the last half minute,
+   and since when they have shown a flight, in memory only, and `SpeedMonitor` drops them whenever
+   the app leaves the screen: keeping them longer, or anywhere else, counts as storing. Storing
+   anything else from location, or more than that one speed, or sending location anywhere else, is
+   HIGH. The usage string says what the app really does.
 5. **The app's network and its one dependency.** The app's own code makes one kind of network
    call, by Marc's decision of 2026-11-11: a tap in Settings downloads a file that
    `App/CountryMaps.json` names, from `https://maps.1201.de/` only, and the app uses it only after

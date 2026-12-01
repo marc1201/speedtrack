@@ -28,7 +28,10 @@ project.
 - Airplane mode, which Marc asked for on 2026-12-01, adds a compass with the direction of travel,
   the altitude, and whether altitude and speed are rising or falling. All of it comes from GPS: the
   direction is the course over the ground, because a plane's metal deflects the magnetometer, and
-  the altitude is GPS's, because the barometer reads the cabin's pressure.
+  the altitude is GPS's, because the barometer reads the cabin's pressure. It switches itself on
+  when the fixes of the last half minute can only be a flight (`FlightInstruments.showsFlight`)
+  and go on showing one for 20 seconds, once each time the app becomes active, as it does again
+  after Control Center, so that one switched off by hand stays off until then.
 - The map is one of three, chosen in Settings (`MapChoice`). Apple's (`PositionMap`) draws the
   built-in overview on top without internet. Outlines is that overview alone, `App/OverviewMap.dat`
   from Natural Earth, which is in the public domain. OpenStreetMap draws downloaded countries over
@@ -61,12 +64,14 @@ project.
   name. Once a publish is confirmed, delete the copies in `build/maps/` to free the disk.
 - `ROADMAP.md` holds what Marc has asked for and is not built yet, with the research behind it.
 - Nothing from location is stored except the top speed of the day and its time, which stay in the
-  app's own settings on the phone, by Marc's decision of 2026-11-08. Airplane mode's trends hold the
-  speed and altitude of the last half minute in memory only. The app's own code sends nothing
-  anywhere, except that a tap in Settings downloads a country's file from `maps.1201.de`, which
-  learns the phone's address and the country, not the position (2026-11-11). Apple's map, by Marc's
-  decision of 2026-11-10: MapKit loads the area on screen from Apple's servers, so Apple sees that
-  area, and the system may keep it in its cache.
+  app's own settings on the phone, by Marc's decision of 2026-11-08, and the airplane mode setting
+  that a flight switches on, which stays on like a choice made by hand, by his decision of
+  2026-12-01: no time, place or count of flights. Airplane mode's trends and its check for a flight
+  hold the speed and altitude of the last half minute, and since when they have shown a flight, in
+  memory only. The app's own code sends nothing anywhere, except that a tap in Settings downloads a
+  country's file from `maps.1201.de`, which learns the phone's address and the country, not the
+  position (2026-11-11). Apple's map, by Marc's decision of 2026-11-10: MapKit loads the area on
+  screen from Apple's servers, so Apple sees that area, and the system may keep it in its cache.
 
 ## There is no Xcode here
 

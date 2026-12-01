@@ -29,15 +29,24 @@ final class FlightInstrumentsTests: XCTestCase {
         return instruments
     }
 
-    /// One fix a second up to `now`, climbing and speeding up at steady rates per second.
-    private func flight(from start: TimeInterval = -30, climb: Double = 0, acceleration: Double = 0)
-        -> FlightInstruments {
+    /// One fix a second up to `now`, which ends at `speed` and `altitude`, climbing and speeding up
+    /// at steady rates per second. By default it spans the 40 seconds that a switch to airplane
+    /// mode needs: 20 to make the evidence, and 20 more to hold it.
+    private func flight(
+        from start: TimeInterval = -40,
+        speed: Double = 250,
+        altitude: Double = 10_000,
+        climb: Double = 0,
+        acceleration: Double = 0,
+        verticalAccuracy: Double = 10
+    ) -> FlightInstruments {
         var instruments = FlightInstruments()
         for second in stride(from: start, through: 0, by: 1) {
             instruments.record(fix(
                 after: second,
-                speed: 250 + acceleration * second,
-                altitude: 10_000 + climb * second
+                speed: speed + acceleration * second,
+                altitude: altitude + climb * second,
+                verticalAccuracy: verticalAccuracy
             ))
         }
         return instruments
@@ -157,6 +166,142 @@ final class FlightInstrumentsTests: XCTestCase {
         let steady = labels(flight(acceleration: 0.5 / 60))
         XCTAssertEqual(steady.speedChange, "Steady")
         XCTAssertEqual(steady.speedChangePeriod, "")
+    }
+
+    func testAnAirlinersSpeedShowsAFlight() {
+        XCTAssertTrue(flight().hasSeenFlight)
+        XCTAssertTrue(flight(speed: FlightInstruments.flightSpeed, altitude: 300).hasSeenFlight)
+        XCTAssertFalse(flight(speed: FlightInstruments.flightSpeed - 1, altitude: 300).hasSeenFlight)
+    }
+
+    func testEachRuleSwitchesAfterFortySecondsOfFixes() {
+        let flights: [(speed: Double, altitude: Double, climb: Double)] = [
+            (152, 300, 0),      // faster than anything on the ground
+            (110, 4_500, 0),    // fast and high
+            (55, 6_100, 0),     // above any road
+            (80, 900, 12),      // a jet's climb, a 15 % grade
+            (65, 900, 7.6),     // a turboprop's, 12 %
+        ]
+        for (speed, altitude, climb) in flights {
+            let label = "\(speed) m/s at \(altitude) m climbing \(climb) m/s"
+            XCTAssertTrue(flight(speed: speed, altitude: altitude, climb: climb).hasSeenFlight, label)
+            XCTAssertFalse(flight(from: -39, speed: speed, altitude: altitude, climb: climb).hasSeenFlight, label)
+        }
+    }
+
+    func testTheFastestTrainsAndCarsShowNoFlight() {
+        // Two minutes each of Japan's maglev rides at 500 km/h, level and up the line's 4 % grade;
+        // of a high-speed train at 300 km/h up 4 % and at 430 km/h on the level; of a car at
+        // 300 km/h up a motorway's 6 %; and of 200 km/h on the highest roads.
+        let rides: [(speed: Double, altitude: Double, climb: Double)] = [
+            (139, 300, 0), (139, 1_000, 5.6), (83.3, 1_000, 3.3), (119.5, 20, 0), (83, 1_000, 5),
+            (55, 4_700, 0),
+        ]
+        for (speed, altitude, climb) in rides {
+            let ride = flight(from: -120, speed: speed, altitude: altitude, climb: climb)
+            XCTAssertFalse(ride.hasSeenFlight, "\(speed) m/s at \(altitude) m climbing \(climb) m/s")
+        }
+    }
+
+    func testOneFastFixShowsNoFlight() {
+        var train = flight(speed: 80, altitude: 200)
+        XCTAssertFalse(train.hasSeenFlight)
+        train.record(fix(after: 1, speed: 200, altitude: 200))
+        XCTAssertFalse(train.hasSeenFlight)
+    }
+
+    func testSparseWrongSpeedsShowNoFlight() {
+        // 170 m/s every five seconds, between fixes without a valid speed.
+        var instruments = FlightInstruments()
+        for second in stride(from: -120.0, through: 0, by: 1) {
+            let speed = second.truncatingRemainder(dividingBy: 5) == 0 ? 170.0 : -1
+            instruments.record(fix(after: second, speed: speed, altitude: 300))
+        }
+        XCTAssertFalse(instruments.hasSeenFlight)
+    }
+
+    func testFastAndHighShowsAFlight() {
+        XCTAssertTrue(flight(speed: 110, altitude: 4_500).hasSeenFlight)
+        XCTAssertFalse(flight(speed: 95, altitude: 4_500).hasSeenFlight)
+        XCTAssertFalse(flight(speed: 110, altitude: 3_800).hasSeenFlight)
+        XCTAssertTrue(flight(speed: 55, altitude: 6_100).hasSeenFlight)
+        XCTAssertFalse(flight(speed: 55, altitude: 5_900).hasSeenFlight)
+        XCTAssertFalse(flight(speed: 45, altitude: 6_100).hasSeenFlight)
+    }
+
+    func testAClimbSteeperThanAnyRoadShowsAFlight() {
+        XCTAssertTrue(flight(speed: 80, altitude: 900, climb: 12).hasSeenFlight)
+        XCTAssertTrue(flight(speed: 55, altitude: 900, climb: 5.5).hasSeenFlight)
+        // Too slow for the rule, too shallow for the speed, or too little at any speed.
+        XCTAssertFalse(flight(speed: 45, altitude: 900, climb: 8).hasSeenFlight)
+        XCTAssertFalse(flight(speed: 100, altitude: 900, climb: 7.5).hasSeenFlight)
+        XCTAssertFalse(flight(speed: 55, altitude: 900, climb: 4.5).hasSeenFlight)
+        // Altitudes that say they may be off by more than 30 m count for no climb.
+        XCTAssertFalse(flight(speed: 80, altitude: 900, climb: 12, verticalAccuracy: 40).hasSeenFlight)
+    }
+
+    func testAnAltitudeCatchingUpAfterATunnelIsNoClimb() {
+        // A train at 300 km/h up a 4 % grade, whose GPS altitude leaves a tunnel 130 m low and
+        // catches up within ten seconds, while it says that it may be off by 60 m.
+        XCTAssertFalse(train(catchingUp: 130, accuracyWhileOff: 60).hasSeenFlight)
+        // The same with 100 m, the most that an altitude claiming 5 m may be off by.
+        XCTAssertFalse(train(catchingUp: 100, accuracyWhileOff: 5).hasSeenFlight)
+    }
+
+    /// Two minutes of a train at 300 km/h up a 4 % grade, whose altitude is `metres` low until a
+    /// minute before `now` and then catches up within ten seconds.
+    private func train(catchingUp metres: Double, accuracyWhileOff: Double) -> FlightInstruments {
+        var instruments = FlightInstruments()
+        for second in stride(from: -120.0, through: 0, by: 1) {
+            let error = metres * min(max((-50 - second) / 10, 0), 1)
+            instruments.record(fix(
+                after: second,
+                speed: 83.3,
+                altitude: 1_000 + 3.33 * second - error,
+                verticalAccuracy: error > 0 ? accuracyWhileOff : 5
+            ))
+        }
+        return instruments
+    }
+
+    func testOneAltitudeThatJumpsIsNoClimb() {
+        // A car at 252 km/h on a level road, whose newest fix jumps 1,000 m: the slope alone would
+        // read a climb, which the thirds of the window do not show.
+        var car = flight(from: -29, speed: 70, altitude: 300)
+        car.record(fix(after: 1, speed: 70, altitude: 1_300))
+        XCTAssertFalse(car.showsFlight(at: now.addingTimeInterval(1)))
+        XCTAssertTrue(flight(speed: 70, altitude: 900, climb: 6.1).showsFlight(at: now))
+        // Nor does an altitude that steps up and stays: it looks like a climb only while the step
+        // is in the middle third of the window, which is shorter than the hold.
+        var stepped = FlightInstruments()
+        for second in stride(from: -120.0, through: 0, by: 1) {
+            stepped.record(fix(after: second, speed: 70, altitude: second < -60 ? 300 : 1_300))
+        }
+        XCTAssertFalse(stepped.hasSeenFlight)
+    }
+
+    func testAGapStartsTheHoldAgain() {
+        // 25 seconds of an airliner's speed, a gap of 7 seconds, and 15 more: 20 seconds of
+        // evidence, but not without a break.
+        var instruments = FlightInstruments()
+        let seconds = Array(stride(from: -47.0, through: -22, by: 1)) + Array(stride(from: -15.0, through: 0, by: 1))
+        for second in seconds {
+            instruments.record(fix(after: second, speed: 152, altitude: 300))
+        }
+        XCTAssertFalse(instruments.hasSeenFlight)
+        // Twenty seconds after the gap, with no gap longer than a speed stays current.
+        instruments.record(fix(after: 5, speed: 152, altitude: 300))
+        XCTAssertTrue(instruments.hasSeenFlight)
+    }
+
+    func testAFlightOnceSeenStaysSeen() {
+        var instruments = flight()
+        for second in stride(from: 1.0, through: 40, by: 1) {
+            instruments.record(fix(after: second, speed: 5, altitude: 100))
+        }
+        XCTAssertFalse(instruments.showsFlight(at: now.addingTimeInterval(40)))
+        XCTAssertTrue(instruments.hasSeenFlight)
+        XCTAssertFalse(FlightInstruments().hasSeenFlight)
     }
 
     func testOnlyNewerFixesWithinTheWindowAreKept() {

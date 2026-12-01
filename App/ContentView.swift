@@ -85,6 +85,14 @@ struct ContentView: View {
                 monitor.stop()
             }
         }
+        // A flight switches airplane mode on, by Marc's word of 2026-12-01: once each time the app
+        // becomes active, as it does again after Control Center, so that one switched off by hand
+        // stays off until then.
+        .onChange(of: monitor.instruments.hasSeenFlight) { _, hasSeenFlight in
+            if hasSeenFlight {
+                airplaneMode = true
+            }
+        }
     }
 
     private static let speedFont = Font.system(size: 200, weight: .bold, design: .rounded)

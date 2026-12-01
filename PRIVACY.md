@@ -15,11 +15,14 @@ what you send.
 - The app uses your location only while it is on screen, to show how fast you are moving and where
   you are on the map, and in airplane mode which way you are going and how high you are. It never
   asks for your location in the background.
-- It keeps one value: the top speed of the day and the time you reached it, in the app's own
-  settings on your iPhone. That value is part of your iPhone's backup, and the app sends it nowhere.
-- To show in airplane mode whether your altitude and speed are rising or falling, the app compares
-  those of the last half minute. It holds them in memory only and drops them whenever it leaves the
-  screen.
+- It keeps two things in the app's own settings on your iPhone: the top speed of the day with the
+  time you reached it, and whether airplane mode is on, which a flight can switch on as described
+  below. Both are part of your iPhone's backup, and the app sends them nowhere.
+- To show in airplane mode whether your altitude and speed are rising or falling, and to switch
+  airplane mode on by itself when they can only be a flight, the app compares those of the last
+  half minute and notes since when they have looked like a flight. It holds both in memory only
+  and drops them whenever it leaves the screen. Airplane mode then stays on in the app's settings
+  until you switch it off.
 - Motion data tells the app when your iPhone is lying still. It is not stored.
 - You can turn off the app's access to location at any time in the iPhone's Settings, under Privacy
   & Security.

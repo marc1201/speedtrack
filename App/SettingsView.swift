@@ -27,7 +27,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Speed")
                 } footer: {
-                    Text("Airplane mode adds a compass with your direction of travel, your altitude, and whether altitude and speed are rising or falling. All of it comes from GPS, which keeps working when the iPhone is in Airplane Mode. With mph or min/mi the altitude is in feet.")
+                    Text("Airplane mode adds a compass with your direction of travel, your altitude, and whether altitude and speed are rising or falling. It switches itself on when speed and altitude can only be a flight, and stays on until you switch it off. All of it comes from GPS, which keeps working when the iPhone is in Airplane Mode. With mph or min/mi the altitude is in feet.")
                 }
                 Section {
                     Picker("Map", selection: $map) {
