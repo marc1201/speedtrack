@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Runs the store job's two jq programs, exactly as its workflow file holds them, against
 # store/listing.json and against listings they must refuse, and tests the job's other fixed rules:
-# its store/submit pattern, its copyright line, its one release type and what it logs about a
-# build and about Xcode Cloud's list of a run's builds. The store job cannot be tested by a push,
-# because a fix to it is a workflow file that only Marc commits; this catches a bad listing or a
-# bad program in the ordinary compile run first.
+# its store/submit pattern, its copyright line, its one release type, which build it picks, and
+# what it logs about a build and about Xcode Cloud's list of a run's builds. The store job cannot
+# be tested by a push, because a fix to it is a workflow file that only Marc commits; this catches
+# a bad listing or a bad program in the ordinary compile run first.
 # Needs jq, which the macOS runner has.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -202,3 +202,28 @@ reads "$shape" '{"data":[{"id":7,"attributes":[]}]}' 'object false none none' "l
 reads "$idsof" "{\"data\":[$build,$bare]}" $'b1\nb-2' "id list" "two builds"
 reads "$idsof" '{"data":[null,{"id":7},{"id":"a\nb"},{"id":"a b"},{"id":"x;y"},{"id":""}]}' '' "id list" "entries without a usable id"
 echo "the store job's list log and id list read six lists as they should"
+
+# Which build it may attach: the jq program that picks valid, unexpired builds eligible for the App
+# Store, of the listing's version for iOS, run on a whole answer, on two builds of which one is
+# good, and on answers that each fail one of those tests.
+pick="$(extract PICK)"
+test -n "$pick"
+pick104="\"1.0.4\" as \$v | $pick"
+whole="{\"data\":[$build],\"included\":[$pre]}"
+reads "$pick104" "$whole" 'b1 7' "build pick" "a whole answer"
+reads "$pick104" "$(printf '%s' "$whole" | jq -c '.data = [(.data[0] | .id = "b0" | .attributes.processingState = "INVALID"), .data[0]]')" \
+  'b1 7' "build pick" "two builds, one of them good"
+n=0
+while IFS='|' read -r what change; do
+  reads "$pick104" "$(printf '%s' "$whole" | jq -c "$change")" '' "build pick" "an answer with $what"
+  n=$((n + 1))
+done <<'CASES'
+no included list|del(.included)
+another version|.included[0].attributes.version = "1.0.5"
+another platform|.included[0].attributes.platform = "MAC_OS"
+an internal build|.data[0].attributes.buildAudienceType = "INTERNAL_ONLY"
+an expired build|.data[0].attributes.expired = true
+a build still processing|.data[0].attributes.processingState = "PROCESSING"
+another pre-release version|.data[0].relationships.preReleaseVersion.data.id = "p2"
+CASES
+echo "the store job picks the good build and refuses $n answers without one"

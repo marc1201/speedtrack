@@ -390,6 +390,18 @@ jobs:
           .data[] | .id? | strings | select(test("\\A[A-Za-z0-9-]{1,64}\\z"))
           IDS
           )
+          # The builds it may attach, as "id build-number" lines: valid, unexpired, eligible for the
+          # App Store, and of the listing's version ($v) for iOS.
+          pick=$(cat <<'PICK'
+          (.included // []) as $inc | .data[]
+          | select(.attributes.processingState == "VALID" and .attributes.expired == false
+              and .attributes.buildAudienceType == "APP_STORE_ELIGIBLE")
+          | select(.relationships.preReleaseVersion.data.id as $p
+              | [$inc[] | select(.type == "preReleaseVersions" and .id == $p)
+                 | [.attributes.version, .attributes.platform]] == [[$v, "IOS"]])
+          | "\(.id) \(.attributes.version)"
+          PICK
+          )
 
           # A command's checks, all reads, made before anything is written: the release type, the
           # one build and the review submission to use. A failed check stops the run before the
@@ -454,13 +466,7 @@ jobs:
               [[ $got == "$n" ]] || { log "Apple's answer for those $n builds holds $got builds"; exit 1; }
               waiting=$(jqn "$w/r" -e '[.data[] | select(.attributes.processingState == "PROCESSING")] | length')
               [[ $waiting =~ ^[0-9]{1,3}$ ]] || waiting=0
-              jqn "$w/r" -r --arg v "$ver" '(.included // []) as $inc | .data[]
-                | select(.attributes.processingState == "VALID" and .attributes.expired == false
-                    and .attributes.buildAudienceType == "APP_STORE_ELIGIBLE")
-                | select(.relationships.preReleaseVersion.data.id as $p
-                    | [$inc[] | select(.type == "preReleaseVersions" and .id == $p)
-                       | [.attributes.version, .attributes.platform]] == [[$v, "IOS"]])
-                | "\(.id) \(.attributes.version)"' >> "$w/ok"
+              jqn "$w/r" -r --arg v "$ver" "$pick" >> "$w/ok"
               jqn "$w/r" -r "$seen" > "$w/seen" 2> /dev/null || : > "$w/seen"
               while read -r st ex au pv pf extra; do
                 [[ $st =~ ^(PROCESSING|FAILED|INVALID|VALID)$ ]] || st="?"
