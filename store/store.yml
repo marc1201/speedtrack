@@ -42,7 +42,8 @@
 #                                                         again right before the send
 #   GET   /v1/apps/6831002114/ciProduct                   the app's Xcode Cloud product
 #   GET   /v1/ciProducts/{id}/buildRuns                   the run of the named release commit
-#   GET   /v1/ciBuildRuns/{id}/builds                     the one build that run made
+#   GET   /v1/ciBuildRuns/{id}/builds                     the ids of the builds that run made
+#   GET   /v1/builds                                      those builds, read by id
 #   PATCH /v1/appStoreVersions/{id}/relationships/build   attaches that build
 #   GET   /v1/reviewSubmissions                           an open review submission
 #   POST  /v1/reviewSubmissions                           or a new one
@@ -303,9 +304,9 @@ jobs:
           # taken from them. A request body is spliced from a fixed frame, checked ids and versions,
           # and the attributes that the Check step built. From a response the log shows only
           # request paths with checked ids, Apple's error codes, cleaned, and values that match a
-          # fixed pattern: states, counts, expiry flags, audiences, platforms, versions and build
-          # numbers. Every test of an answer goes on only on an explicit match, so an unreadable one
-          # stops it.
+          # fixed pattern: states, counts, JSON types, true or false, audiences, platforms, versions
+          # and build numbers. Every test of an answer goes on only on an explicit match, so an
+          # unreadable one stops it.
           app=6831002114
           jqn() { local f=$1; shift; sudo -u nobody -- /usr/bin/jq "$@" < "$f"; }
           call() {
@@ -369,18 +370,40 @@ jobs:
           | join(" ")
           SEEN
           )
+          # What it logs about each entry of Xcode Cloud's list of a run's builds: its JSON type,
+          # whether it has an id, and how many attributes and relationships it holds. On 2026-12-02
+          # that list named the build of 1.0.4 without any of the values the job asked for, so the
+          # job reads the builds themselves by id, and this shows what the next surprise is.
+          shape=$(cat <<'SHAPE'
+          .data[]?
+          | if type == "object" then
+              [type, ((.id? | type) == "string" | tostring),
+               ((.attributes? // null) | if type == "object" then length else "none" end | tostring),
+               ((.relationships? // null) | if type == "object" then length else "none" end | tostring)]
+            else [type, "false", "none", "none"] end
+          | join(" ")
+          SHAPE
+          )
+          # The ids it takes from that list, one per line: only strings of the form isid accepts, so
+          # an entry with another id is not counted and stops the run.
+          idsof=$(cat <<'IDS'
+          .data[] | .id? | strings | select(test("\\A[A-Za-z0-9-]{1,64}\\z"))
+          IDS
+          )
 
           # A command's checks, all reads, made before anything is written: the release type, the
           # one build and the review submission to use. A failed check stops the run before the
           # listing is written or a build attached; only a version this run had to create remains.
           prepare() {
-            local pid runs r n listed waiting other st ex au pv pf extra ni np
+            local pid runs r n listed waiting other st ex au pv pf extra ni np ty hid na nr b ids got
             # An approved version waits for Marc's release, so a version with another type fails.
             release_type
             # The build: of all builds that Xcode Cloud's runs of the release commit made, exactly
             # one is valid, unexpired, eligible for the App Store and of the listing's version. A
             # failed run and a rebuild of the same commit pass; two good builds fail, because then
-            # nobody chose.
+            # nobody chose. The runs' lists give only the builds' ids, which /v1/builds then reads,
+            # at most 10. An entry without a usable id, an answer that holds another number of
+            # builds, or a chosen build that is not one of those ids stops the run.
             call GET "/v1/apps/$app/ciProduct?fields%5BciProducts%5D=name"
             want 200
             pid=$(jqn "$w/r" -er '.data.id | strings'); isid "$pid"
@@ -397,6 +420,7 @@ jobs:
               exit 1
             fi
             : > "$w/ok"
+            : > "$w/ids"
             listed=0
             waiting=0
             for r in $runs; do
@@ -404,8 +428,32 @@ jobs:
               call GET "/v1/ciBuildRuns/$r/builds?fields%5Bbuilds%5D=version,processingState,expired,buildAudienceType,preReleaseVersion&include=preReleaseVersion&fields%5BpreReleaseVersions%5D=version,platform&limit=50"
               want 200
               n=$(jqn "$w/r" -e '.data | arrays | length'); listed=$((listed + n))
-              n=$(jqn "$w/r" -e '[.data[] | select(.attributes.processingState == "PROCESSING")] | length')
-              waiting=$((waiting + n))
+              jqn "$w/r" -r "$shape" > "$w/shape" 2> /dev/null || : > "$w/shape"
+              while read -r ty hid na nr extra; do
+                [[ $ty =~ ^(object|array|string|number|boolean|null)$ ]] || ty="?"
+                [[ $hid =~ ^(true|false)$ ]] || hid="?"
+                [[ $na =~ ^(none|[0-9]{1,3})$ ]] || na="?"
+                [[ $nr =~ ^(none|[0-9]{1,3})$ && -z $extra ]] || nr="?"
+                log "the run's list names a build: $ty, id $hid, attributes $na, relationships $nr"
+              done < "$w/shape"
+              jqn "$w/r" -r "$idsof" >> "$w/ids"
+            done
+            n=$(wc -l < "$w/ids")
+            if (( n != listed )); then
+              log "the runs of $rc list $listed builds, $n of them with a usable id"; exit 1
+            elif (( n > 10 )); then
+              log "the runs of $rc list $n builds, and the job reads at most 10"; exit 1
+            fi
+            if (( n > 0 )); then
+              ids=""
+              while read -r b; do isid "$b"; ids="${ids:+$ids,}$b"; done < "$w/ids"
+              call GET "/v1/builds?filter%5Bid%5D=$ids&filter%5Bapp%5D=$app&fields%5Bbuilds%5D=version,processingState,expired,buildAudienceType,preReleaseVersion&include=preReleaseVersion&fields%5BpreReleaseVersions%5D=version,platform&limit=50"
+              want 200
+              got=$(jqn "$w/r" -e '.data | arrays | length')
+              [[ $got =~ ^[0-9]{1,3}$ ]] || got="?"
+              [[ $got == "$n" ]] || { log "Apple's answer for those $n builds holds $got builds"; exit 1; }
+              waiting=$(jqn "$w/r" -e '[.data[] | select(.attributes.processingState == "PROCESSING")] | length')
+              [[ $waiting =~ ^[0-9]{1,3}$ ]] || waiting=0
               jqn "$w/r" -r --arg v "$ver" '(.included // []) as $inc | .data[]
                 | select(.attributes.processingState == "VALID" and .attributes.expired == false
                     and .attributes.buildAudienceType == "APP_STORE_ELIGIBLE")
@@ -427,7 +475,7 @@ jobs:
               [[ $ni =~ ^[0-9]{1,4}$ ]] || ni="?"
               [[ $np =~ ^[0-9]{1,4}$ ]] || np="?"
               log "its answer includes $ni entries, $np of them pre-release versions"
-            done
+            fi
             n=$(wc -l < "$w/ok")
             if (( n == 0 && (listed == 0 || waiting > 0) )); then
               log "no valid build of $ver from $rc yet: a build still processing shows up later, so command again then"
@@ -440,6 +488,7 @@ jobs:
             fi
             read -r bid bnum < "$w/ok"
             isid "$bid"
+            grep -qxF -- "$bid" "$w/ids" || { log "the valid build in Apple's answer is not one the runs of $rc list"; exit 1; }
             [[ $bnum =~ ^[0-9]{1,9}$ ]] || { log "unexpected build number from Apple"; exit 1; }
             # The app's open review submissions: none, or one draft that holds nothing or this
             # version alone, or the run stops. One with issues that App Review left open is Marc's

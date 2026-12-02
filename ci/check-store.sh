@@ -2,8 +2,9 @@
 # Runs the store job's two jq programs, exactly as its workflow file holds them, against
 # store/listing.json and against listings they must refuse, and tests the job's other fixed rules:
 # its store/submit pattern, its copyright line, its one release type and what it logs about a
-# build. The store job cannot be tested by a push, because a fix to it is a workflow file that only
-# Marc commits; this catches a bad listing or a bad program in the ordinary compile run first.
+# build and about Xcode Cloud's list of a run's builds. The store job cannot be tested by a push,
+# because a fix to it is a workflow file that only Marc commits; this catches a bad listing or a
+# bad program in the ordinary compile run first.
 # Needs jq, which the macOS runner has.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -174,13 +175,30 @@ test -n "$seen"
 build='{"type":"builds","id":"b1","attributes":{"version":"7","processingState":"VALID","expired":false,"buildAudienceType":"APP_STORE_ELIGIBLE"},"relationships":{"preReleaseVersion":{"data":{"type":"preReleaseVersions","id":"p1"}}}}'
 pre='{"type":"preReleaseVersions","id":"p1","attributes":{"version":"1.0.4","platform":"IOS"}}'
 odd='{"attributes":{"processingState":"VALID; rm","expired":"no","buildAudienceType":null}}'
-seenis() {
+# Runs one of the job's jq programs on an answer and compares what it prints, line by line.
+reads() {
   local out
-  out="$(printf '%s' "$1" | jq -r "$seen")"
-  [ "$out" = "$2" ] || { echo "the store job's build log reads $3 wrongly: $out" >&2; exit 1; }
+  out="$(printf '%s' "$2" | jq -r "$1")"
+  [ "$out" = "$3" ] || { echo "the store job's $4 reads $5 wrongly: $out" >&2; exit 1; }
 }
-seenis "{\"data\":[$build],\"included\":[$pre]}" 'VALID false APP_STORE_ELIGIBLE 1.0.4 IOS' "a whole answer"
-seenis "{\"data\":[$build]}" 'VALID false APP_STORE_ELIGIBLE ? ?' "an answer without included"
-seenis "{\"data\":[$odd],\"included\":[$pre]}" '? no ? ? ?' "unexpected values"
-seenis '{"data":[{"attributes":{"processingState":"VALID\n","expired":false}}]}' '? false ? ? ?' "a value ending in a line feed"
+reads "$seen" "{\"data\":[$build],\"included\":[$pre]}" 'VALID false APP_STORE_ELIGIBLE 1.0.4 IOS' "build log" "a whole answer"
+reads "$seen" "{\"data\":[$build]}" 'VALID false APP_STORE_ELIGIBLE ? ?' "build log" "an answer without included"
+reads "$seen" "{\"data\":[$odd],\"included\":[$pre]}" '? no ? ? ?' "build log" "unexpected values"
+reads "$seen" '{"data":[{"attributes":{"processingState":"VALID\n","expired":false}}]}' '? false ? ? ?' "build log" "a value ending in a line feed"
 echo "the store job's build log reads four answers as it should"
+
+# What it logs about each entry of Xcode Cloud's list of a run's builds, and the ids it takes from
+# that list to read the builds by: run on a whole build, on an entry with an id alone, on a null
+# entry, and on entries whose id is a number or not of the form the job accepts.
+shape="$(extract SHAPE)"
+idsof="$(extract IDS)"
+test -n "$shape"
+test -n "$idsof"
+bare='{"type":"builds","id":"b-2"}'
+reads "$shape" "{\"data\":[$build]}" 'object true 4 1' "list log" "a whole build"
+reads "$shape" "{\"data\":[$bare]}" 'object true none none' "list log" "an entry with an id alone"
+reads "$shape" '{"data":[null]}' 'null false none none' "list log" "a null entry"
+reads "$shape" '{"data":[{"id":7,"attributes":[]}]}' 'object false none none' "list log" "an entry with a number for an id"
+reads "$idsof" "{\"data\":[$build,$bare]}" $'b1\nb-2' "id list" "two builds"
+reads "$idsof" '{"data":[null,{"id":7},{"id":"a\nb"},{"id":"a b"},{"id":"x;y"},{"id":""}]}' '' "id list" "entries without a usable id"
+echo "the store job's list log and id list read six lists as they should"
