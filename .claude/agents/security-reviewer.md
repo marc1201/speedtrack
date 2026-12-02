@@ -20,21 +20,46 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    secret, by Marc's decision of 2026-11-13: `secrets.ASC_KEY_P8` with `vars.ASC_KEY_ID`, of the
    environment `app-store`, only in the step Apply of the job `apply` in
    `.github/workflows/store.yml` (a change to it is drafted in `store/store.yml`, which goes once
-   Marc commits it). It is an individual key of a dedicated user with the Marketing role, limited
-   to Speedtrack.
+   Marc commits it). It is an individual key of a dedicated user limited to Speedtrack. Its role
+   was Marketing. By Marc's decision of 2026-12-02 it is App Manager, which he sets himself. It is
+   never Admin and has no access to Certificates, Identifiers & Profiles or the Cloud Managed
+   Distribution Certificate, which the job does not need. That role serves his words of
+   2026-12-01, "when a window is open and on explicit command you should be able to push to the
+   store", which he confirmed on 2026-12-02. The job that creates and submits is to run only from a
+   committed workflow file whose hash the 1201-assistant session matched to the text it reviewed;
+   that session checks it after Marc's commit, and until it has, the listing on main stays in mode
+   off or check: a commit that sets mode write before that is HIGH.
    HIGH, in that file or its draft: any other `secrets.` reference or `secrets: inherit`; a second
    job or step with the secret; a trigger other than a push to main, such as `workflow_dispatch`,
    `pull_request_target`, `workflow_run` or `schedule`; a `paths` entry under `release/`; a
    checkout, action, cache or repository code in the job; a host other than
-   `api.appstoreconnect.apple.com` in Apply, or other than this repository's file at the pushed
-   commit on `raw.githubusercontent.com` in Check; curl with `-v`, `--trace`, `-i`, `-D` or `-L`;
-   any output derived from the key or the token, in any encoding; jq run on the listing or on
-   Apple's answers as any user but `nobody`; a write outside the editable states or while a build is
-   attached; an endpoint outside the ones the file lists; a submit, a build choice, or creating or
-   renaming a version; a write to anything but the listing's texts, its three URLs, its two
-   categories and its 24 age-rating keys, such as an attribute added to a body the file already
-   sends or an age-rating key added or renamed, because the two questions Apple asks from 2026-11-16
-   stay Marc's; and a wider role, a team key or another key unless Marc names it. Any other
+   `api.appstoreconnect.apple.com` in Apply, or other than this repository's `store/listing.json`
+   and `store/submit` at the pushed commit on `raw.githubusercontent.com` in Check; curl with `-v`,
+   `--trace`, `-i`, `-D` or `-L`; any output derived from the key or the token, in any encoding; jq
+   run on the listing or on Apple's answers as any user but `nobody`; a listing write outside the
+   editable states (PREPARE_FOR_SUBMISSION, DEVELOPER_REJECTED, METADATA_REJECTED and REJECTED, and
+   READY_FOR_REVIEW in the run of a submit command), or while a build is attached outside the run of
+   a submit command; an endpoint
+   outside the table of calls at the top of the file, or any DELETE or call on prices,
+   territories, purchases, users, testers or groups; creating a version other than the listing's,
+   or with another release type than the file's one constant `RELEASE_TYPE`, which is MANUAL by
+   Marc's decision of 2026-12-02 (another value is HIGH unless a later dated decision of his names
+   it), renaming or releasing one, or a write of `releaseType` to a version that exists; a command
+   honoured on a re-run (`GITHUB_RUN_ATTEMPT` other than 1), or a command run that writes the
+   listing or attaches a build before its read-only checks have passed; choosing a build or
+   submitting outside a push whose
+   `github.event.before` is the last commit that `store/submit` names, or for another version than
+   the listing's, or with another build than the one valid, unexpired build of that version that
+   Xcode Cloud made from the release commit it names, or for a version whose release type differs
+   from `RELEASE_TYPE`; a write to anything but the listing's texts, its
+   three URLs, its two categories, its 24 age-rating keys, the version it creates, the build it
+   attaches and its review submission, such as an attribute added to a body the file already sends
+   or an age-rating key added or renamed, because the two questions Apple asks from 2026-11-16 stay
+   Marc's; and a role wider than App Manager, App Manager's access to certificates or cloud signing,
+   a team key or another key unless Marc names it, and the Admin role in any case. A commit that
+   changes `store/submit` together with any other file is HIGH, because the command it carries is
+   Marc's alone. So is one that changes it without Marc's command for that version, given in a
+   window and quoted to you, and any script or workflow that writes it. Any other
    `secrets.` reference in any workflow is HIGH. Any credential, token or auth header in
    `ci/release-status.py` is HIGH. Check
    every job that holds a secret against each point of "A job that holds a credential" in

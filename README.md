@@ -23,6 +23,9 @@ tests and archives the Release device build on GitHub Actions.
 ## TestFlight
 
 Xcode Cloud builds, signs and uploads, with no build or signing key on our side. One App Store
-Connect key with the Marketing role sets the store listing: its texts from `store/listing.json`,
-and its three URLs, two categories and age-rating answers from values fixed in the store workflow.
-A commit to `main` that changes `release/testflight` starts a release. `CLAUDE.md` has the details.
+Connect key sets the store listing: its texts from `store/listing.json`, and its three URLs, two
+categories and age-rating answers from values fixed in the store workflow. By Marc's decision of
+2026-12-02 the store job is also to create the store version and, on his explicit command, which a
+session writes as a line in `store/submit`, submit it for App Review; he releases an approved
+version himself. A commit to `main` that changes `release/testflight` starts a release.
+`CLAUDE.md` has the details.

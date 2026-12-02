@@ -8,7 +8,9 @@ which Marc named as the app's main use on 2026-11-12.
 
 The store job has set the listing since 2026-11-18 (store run 44329499449). Marc committed its
 workflow as ba7a8c7, then as 2d0eb8e, which allows his key's 12-character ID, and the
-1201-assistant session matched both to the text it reviewed.
+1201-assistant session matched both to the text it reviewed. Marc raised the key's user from
+Marketing to App Manager on 2026-12-02 ("checked, it's App Manager only"), and the same key went on
+working: Apple answered the store job's first call with 200 that day (store run 46847972423).
 
 ## Listing, English (U.S.)
 
@@ -79,7 +81,14 @@ app exactly.
 - **Version number:** a store version carries the `MARKETING_VERSION` of the build it ships, 1.0.2
   for the first. App Store Connect named the app's first version 1.0.0 itself, and Marc changed it
   to 1.0.2 on 2026-11-18, because the Build list offers only builds of the same number.
-- **Version release:** Apple's default, released as soon as App Review approves it.
-- **Submitting:** Marc taps Submit for Review for each store version, by his decision. See
-  `CLAUDE.md`. He submitted 1.0.2 (12) on 2026-11-18, and App Review approved it at 21:43 UTC the
-  same day.
+- **Version release:** 1.0.2 had Apple's default and was released as soon as App Review approved
+  it. Versions the store job creates, from 1.0.4 on, are set to manual release, by Marc's decision
+  of 2026-12-02 ("I will click"), so he taps "Release this version" after the approval.
+- **Submitting:** Marc submitted 1.0.2 (12) by hand on 2026-11-18, and App Review approved it at
+  21:43 UTC the same day. Asked on 2026-12-01 whether the store job should create store versions,
+  Marc said: "yes, talk to the assistant, when a window is open and on explicit command you should
+  be able to push to the store". On 2026-12-02 he confirmed to the 1201-assistant session that it
+  creates them and submits them on his command, with the key's role widened from Marketing to App
+  Manager, and that App Review's mail to the key's user reaches him. To the speedtrack session he
+  confirmed the same day: "confirmed: create and submit on my command with App Manager, I release
+  by my own click." See `CLAUDE.md`.

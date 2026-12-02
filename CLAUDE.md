@@ -118,37 +118,78 @@ job below, and `ci/release-status.py` must use no credential.
   `Speedtrack internal`, which has automatic distribution on.
 - **The project stays data:** no `ci_scripts` file, script phase, build rule or package reference.
   They would run where Apple signs, and Xcode can run a script phase while it indexes.
-- **An App Store version:** Xcode Cloud uploads the build but cannot submit it. Marc taps Submit for
-  Review in App Store Connect, on the web or in its iPhone app, once per store version, by his
-  decision of 2026-11-12. That decision covers assistant-ios too. It is the one exception to "no click
-  per release": store versions are rare, and TestFlight stays automatic. Only a build archived with
-  "App Store Connect" can be submitted, as every build from 1.0.0 on is. 1.0.2 is the first store
-  version. He also creates each new store version and chooses its build there: the listing key can
-  do neither. `APP_STORE.md` records Apple's answers.
+- **An App Store version:** Xcode Cloud uploads the build but cannot submit it. By Marc's decision
+  of 2026-11-12, which still covers assistant-ios, he tapped Submit for Review in App Store Connect
+  once per store version. For Speedtrack the store job is to do it, by his words of 2026-12-01,
+  "when a window is open and on explicit command you should be able to push to the store", which
+  he confirmed on 2026-12-02 to the 1201-assistant session and to this one. It creates the store
+  version that `store/listing.json` names, set to manual release, and submits it in the push that
+  carries a command, which a session writes only on his explicit command (see "A submission"): the
+  job cannot tell who wrote it. Manual release is his decision of the same day ("I will click"):
+  his tap moves from Submit for Review to "Release this version" once App Review approves, so
+  nothing goes live without his click. Store versions are rare, and TestFlight stays automatic.
+  Only a build archived with "App Store Connect" can be submitted, as every build from 1.0.0 on is.
+  1.0.2 is the first store version. `APP_STORE.md` records Apple's answers.
+- **A submission:** only when Marc commands it in this session, as in "submit 1.0.4", and only from
+  a window. The job cannot tell who wrote the command, so writing one without his word breaks this
+  rule. The job on main ignores `store/submit` until Marc has committed the reviewed draft. Push
+  everything else first, with the listing in mode write, and let its store run finish. Then write
+  one line to `store/submit`: the listing's `version`, the release commit whose build goes to App
+  Review (the one that last changed `release/testflight` for that version, which Xcode Cloud
+  built), and the hash of `origin/main`, which must be HEAD, separated by single spaces. Commit
+  only that file as `Submit <version> for App Review` and push it alone, like a release commit. The
+  job submits only in the push that starts at that last hash and only on the run's first attempt,
+  so neither a later push nor a re-run repeats a command. Apart from creating a missing version, it
+  makes the command's read-only checks before it writes the listing or attaches the one valid build
+  of that version that Xcode Cloud made from the release commit, and it fails on none or more than
+  one. It reads the release type once more right before the send. A run that fails after the
+  attach can leave the build attached and the version in a review submission (Ready for Review);
+  plain pushes then turn red, and only Marc's next command, given in a window, resumes it. After a
+  rejection Marc answers or resubmits in App Store Connect, a step he accepted on 2026-12-02
+  ("accept"): Apple's API documents no resubmission, so the job stops at a submission with open
+  issues. The store job's runs queue one after another (`queue: max`), but their order is not
+  guaranteed, so push nothing that triggers the store job until the submit run has finished. Its
+  log ends with a receipt (version, build, commit, submission) and "done, mode write"; App Review's
+  verdict comes as App Store Connect mail to the key's dedicated user, which reaches Marc (his word
+  of 2026-12-02), read as for TestFlight.
 - **The store listing:** `store/listing.json` is the listing text, and the store job sets it, by
   Marc's decision of 2026-11-13. It holds one App Store Connect key: an individual key of a
-  dedicated user with the Marketing role, limited to Speedtrack, as the secret `ASC_KEY_P8` and the
-  variable `ASC_KEY_ID` of the environment `app-store`, which only main may use. The job runs on a
-  push to main that changes `store/listing.json` or its own workflow file. Its `mode` says off
-  (nothing goes to Apple), check (it only reads) or write. Of the store versions it writes only to
-  the one being prepared whose number is the listing's `version`, and turns red when there is none,
-  so Marc creates each store version before its listing is pushed. The name, subtitle, privacy
-  policy URL, categories and age rating live in the app's info record, which it writes only while
-  exactly one is editable. It writes nothing once a build is attached, so the text Marc reads
-  before Submit stays. From the listing it sets the name, subtitle,
-  promotional text, description, keywords, What's New, review notes and copyright. From values fixed
-  in the workflow it sets the three URLs, the two categories and the age-rating answers, except the
-  two questions Apple asks from 2026-11-16, shared location and dating and relationships, which stay
-  Marc's. It sets nothing else, and never creates a version, chooses a build or submits.
-  `ci/check-store.sh` runs its checks on every push. The workflow file is
+  dedicated user limited to Speedtrack, as the secret `ASC_KEY_P8` and the variable `ASC_KEY_ID` of
+  the environment `app-store`, which only main may use. The user's role was Marketing. By Marc's
+  decision of 2026-12-02 it is App Manager, for creating and submitting, and he checked it the same
+  day ("checked, it's App Manager only"). It has no access to Certificates, Identifiers & Profiles
+  or the Cloud Managed Distribution Certificate, which the job does not need, and anything wider is
+  his decision alone, except Admin, which is never allowed. He sets the role himself, and no
+  session or tool does. The job runs on a push to main that changes `store/listing.json`,
+  `store/submit` (from Marc's commit of the reviewed draft on) or its own workflow file.
+  Its `mode` says off (nothing goes to Apple), check (it only reads) or write. Of the store versions
+  it writes only to the one whose number is the listing's `version`. It creates that version when
+  none is being prepared, and App Store Connect is expected to copy the previous version's listing,
+  screenshots and review contact into it. The job stops if the en-US listing is missing. It checks
+  neither the screenshots nor the review contact: if they were not copied, Apple refuses the
+  submission in the command run, and Marc adds them in the console. It writes nothing when that
+  version already waits for review, is in review or is out, and to a version Ready for Review only
+  in the run of a command. It turns red when App Store Connect prepares another number. The name,
+  subtitle, privacy policy URL, categories and age rating live in the app's info record, which it
+  writes only while exactly one is editable. Once a build is attached, it writes the listing only in
+  the run of a submit command, right before it submits, so a version Marc submits by hand keeps the
+  text he read. From the
+  listing it sets the name, subtitle, promotional text, description, keywords, What's New, review
+  notes and copyright. From values fixed in the workflow it sets the three URLs, the two categories
+  and the age-rating answers, except the two questions Apple asks from 2026-11-16, shared location
+  and dating and relationships, which stay Marc's. Beyond these it creates the version with manual
+  release, attaches the build and submits it, and it never renames or releases a version or changes
+  a version's release type. `ci/check-store.sh` runs its checks on every push. The workflow file is
   `.github/workflows/store.yml`, which the push token cannot write. A change to it is drafted in
   `store/store.yml`, which goes once Marc has committed it. Meanwhile `ci/check-store.sh` tests the
   draft and checks the listing against both. Every change to it goes through the 1201-assistant
   session: it reviews the text, prints it for Marc, and checks the committed hash against the one it
-  reviewed. Marc never pastes workflow text from this session. Stays in the console: screenshots,
-  App Privacy, price and availability, the App Review contact, content rights, the release option
-  and those two age-rating questions. If App Store Connect or the job's log shows a change nobody
-  made, stop and ask Marc to revoke the key under Users and Access → Integrations → Individual Keys.
+  reviewed. Until that session has matched the hash, the listing on main stays in mode off or
+  check. Marc never pastes workflow text from this session. Stays in the console: screenshots, App
+  Privacy, price and availability, the App Review contact, content rights, releasing an approved
+  version, changing a version's release type and those two age-rating questions. If App Store
+  Connect or the job's log shows a change nobody made, stop and ask Marc to revoke the key under
+  Users and Access → Integrations → Individual Keys.
 
 ## How we develop here
 

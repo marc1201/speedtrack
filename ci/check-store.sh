@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Runs the store job's two jq programs, exactly as its workflow file holds them, against
-# store/listing.json and against listings they must refuse. The store job cannot be tested by a
-# push, because a fix to it is a workflow file that only Marc commits; this catches a bad listing
-# or a bad program in the ordinary compile run first. Needs jq, which the macOS runner has.
+# store/listing.json and against listings they must refuse, and tests the job's other fixed rules:
+# its store/submit pattern, its copyright line and its one release type. The store job cannot be
+# tested by a push, because a fix to it is a workflow file that only Marc commits; this catches a
+# bad listing or a bad program in the ordinary compile run first. Needs jq, which the macOS runner
+# has.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -31,8 +33,10 @@ done
 
 dup="$(extract DUP)"
 prog="$(extract LISTING)"
+sub="$(extract SUBMIT | sed 's/^ *//')"
 test -n "$dup"
 test -n "$prog"
+test -n "$sub"
 jq --version
 
 passes() {
@@ -54,10 +58,17 @@ if [ "$workflow" != "$committed" ] && [ -f "$committed" ]; then
     { echo "store/listing.json fails the committed store job's checks" >&2; exit 1; }
 fi
 jq -er --arg part meta "$prog" < store/listing.json | grep -Eq '^(off|check|write) [0-9]+[.][0-9]+[.][0-9]+$'
-for part in version vloc iloc review; do
+# The copyright reaches Apple as one raw line, which the job tests against its own pattern, read
+# here from the workflow so that the two cannot drift.
+cpat="$(sed -n "s/^ *cpat='\(.*\)'$/\1/p" "$workflow")"
+[ -n "$cpat" ] || { echo "the store job's copyright pattern is missing" >&2; exit 1; }
+jq -er --arg part copyright "$prog" < store/listing.json > "$t/copyright"
+IFS= read -r copyright < "$t/copyright" || true
+{ [[ $copyright =~ $cpat ]] && printf '%s\n' "$copyright" | cmp -s - "$t/copyright"; } ||
+  { echo "store/listing.json's copyright fails the store job's line check" >&2; exit 1; }
+for part in vloc iloc review; do
   jq -ec --arg part "$part" "$prog" < store/listing.json > "$t/$part"
 done
-jq -e 'keys == ["copyright"]' "$t/version" > /dev/null
 jq -e 'keys - ["whatsNew"] == ["description", "keywords", "marketingUrl", "promotionalText", "supportUrl"]
   and .supportUrl == "https://github.com/marc1201/speedtrack/blob/main/SUPPORT.md"' "$t/vloc" > /dev/null
 jq -e 'keys == ["name", "privacyPolicyUrl", "subtitle"]
@@ -99,6 +110,7 @@ a domain ending in the map server's name|.notes += " evilmaps.1201.de"
 an IP address|.notes += " 192.0.2.1"
 a URL scheme|.description += " https://example"
 a www address|.promotionalText = "www.speedtrack"
+a path that leaves the repository|.description += " github.com/marc1201/speedtrack/../other"
 another copyright holder|.copyright = "2026 Someone Else"
 CASES
 
@@ -110,3 +122,46 @@ refused "two objects"
 : > "$t/neg.json"
 refused "no content"
 echo "store/listing.json passes the store job's checks, which refuse $n bad listings"
+
+# An approved version waits for Marc's own release: the job's one release type is MANUAL, by his
+# decision of 2026-12-02 ("I will click"), and another value needs a later dated word of his.
+[ "$(grep -cE '^[[:space:]]*RELEASE_TYPE:' "$workflow")" = 1 ] && grep -Eq '^  RELEASE_TYPE: MANUAL$' "$workflow" \
+  && ! grep -q 'RELEASE_TYPE=' "$workflow" \
+  || { echo "the store job's RELEASE_TYPE is not MANUAL alone" >&2; exit 1; }
+
+# store/submit, the command to submit, is one line as the job reads it: a version, the release
+# commit whose build goes to App Review, and the commit main pointed to before the push that carries
+# it. The job submits only in that push, and checks the rest against Apple.
+subok() {
+  local line=""
+  IFS= read -r line < "$1" || true
+  [[ $line =~ $sub ]] && printf '%s\n' "$line" | cmp -s - "$1"
+}
+c=0123456789abcdef0123456789abcdef01234567
+printf '1.0.4 %s %s\n' "$c" "$c" > "$t/submit"
+subok "$t/submit" || { echo "the store job's pattern refuses a good store/submit" >&2; exit 1; }
+if [ -e store/submit ]; then
+  subok store/submit || { echo "store/submit fails the store job's pattern" >&2; exit 1; }
+fi
+n=0
+while IFS='|' read -r what text; do
+  printf "$text" "$c" "$c" > "$t/submit"
+  subok "$t/submit" && { echo "the store job's pattern accepts a store/submit with $what" >&2; exit 1; }
+  n=$((n + 1))
+done <<'CASES'
+no commit|1.0.4\n
+one commit only|1.0.4 %s\n%.0s
+a short commit|1.0.4 %.39s %s\n
+a commit in capitals|1.0.4 ABCDEF%.34s %s\n
+a two-part version|1.0 %s %s\n
+a version with a letter|1.0.4a %s %s\n
+no line feed|1.0.4 %s %s
+a carriage return|1.0.4 %s %s\r\n
+a second line|1.0.4 %s %s\n1.0.5\n
+a leading space| 1.0.4 %s %s\n
+a trailing space|1.0.4 %s %s \n
+two spaces|1.0.4  %s %s\n
+a tab|1.0.4\t%s %s\n
+a fourth field|1.0.4 %s %s now\n
+CASES
+echo "the store job's pattern refuses $n bad commands in store/submit"
