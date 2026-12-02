@@ -233,6 +233,8 @@ jobs:
               ask=yes
               log "store/submit commands the submission of $ver, built from $rc"
             fi
+          else
+            log "the pushed commit has no store/submit, so this push holds no command"
           fi
           if [[ $ask == yes ]]; then printf 'yes %s\n' "$rc" > "$d/ask"; else printf 'no\n' > "$d/ask"; fi
 
@@ -297,12 +299,13 @@ jobs:
           unset th tp ts hex
 
           # The token exists only in that file, which curl reads with -H @file; nothing prints it.
-          # Apple's answers are parsed by jq as nobody, and only ids, states and build numbers are
+          # Apple's answers are parsed by jq as nobody, and only ids and values of a fixed form are
           # taken from them. A request body is spliced from a fixed frame, checked ids and versions,
-          # and the attributes that the Check step built. Nothing from a response is printed except
-          # Apple's error codes, cleaned, and states and build numbers that match a fixed pattern.
-          # Every test of an answer goes on only on an explicit match, so an unreadable one stops
-          # it.
+          # and the attributes that the Check step built. From a response the log shows only
+          # request paths with checked ids, Apple's error codes, cleaned, and values that match a
+          # fixed pattern: states, counts, expiry flags, audiences, platforms, versions and build
+          # numbers. Every test of an answer goes on only on an explicit match, so an unreadable one
+          # stops it.
           app=6831002114
           jqn() { local f=$1; shift; sudo -u nobody -- /usr/bin/jq "$@" < "$f"; }
           call() {
@@ -350,11 +353,28 @@ jobs:
             exit 1
           }
 
+          # What a command run logs about each build of the release commit, so that a red run shows
+          # which test a build failed: its state, whether it expired, its audience, and its
+          # pre-release version and platform. jq passes on only booleans and short strings of safe
+          # characters, and the run logs each value only where it matches its fixed pattern.
+          seen=$(cat <<'SEEN'
+          (.included // []) as $inc | .data[]
+          | ((.relationships.preReleaseVersion.data.id)? // "") as $p
+          | ([$inc[]? | select(.type? == "preReleaseVersions" and .id? == $p)] | first // {}) as $v
+          | [.attributes.processingState, .attributes.expired, .attributes.buildAudienceType,
+             $v.attributes.version, $v.attributes.platform]
+          | map(if type == "boolean" then tostring
+                elif type == "string" and test("\\A[A-Za-z0-9._]{1,32}\\z") then .
+                else "?" end)
+          | join(" ")
+          SEEN
+          )
+
           # A command's checks, all reads, made before anything is written: the release type, the
           # one build and the review submission to use. A failed check stops the run before the
           # listing is written or a build attached; only a version this run had to create remains.
           prepare() {
-            local pid runs r n listed waiting other
+            local pid runs r n listed waiting other st ex au pv pf extra ni np
             # An approved version waits for Marc's release, so a version with another type fails.
             release_type
             # The build: of all builds that Xcode Cloud's runs of the release commit made, exactly
@@ -393,6 +413,20 @@ jobs:
                     | [$inc[] | select(.type == "preReleaseVersions" and .id == $p)
                        | [.attributes.version, .attributes.platform]] == [[$v, "IOS"]])
                 | "\(.id) \(.attributes.version)"' >> "$w/ok"
+              jqn "$w/r" -r "$seen" > "$w/seen" 2> /dev/null || : > "$w/seen"
+              while read -r st ex au pv pf extra; do
+                [[ $st =~ ^(PROCESSING|FAILED|INVALID|VALID)$ ]] || st="?"
+                [[ $ex =~ ^(true|false)$ ]] || ex="?"
+                [[ $au =~ ^(INTERNAL_ONLY|APP_STORE_ELIGIBLE)$ ]] || au="?"
+                [[ $pv =~ ^[0-9]{1,3}([.][0-9]{1,3}){0,2}$ ]] || pv="?"
+                [[ $pf =~ ^(IOS|MAC_OS|TV_OS|VISION_OS)$ && -z $extra ]] || pf="?"
+                log "a build of $rc: $st, expired $ex, $au, version $pv for $pf"
+              done < "$w/seen"
+              ni=$(jqn "$w/r" '.included // [] | arrays | length' 2> /dev/null) || ni="?"
+              np=$(jqn "$w/r" '[.included // [] | arrays | .[] | select(.type? == "preReleaseVersions")] | length' 2> /dev/null) || np="?"
+              [[ $ni =~ ^[0-9]{1,4}$ ]] || ni="?"
+              [[ $np =~ ^[0-9]{1,4}$ ]] || np="?"
+              log "its answer includes $ni entries, $np of them pre-release versions"
             done
             n=$(wc -l < "$w/ok")
             if (( n == 0 && (listed == 0 || waiting > 0) )); then
