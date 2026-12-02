@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Runs the store job's two jq programs, exactly as its workflow file holds them, against
 # store/listing.json and against listings they must refuse, and tests the job's other fixed rules:
-# its store/submit pattern, its copyright line and its one release type. The store job cannot be
-# tested by a push, because a fix to it is a workflow file that only Marc commits; this catches a
-# bad listing or a bad program in the ordinary compile run first. Needs jq, which the macOS runner
-# has.
+# its store/submit pattern, its copyright line, its one release type and what it logs about a
+# build. The store job cannot be tested by a push, because a fix to it is a workflow file that only
+# Marc commits; this catches a bad listing or a bad program in the ordinary compile run first.
+# Needs jq, which the macOS runner has.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -165,3 +165,22 @@ a tab|1.0.4\t%s %s\n
 a fourth field|1.0.4 %s %s now\n
 CASES
 echo "the store job's pattern refuses $n bad commands in store/submit"
+
+# What the store job logs about each build of a release commit: the jq program that picks the
+# values, run on an answer of the shape Apple documents, on one without the included list, and on
+# one whose values must not reach the log as they are. The job then checks each value again.
+seen="$(extract SEEN)"
+test -n "$seen"
+build='{"type":"builds","id":"b1","attributes":{"version":"7","processingState":"VALID","expired":false,"buildAudienceType":"APP_STORE_ELIGIBLE"},"relationships":{"preReleaseVersion":{"data":{"type":"preReleaseVersions","id":"p1"}}}}'
+pre='{"type":"preReleaseVersions","id":"p1","attributes":{"version":"1.0.4","platform":"IOS"}}'
+odd='{"attributes":{"processingState":"VALID; rm","expired":"no","buildAudienceType":null}}'
+seenis() {
+  local out
+  out="$(printf '%s' "$1" | jq -r "$seen")"
+  [ "$out" = "$2" ] || { echo "the store job's build log reads $3 wrongly: $out" >&2; exit 1; }
+}
+seenis "{\"data\":[$build],\"included\":[$pre]}" 'VALID false APP_STORE_ELIGIBLE 1.0.4 IOS' "a whole answer"
+seenis "{\"data\":[$build]}" 'VALID false APP_STORE_ELIGIBLE ? ?' "an answer without included"
+seenis "{\"data\":[$odd],\"included\":[$pre]}" '? no ? ? ?' "unexpected values"
+seenis '{"data":[{"attributes":{"processingState":"VALID\n","expired":false}}]}' '? false ? ? ?' "a value ending in a line feed"
+echo "the store job's build log reads four answers as it should"
