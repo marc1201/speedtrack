@@ -1,13 +1,55 @@
-# The store job sets the App Store listing of the version being prepared from store/listing.json,
-# with one App Store Connect key: the Marketing role, of a user limited to Speedtrack, as the secret
-# of the environment app-store, which only main may use. Marc's decision of 2026-11-13.
+# The store job keeps Speedtrack's store version in step with store/listing.json. It creates the
+# version the listing names when none is being prepared, set to manual release, and sets its
+# listing. On a push that carries a new command in store/submit, and only then, it attaches the
+# build that Xcode Cloud made from the release commit the command names, and submits the version for
+# App Review; Marc still releases it himself. It holds one App Store Connect key, an individual key
+# of a user limited to Speedtrack, as the secret of the environment app-store, which only main may
+# use. Marc decided on the listing on 2026-11-13, with the Marketing role. On 2026-12-01 he said yes
+# to the job creating the store version, and "when a window is open and on explicit command you
+# should be able to push to the store". On 2026-12-02 he confirmed to the 1201-assistant session
+# that the job creates store versions and submits them on his command, with the key's user raised
+# from Marketing to App Manager ("confirmed"), and that an approved version waits for his own
+# release ("I will click").
 #
 # It holds the repository's only secret, so it follows "A job that holds a credential" in the shared
 # rules: steps inline, no checkout, no action, no repository code, and the secret in one step.
-# store/listing.json is data. It is read as text at the pushed commit, checked by jq running as the
-# user nobody, and reaches Apple only as JSON strings inside bodies whose types, ids and paths are
-# fixed here. Its "mode" decides: off sends nothing, check only reads, write writes. The job never
-# submits, never chooses a build, and writes nothing once a build is attached.
+# store/listing.json and store/submit are data. They are read as text at the pushed commit, checked
+# by jq running as the user nobody or by a fixed pattern, and reach Apple only as checked values
+# inside bodies whose types, ids and paths are fixed here. The listing's "mode" decides: off sends
+# nothing, check only reads, write writes. Once a build is attached, the job writes the listing only
+# in the run of a command, right before it submits.
+#
+# Besides fetching its two files from raw.githubusercontent.com in Check, without the key, the calls
+# below are all it makes, all to api.appstoreconnect.apple.com. App Manager could do far more, such
+# as prices, availability, purchases, users and testers: this table is the fence.
+#   GET   /v1/apps/6831002114/appStoreVersions            the prepared version, or the listing's
+#   POST  /v1/appStoreVersions                            creates the listing's, for manual release
+#   GET   /v1/appStoreVersions/{id}/relationships/build   whether a build is attached, and which
+#   GET   /v1/appStoreVersions/{id}/appStoreVersionLocalizations   its en-US listing
+#   GET   /v1/appStoreVersions/{id}/appStoreReviewDetail  its review notes
+#   GET   /v1/apps/6831002114/appInfos                    the editable app info
+#   GET   /v1/appInfos/{id}/appInfoLocalizations          its en-US name and subtitle
+#   GET   /v1/appInfos/{id}/ageRatingDeclaration          its age rating
+#   GET   /v1/appCategories/NAVIGATION and /UTILITIES     the two categories
+#   PATCH /v1/appStoreVersions/{id}                       the copyright
+#   PATCH /v1/appStoreVersionLocalizations/{id}           the texts and two URLs
+#   PATCH /v1/appStoreReviewDetails/{id}, or POST /v1/appStoreReviewDetails   the review notes
+#   PATCH /v1/appInfoLocalizations/{id}                   name, subtitle, privacy policy URL
+#   PATCH /v1/appInfos/{id}                               the two categories
+#   PATCH /v1/ageRatingDeclarations/{id}                  the age-rating answers
+#   and only in the run of a command in store/submit:
+#   GET   /v1/appStoreVersions/{id}                       its release type, before the checks and
+#                                                         again right before the send
+#   GET   /v1/apps/6831002114/ciProduct                   the app's Xcode Cloud product
+#   GET   /v1/ciProducts/{id}/buildRuns                   the run of the named release commit
+#   GET   /v1/ciBuildRuns/{id}/builds                     the one build that run made
+#   PATCH /v1/appStoreVersions/{id}/relationships/build   attaches that build
+#   GET   /v1/reviewSubmissions                           an open review submission
+#   POST  /v1/reviewSubmissions                           or a new one
+#   GET   /v1/reviewSubmissions/{id}/items                empty, or holding the version alone
+#   POST  /v1/reviewSubmissionItems                       adds the version to an empty one
+#   PATCH /v1/reviewSubmissions/{id}                      submitted: true and no other attribute
+#         (the same PATCH can also cancel a submission; this one never sends anything else)
 #
 # The push token cannot change this file. A change to it is reviewed by the 1201-assistant session,
 # which prints the text Marc commits and then checks the committed hash.
@@ -18,13 +60,23 @@ on:
     branches: [main]
     paths:
       - store/listing.json
+      - store/submit
       - .github/workflows/store.yml
 
 permissions: {}
 
+# The release type the job gives a version it creates, and requires before it submits one. MANUAL:
+# an approved version waits for Marc's own release, by his decision of 2026-12-02 ("I will click").
+# Only his word changes it.
+env:
+  RELEASE_TYPE: MANUAL
+
+# One run at a time, and every run that waits is kept (queue: max, up to 100), so a later push
+# never cancels a waiting run that carries a command.
 concurrency:
   group: store
   cancel-in-progress: false
+  queue: max
 
 jobs:
   apply:
@@ -36,12 +88,16 @@ jobs:
     steps:
       - name: Check
         shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
           umask 077
+          export PATH=/usr/bin:/bin
           cd /
           log() { printf 'store: %s\n' "$*"; }
           [[ $GITHUB_SHA =~ ^[0-9a-f]{40}$ ]] || { log "unexpected commit id"; exit 1; }
+          [[ ${BEFORE:-} =~ ^[0-9a-f]{40}$ ]] || { log "unexpected id of the commit before the push"; exit 1; }
           dup=$(cat <<'DUP'
           [inputs | select(length == 2) | .[0]]
           | all(length == 1) and (map(.[0]) | length == (unique | length))
@@ -49,13 +105,13 @@ jobs:
           )
           prog=$(cat <<'LISTING'
           def fits(re): test("\\A(?:" + re + ")\\z");
-          def chars: "[ -~\u2022\u00a9\u2019\u201c\u201d\u2013\u2014]";
+          def chars: "[ -~•©’“”–—]";
           def line(n): type == "string" and length <= n and fits(chars + "*");
           def para(n): type == "string" and length <= n and fits("(?:" + chars + "|\n)*");
           def nolinks:
             gsub("(?<![A-Za-z0-9_.-])github[.]com/marc1201/speedtrack(?![A-Za-z0-9_-]|[.][A-Za-z0-9])"; "")
             | gsub("(?<![A-Za-z0-9_.-])maps[.]1201[.]de(?![A-Za-z0-9_-]|[.][A-Za-z0-9])"; "")
-            | test("[a-z0-9-][.][a-z]{2}|://|www[.]|[0-9]{1,3}(?:[.][0-9]{1,3}){3}"; "i") | not;
+            | test("[a-z0-9-][.][a-z]{2}|://|www[.]|/[.]|[0-9]{1,3}(?:[.][0-9]{1,3}){3}"; "i") | not;
           if type == "object"
             and keys == ["copyright", "description", "keywords", "mode", "name", "notes",
                          "promotionalText", "subtitle", "version", "whatsNew"]
@@ -75,7 +131,7 @@ jobs:
           then
             {
               meta: "\(.mode) \(.version)",
-              version: {copyright},
+              copyright: .copyright,
               vloc: ({description, keywords, promotionalText,
                       supportUrl: "https://github.com/marc1201/speedtrack/blob/main/SUPPORT.md",
                       marketingUrl: "https://github.com/marc1201/speedtrack"}
@@ -88,39 +144,97 @@ jobs:
           else error("store/listing.json fails a check") end
           LISTING
           )
+          # store/submit is one line that this session writes only on Marc's explicit command: the
+          # listing's version, the release commit whose Xcode Cloud build is to go to App Review,
+          # and the commit main pointed to before the push that carries the line. So the line
+          # commands one submission of one named build in that one push, and no later push repeats
+          # it.
+          sub=$(cat <<'SUBMIT'
+          ^([0-9]{1,3}[.][0-9]{1,3}[.][0-9]{1,3}) ([0-9a-f]{40}) ([0-9a-f]{40})$
+          SUBMIT
+          )
           d="$RUNNER_TEMP/store"
           rm -rf "$d"
-          mkdir -m 700 "$d" "$d/in"
+          mkdir -m 700 "$d"
+          # fetch <path> <dir> <name>: the file at the pushed commit lands alone as <name> in the
+          # new directory <dir>, which stays empty when the commit has no such file.
+          fetch() {
+            local got
+            local -a files
+            mkdir -m 700 "$d/$2"
+            got=$(curl -q -sS --proto '=https' --max-time 30 --max-filesize 65536 -o "$d/$2/$3" \
+              -w '%{http_code} %{size_download}' \
+              "https://raw.githubusercontent.com/marc1201/speedtrack/$GITHUB_SHA/$1") || got="000 0"
+            if [[ $got =~ ^404\ [0-9]{1,5}$ ]]; then
+              rm -f "$d/$2/$3"
+            elif ! [[ $got =~ ^200\ ([0-9]{1,5})$ ]] || (( BASH_REMATCH[1] > 65536 )); then
+              log "fetching $1: $got"; exit 1
+            fi
+            shopt -s nullglob dotglob
+            files=("$d/$2"/*)
+            shopt -u nullglob dotglob
+            if [[ $got == 404* ]]; then
+              [[ ${#files[@]} -eq 0 ]] || { log "the download of $1 left unexpected files"; exit 1; }
+            else
+              [[ ${#files[@]} -eq 1 && ${files[0]} == "$d/$2/$3" && -f ${files[0]} && ! -L ${files[0]} ]] \
+                || { log "the download of $1 left unexpected files"; exit 1; }
+            fi
+          }
+          fetch store/listing.json in listing.json
           f="$d/in/listing.json"
-          got=$(curl -q -sS --proto '=https' --max-time 30 --max-filesize 65536 -o "$f" \
-            -w '%{http_code} %{size_download}' \
-            "https://raw.githubusercontent.com/marc1201/speedtrack/$GITHUB_SHA/store/listing.json") \
-            || got="000 0"
-          if ! [[ $got =~ ^200\ ([0-9]{1,5})$ ]] || (( BASH_REMATCH[1] > 65536 )); then
-            log "fetching store/listing.json: $got"; exit 1
-          fi
-          shopt -s nullglob dotglob
-          files=("$d/in"/*)
-          [[ ${#files[@]} -eq 1 && ${files[0]} == "$f" && -f $f && ! -L $f ]] \
-            || { log "the download left unexpected files"; exit 1; }
+          [[ -f $f ]] || { log "the pushed commit has no store/listing.json"; exit 1; }
+          fetch store/submit sub submit
           for p in "${GITHUB_ENV:-}" "${GITHUB_PATH:-}" "${GITHUB_OUTPUT:-}" "${GITHUB_STATE:-}" \
-            "${GITHUB_STEP_SUMMARY:-}" "$RUNNER_TEMP" "$d"; do
+            "${GITHUB_STEP_SUMMARY:-}" "$RUNNER_TEMP" "$d" "$d/in" "$d/sub"; do
             [[ -n $p ]] || continue
             for q in "$p" "${p%/*}"; do
-              if sudo -u nobody -- test -w "$q"; then log "nobody can write $q"; exit 1; fi
+              if sudo -u nobody -- /usr/bin/bash -c '[[ -w $1 ]]' _ "$q"; then log "nobody can write $q"; exit 1; fi
             done
           done
-          sudo -u nobody -- jq -en --stream "$dup" < "$f" > /dev/null \
+          sudo -u nobody -- /usr/bin/jq -en --stream "$dup" < "$f" > /dev/null \
             || { log "store/listing.json is not one flat object with unique keys"; exit 1; }
-          sudo -u nobody -- jq -er --arg part meta "$prog" < "$f" > "$d/meta" \
+          sudo -u nobody -- /usr/bin/jq -er --arg part meta "$prog" < "$f" > "$d/meta" \
             || { log "store/listing.json fails a check"; exit 1; }
-          for part in version vloc iloc review; do
-            sudo -u nobody -- jq -ec --arg part "$part" "$prog" < "$f" > "$d/$part"
+          sudo -u nobody -- /usr/bin/jq -er --arg part copyright "$prog" < "$f" > "$d/copyright"
+          for part in vloc iloc review; do
+            sudo -u nobody -- /usr/bin/jq -ec --arg part "$part" "$prog" < "$f" > "$d/$part"
           done
-          sudo pkill -KILL -u nobody || true
+          sudo /usr/bin/pkill -KILL -u nobody || true
           for i in 1 2 3 4; do pgrep -u nobody > /dev/null || break; sleep 0.5; done
           if pgrep -u nobody > /dev/null; then log "a process of nobody outlived the checks"; exit 1; fi
-          log "store/listing.json passes its checks: $(tr -cd 'a-z0-9. ' < "$d/meta")"
+          read -r mode ver < "$d/meta"
+          [[ $mode =~ ^(off|check|write)$ && $ver =~ ^[0-9]{1,3}[.][0-9]{1,3}[.][0-9]{1,3}$ ]] \
+            || { log "unexpected mode or version"; exit 1; }
+          log "store/listing.json passes its checks: $mode $ver"
+          ask=no
+          s="$d/sub/submit"
+          if [[ -f $s ]]; then
+            line=""
+            IFS= read -r line < "$s" || true
+            [[ $line =~ $sub ]] || { log "store/submit is not one line of a version and two commits"; exit 1; }
+            sver=${BASH_REMATCH[1]}
+            rc=${BASH_REMATCH[2]}
+            sc=${BASH_REMATCH[3]}
+            printf '%s\n' "$line" | cmp -s - "$s" \
+              || { log "store/submit is not one line of a version and two commits"; exit 1; }
+            if [[ $BEFORE =~ ^0{40}$ ]]; then
+              log "this push created main, so store/submit holds no command"
+            elif [[ $sc != "$BEFORE" ]]; then
+              log "store/submit names $sc, and this push starts at $BEFORE, so it holds no command"
+            elif [[ ${GITHUB_RUN_ATTEMPT:-} != 1 ]]; then
+              # A re-run replays the push. Its command counted on the first attempt only, so a
+              # version pulled from review or rejected meanwhile is never sent again without a new
+              # line.
+              log "this is a re-run, and a command counts only on its run's first attempt: write a new line to command again"
+              exit 1
+            elif [[ $sver != "$ver" ]]; then
+              log "store/submit commands $sver, but store/listing.json is for $ver"; exit 1
+            else
+              ask=yes
+              log "store/submit commands the submission of $ver, built from $rc"
+            fi
+          fi
+          if [[ $ask == yes ]]; then printf 'yes %s\n' "$rc" > "$d/ask"; else printf 'no\n' > "$d/ask"; fi
 
       - name: Apply
         shell: bash
@@ -130,12 +244,27 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
+          export PATH=/usr/bin:/bin
           cd /
           log() { printf 'store: %s\n' "$*"; }
           d="$RUNNER_TEMP/store"
           read -r mode ver < "$d/meta"
+          read -r ask rc < "$d/ask"
           [[ $mode =~ ^(off|check|write)$ && $ver =~ ^[0-9]{1,3}[.][0-9]{1,3}[.][0-9]{1,3}$ ]] \
-            || { unset ASC_KEY_P8; log "unexpected mode or version"; exit 1; }
+            && [[ ($ask == no && -z $rc) || ($ask == yes && $rc =~ ^[0-9a-f]{40}$) ]] \
+            && [[ ${RELEASE_TYPE:-} =~ ^(MANUAL|AFTER_APPROVAL)$ ]] \
+            || { unset ASC_KEY_P8; log "unexpected mode, version, command or release type"; exit 1; }
+          if [[ $ask == yes && $mode != write ]]; then
+            unset ASC_KEY_P8; log "store/submit commands a submission, but the listing's mode is $mode"; exit 1
+          fi
+          # The version's one attribute from the listing, the copyright, arrives as one raw line and
+          # goes into a body this step builds, so no JSON from jq ever reaches the version.
+          cpat='^20[0-9]{2} Eins-zwei-null-eins Portugal Unipessoal, Lda$'
+          copyright=""
+          IFS= read -r copyright < "$d/copyright" || true
+          if ! [[ $copyright =~ $cpat ]] || ! printf '%s\n' "$copyright" | cmp -s - "$d/copyright"; then
+            unset ASC_KEY_P8; log "unexpected copyright line"; exit 1
+          fi
           if [[ $mode == off ]]; then unset ASC_KEY_P8; log "mode off: nothing is sent to Apple"; exit 0; fi
           w=$(mktemp -d "$RUNNER_TEMP/asc.XXXXXXXX")
           trap 'rm -rf "$w"' EXIT
@@ -146,12 +275,12 @@ jobs:
           grep -q -- '-----BEGIN PRIVATE KEY-----' "$w/key" \
             || { log "the secret ASC_KEY_P8 is missing or not a key"; exit 1; }
 
-          # An ES256 token for an individual key, valid for 3 minutes. openssl signs only the two
-          # parts built here from literals, the Key ID and the clock.
+          # An ES256 token for an individual key, valid for 10 minutes, the job's own limit. openssl
+          # signs only the two parts built here from literals, the Key ID and the clock.
           b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
           now=$(date +%s)
           th=$(printf '{"alg":"ES256","kid":"%s","typ":"JWT"}' "$ASC_KEY_ID" | b64url)
-          tp=$(printf '{"sub":"user","iat":%d,"exp":%d,"aud":"appstoreconnect-v1"}' "$now" "$((now + 180))" | b64url)
+          tp=$(printf '{"sub":"user","iat":%d,"exp":%d,"aud":"appstoreconnect-v1"}' "$now" "$((now + 600))" | b64url)
           hex=""
           n=0
           for int in $(printf '%s.%s' "$th" "$tp" | openssl dgst -sha256 -sign "$w/key" -binary \
@@ -168,12 +297,14 @@ jobs:
           unset th tp ts hex
 
           # The token exists only in that file, which curl reads with -H @file; nothing prints it.
-          # Apple's answers are parsed by jq as nobody, and only ids and states are taken from them.
-          # A request body is spliced from a fixed frame, a checked id and the attributes that the
-          # Check step built. Nothing from a response is printed except Apple's error codes, cleaned.
-          # Every test of an answer goes on only on an explicit match, so an unreadable one stops it.
+          # Apple's answers are parsed by jq as nobody, and only ids, states and build numbers are
+          # taken from them. A request body is spliced from a fixed frame, checked ids and versions,
+          # and the attributes that the Check step built. Nothing from a response is printed except
+          # Apple's error codes, cleaned, and states and build numbers that match a fixed pattern.
+          # Every test of an answer goes on only on an explicit match, so an unreadable one stops
+          # it.
           app=6831002114
-          jqn() { local f=$1; shift; sudo -u nobody -- jq "$@" < "$f"; }
+          jqn() { local f=$1; shift; sudo -u nobody -- /usr/bin/jq "$@" < "$f"; }
           call() {
             local m=$1 p=$2; shift 2
             rm -f "$w/r"
@@ -183,44 +314,239 @@ jobs:
             log "$m $p: $code"
           }
           want() {
-            [[ $code == "$1" ]] && return 0
-            jqn "$w/r" -r '.errors[]? | "\(.code // "") \(.source.pointer // "")"' 2>/dev/null \
+            local c
+            for c in "$@"; do [[ $code == "$c" ]] && return 0; done
+            jqn "$w/r" -r '.errors[]? | "\(.code // "") \(.source.pointer // .source.parameter // "")",
+                (.meta.associatedErrors? // {} | to_entries[]? | .value[]? | "  \(.code // "") \(.source.pointer // "")")' 2>/dev/null \
               | tr -cd 'A-Za-z0-9._/ \n_-' | head -c 600 | sed 's/^/store:   Apple: /' || true
             exit 1
           }
           isid() { [[ $1 =~ ^[A-Za-z0-9-]{1,64}$ ]] || { log "unexpected id from Apple"; exit 1; }; }
           frame() { { printf '{"data":{"type":"%s","id":"%s","attributes":' "$1" "$2"; cat "$3"; printf '}}'; } > "$w/b"; }
           send() {
+            local m=$1 p=$2; shift 2
             if [[ $mode == write ]]; then
-              call "$1" "$2" -H 'Content-Type: application/json' --data-binary @"$w/b"
-              want "$3"
+              call "$m" "$p" -H 'Content-Type: application/json' --data-binary @"$w/b"
+              want "$@"
             else
-              log "would $1 $2"
+              log "would $m $p"
             fi
+          }
+
+          # The version's release type must be RELEASE_TYPE, read before a command's checks and again
+          # right before the send, since the console can change it in between.
+          release_type() {
+            local rt
+            call GET "/v1/appStoreVersions/$vid?fields%5BappStoreVersions%5D=releaseType"
+            want 200
+            rt=$(jqn "$w/r" -r '.data.attributes.releaseType | strings')
+            [[ $rt == "$RELEASE_TYPE" ]] && return 0
+            [[ $rt =~ ^[A-Z_]{1,20}$ ]] || rt="unknown"
+            case $RELEASE_TYPE in
+              MANUAL) rt="$rt: choose \"Manually release this version\"" ;;
+              *) rt="$rt: choose \"Automatically release this version\"" ;;
+            esac
+            log "$ver has the release type $rt in App Store Connect, then command again"
+            exit 1
+          }
+
+          # A command's checks, all reads, made before anything is written: the release type, the
+          # one build and the review submission to use. A failed check stops the run before the
+          # listing is written or a build attached; only a version this run had to create remains.
+          prepare() {
+            local pid runs r n listed waiting other
+            # An approved version waits for Marc's release, so a version with another type fails.
+            release_type
+            # The build: of all builds that Xcode Cloud's runs of the release commit made, exactly
+            # one is valid, unexpired, eligible for the App Store and of the listing's version. A
+            # failed run and a rebuild of the same commit pass; two good builds fail, because then
+            # nobody chose.
+            call GET "/v1/apps/$app/ciProduct?fields%5BciProducts%5D=name"
+            want 200
+            pid=$(jqn "$w/r" -er '.data.id | strings'); isid "$pid"
+            call GET "/v1/ciProducts/$pid/buildRuns?sort=-number&limit=200&fields%5BciBuildRuns%5D=number,sourceCommit,destinationCommit,isPullRequestBuild"
+            want 200
+            runs=$(jqn "$w/r" -r --arg c "$rc" '[.data[] | select(.attributes.isPullRequestBuild == false
+              and .attributes.sourceCommit.commitSha? == $c) | .id | strings] | join(" ")')
+            if [[ -z $runs ]]; then
+              # Apple's pages disagree on which field holds a branch build's commit, so say whether
+              # the other one named it.
+              other=$(jqn "$w/r" -r --arg c "$rc" '[.data[] | select(.attributes.destinationCommit.commitSha? == $c)] | length')
+              [[ $other =~ ^[0-9]{1,3}$ ]] || other="an unknown number of"
+              log "no Xcode Cloud run among the newest 200 built $rc as its source commit; $other name it as destination commit"
+              exit 1
+            fi
+            : > "$w/ok"
+            listed=0
+            waiting=0
+            for r in $runs; do
+              isid "$r"
+              call GET "/v1/ciBuildRuns/$r/builds?fields%5Bbuilds%5D=version,processingState,expired,buildAudienceType,preReleaseVersion&include=preReleaseVersion&fields%5BpreReleaseVersions%5D=version,platform&limit=50"
+              want 200
+              n=$(jqn "$w/r" -e '.data | arrays | length'); listed=$((listed + n))
+              n=$(jqn "$w/r" -e '[.data[] | select(.attributes.processingState == "PROCESSING")] | length')
+              waiting=$((waiting + n))
+              jqn "$w/r" -r --arg v "$ver" '(.included // []) as $inc | .data[]
+                | select(.attributes.processingState == "VALID" and .attributes.expired == false
+                    and .attributes.buildAudienceType == "APP_STORE_ELIGIBLE")
+                | select(.relationships.preReleaseVersion.data.id as $p
+                    | [$inc[] | select(.type == "preReleaseVersions" and .id == $p)
+                       | [.attributes.version, .attributes.platform]] == [[$v, "IOS"]])
+                | "\(.id) \(.attributes.version)"' >> "$w/ok"
+            done
+            n=$(wc -l < "$w/ok")
+            if (( n == 0 && (listed == 0 || waiting > 0) )); then
+              log "no valid build of $ver from $rc yet: a build still processing shows up later, so command again then"
+              exit 1
+            elif (( n == 0 )); then
+              log "$listed builds come from $rc, and none is a valid, unexpired App Store build of $ver"
+              exit 1
+            elif (( n > 1 )); then
+              log "$((n)) valid builds of $ver come from $rc, and exactly one must"; exit 1
+            fi
+            read -r bid bnum < "$w/ok"
+            isid "$bid"
+            [[ $bnum =~ ^[0-9]{1,9}$ ]] || { log "unexpected build number from Apple"; exit 1; }
+            # The app's open review submissions: none, or one draft that holds nothing or this
+            # version alone, or the run stops. One with issues that App Review left open is Marc's
+            # to answer or resubmit in App Store Connect, where Apple documents how; its API does
+            # not.
+            call GET "/v1/reviewSubmissions?filter%5Bapp%5D=$app&filter%5Bplatform%5D=IOS&filter%5Bstate%5D=READY_FOR_REVIEW,WAITING_FOR_REVIEW,IN_REVIEW,UNRESOLVED_ISSUES,CANCELING,COMPLETING&fields%5BreviewSubmissions%5D=state&limit=10"
+            want 200
+            n=$(jqn "$w/r" -e '.data | arrays | length')
+            rs=""
+            has=new
+            if [[ $n == 1 ]]; then
+              rs=$(jqn "$w/r" -er '.data[0].id | strings'); isid "$rs"
+              st=$(jqn "$w/r" -r '.data[0].attributes.state | strings')
+              [[ $st =~ ^[A-Z_]{1,40}$ ]] || st="in an unknown state"
+              if [[ $st == UNRESOLVED_ISSUES ]]; then
+                log "App Review left issues open in review submission $rs: answer or resubmit it in App Store Connect"
+                exit 1
+              fi
+              [[ $st == READY_FOR_REVIEW ]] || { log "review submission $rs is already $st"; exit 1; }
+              # Only a draft that holds this version and nothing else is sent: one that Marc started
+              # in the console with other items is refused, never submitted with them.
+              call GET "/v1/reviewSubmissions/$rs/items?include=appStoreVersion&fields%5BreviewSubmissionItems%5D=appStoreVersion&limit=50"
+              want 200
+              has=$(jqn "$w/r" -er --arg v "$vid" 'if (.data | type) != "array" then error("no list")
+                elif (.data | length) == 0 then "none"
+                elif (.data | length) == 1 and .data[0].relationships.appStoreVersion.data.id? == $v then "ours"
+                else "other" end')
+              if [[ $has != none && $has != ours ]]; then
+                log "review submission $rs holds other items: finish or remove it in App Store Connect, then command again"
+                exit 1
+              fi
+            elif [[ $n != 0 ]]; then
+              log "$n review submissions are open, and the job takes up at most one draft"; exit 1
+            fi
+            log "the checks pass: build $bnum of $ver, made from $rc"
+          }
+
+          # A command's writes, after the listing's: the build attached, the draft filled and sent.
+          # The PATCH that sends a review submission can also cancel one: it carries submitted: true
+          # and nothing else.
+          submit() {
+            if [[ $attached != "$bid" ]]; then
+              printf '{"data":{"type":"builds","id":"%s"}}' "$bid" > "$w/b"
+              send PATCH "/v1/appStoreVersions/$vid/relationships/build" 204 200
+              if [[ -n $attached ]]; then
+                log "build $bnum of $ver, made from $rc, replaces the build that was attached"
+              else
+                log "build $bnum of $ver, made from $rc, is attached"
+              fi
+            else
+              log "build $bnum of $ver, made from $rc, was already attached"
+            fi
+            if [[ $has == new ]]; then
+              printf '{"data":{"type":"reviewSubmissions","attributes":{"platform":"IOS"},"relationships":{"app":{"data":{"type":"apps","id":"%s"}}}}}' "$app" > "$w/b"
+              send POST /v1/reviewSubmissions 201
+              rs=$(jqn "$w/r" -er '.data.id | strings'); isid "$rs"
+            fi
+            if [[ $has != ours ]]; then
+              printf '{"data":{"type":"reviewSubmissionItems","relationships":{"reviewSubmission":{"data":{"type":"reviewSubmissions","id":"%s"}},"appStoreVersion":{"data":{"type":"appStoreVersions","id":"%s"}}}}}' "$rs" "$vid" > "$w/b"
+              send POST /v1/reviewSubmissionItems 201
+            fi
+            release_type
+            printf '{"data":{"type":"reviewSubmissions","id":"%s","attributes":{"submitted":true}}}' "$rs" > "$w/b"
+            send PATCH "/v1/reviewSubmissions/$rs" 200
+            st=$(jqn "$w/r" -r '.data.attributes.state | strings')
+            [[ $st =~ ^[A-Z_]{1,40}$ ]] || st="in an unknown state"
+            if [[ $st != WAITING_FOR_REVIEW && $st != IN_REVIEW ]]; then
+              log "App Store Connect took the send of review submission $rs, but shows it $st: see App Store Connect"
+              exit 1
+            fi
+            log "receipt: $ver, build $bnum, commit $rc, review submission $rs, now $st"
           }
 
           states=PREPARE_FOR_SUBMISSION,DEVELOPER_REJECTED,METADATA_REJECTED,REJECTED
           call GET "/v1/apps/$app/appStoreVersions?filter%5Bplatform%5D=IOS&filter%5BappVersionState%5D=$states&fields%5BappStoreVersions%5D=versionString&limit=5"
           want 200
-          count=$(jqn "$w/r" '.data | length')
+          count=$(jqn "$w/r" -e '.data | arrays | length')
           if [[ $count == 0 ]]; then
-            log "no store version is being prepared: create $ver in App Store Connect, then push the listing again"
-            exit 1
-          fi
-          [[ $count == 1 ]] || { log "$count store versions are being prepared"; exit 1; }
-          vid=$(jqn "$w/r" -er '.data[0].id | strings'); isid "$vid"
-          vstr=$(jqn "$w/r" -er '.data[0].attributes.versionString | strings')
-          if [[ $vstr != "$ver" ]]; then
-            [[ $vstr =~ ^[0-9.]{1,20}$ ]] || vstr="another number"
-            log "App Store Connect prepares $vstr and store/listing.json is for $ver, so nothing is written"
-            exit 1
+            # None is being prepared. A version that waits for review, is in review or is out is
+            # left alone and green, also by a command, which then changes nothing. One in a review
+            # submission that was filled and not sent is written and sent by a command, and turns a
+            # plain push red, so that its listing is never dropped silently. Any other state is red.
+            # A version that does not exist is created, and App Store Connect is to copy the
+            # previous version's listing, screenshots and review contact into it; if it does not,
+            # the job stops below at the missing en-US listing.
+            call GET "/v1/apps/$app/appStoreVersions?filter%5Bplatform%5D=IOS&filter%5BversionString%5D=$ver&fields%5BappStoreVersions%5D=appVersionState&limit=5"
+            want 200
+            n=$(jqn "$w/r" -e '.data | arrays | length')
+            if [[ $n != 0 ]]; then
+              st=$(jqn "$w/r" -r '.data[0].attributes.appVersionState | strings')
+              [[ $st =~ ^[A-Z_]{1,40}$ ]] || st="in an unknown state"
+              case $st in
+                WAITING_FOR_REVIEW | IN_REVIEW | WAITING_FOR_EXPORT_COMPLIANCE | ACCEPTED | \
+                PENDING_DEVELOPER_RELEASE | PENDING_APPLE_RELEASE | PROCESSING_FOR_DISTRIBUTION | \
+                READY_FOR_DISTRIBUTION | REPLACED_WITH_NEW_VERSION)
+                  if [[ $ask == yes ]]; then
+                    log "$ver is already $st, so this command changes nothing: no receipt follows"
+                  else
+                    log "$ver is $st, so nothing is written or submitted"
+                  fi
+                  exit 0 ;;
+                READY_FOR_REVIEW)
+                  if [[ $ask == no ]]; then
+                    log "$ver waits in a review submission that was not sent, so nothing is written: command its submission to write the listing and send it"
+                    exit 1
+                  fi
+                  vid=$(jqn "$w/r" -er '.data[0].id | strings'); isid "$vid"
+                  log "$ver waits in a review submission that was not sent, so this command writes the listing and sends it" ;;
+                *)
+                  log "$ver is $st, so nothing is written or submitted: see App Store Connect"
+                  exit 1 ;;
+              esac
+            else
+              if [[ $mode != write ]]; then log "would create $ver"; exit 0; fi
+              printf '{"data":{"type":"appStoreVersions","attributes":{"platform":"IOS","versionString":"%s","releaseType":"%s"},"relationships":{"app":{"data":{"type":"apps","id":"%s"}}}}}' "$ver" "$RELEASE_TYPE" "$app" > "$w/b"
+              send POST /v1/appStoreVersions 201
+              vid=$(jqn "$w/r" -er '.data.id | strings'); isid "$vid"
+              log "created $ver"
+            fi
+          elif [[ $count == 1 ]]; then
+            vid=$(jqn "$w/r" -er '.data[0].id | strings'); isid "$vid"
+            vstr=$(jqn "$w/r" -er '.data[0].attributes.versionString | strings')
+            if [[ $vstr != "$ver" ]]; then
+              [[ $vstr =~ ^[0-9.]{1,20}$ ]] || vstr="another number"
+              log "App Store Connect prepares $vstr and store/listing.json is for $ver, so nothing is written"
+              exit 1
+            fi
+          else
+            log "$count store versions are being prepared"; exit 1
           fi
           call GET "/v1/appStoreVersions/$vid/relationships/build"
           want 200
           build=$(jqn "$w/r" -r 'if has("data") | not then "unknown" elif .data == null then "none"
             elif (.data | type) == "object" then "attached" else "unknown" end')
-          if [[ $build == attached ]]; then log "a build is attached to $ver, so its listing is frozen"; exit 0; fi
-          [[ $build == none ]] || { log "cannot tell whether a build is attached to $ver"; exit 1; }
+          [[ $build == attached || $build == none ]] || { log "cannot tell whether a build is attached to $ver"; exit 1; }
+          attached=""
+          if [[ $build == attached ]]; then attached=$(jqn "$w/r" -er '.data.id | strings'); isid "$attached"; fi
+          if [[ $ask == yes ]]; then prepare; fi
+          if [[ $build == attached && $ask == no ]]; then
+            log "a build is attached to $ver, so its listing is frozen"; exit 0
+          fi
           call GET "/v1/appStoreVersions/$vid/appStoreVersionLocalizations?filter%5Blocale%5D=en-US&fields%5BappStoreVersionLocalizations%5D=locale"
           want 200
           [[ $(jqn "$w/r" '.data | length') == 1 ]] || { log "$ver has no en-US localization"; exit 1; }
@@ -235,7 +561,13 @@ jobs:
             want 200
           fi
 
-          editable='.data | map(select(.attributes.state | IN("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED")))'
+          # In the run of a command, an app info in a review submission that was not sent is written
+          # too, like its version: Apple lets both change until the send.
+          if [[ $ask == yes ]]; then
+            editable='.data | map(select(.attributes.state | IN("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "READY_FOR_REVIEW")))'
+          else
+            editable='.data | map(select(.attributes.state | IN("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED")))'
+          fi
           call GET "/v1/apps/$app/appInfos?fields%5BappInfos%5D=state&limit=10"
           want 200
           count=$(jqn "$w/r" "$editable | length")
@@ -262,7 +594,7 @@ jobs:
             want 200
             [[ $(jqn "$w/r" '.data | length') == 1 ]] || { log "the app info has no en-US localization"; exit 1; }
             ilid=$(jqn "$w/r" -er '.data[0].id | strings'); isid "$ilid"
-            fields=$(sudo -u nobody -- jq -rn --argjson a "$age" '$a | keys | join(",")')
+            fields=$(sudo -u nobody -- /usr/bin/jq -rn --argjson a "$age" '$a | keys | join(",")')
             [[ $fields =~ ^[A-Za-z,]+$ ]] || { log "unexpected age-rating fields"; exit 1; }
             call GET "/v1/appInfos/$aid/ageRatingDeclaration?fields%5BageRatingDeclarations%5D=$fields"
             want 200
@@ -273,7 +605,7 @@ jobs:
             for c in NAVIGATION UTILITIES; do call GET "/v1/appCategories/$c"; want 200; done
           fi
 
-          frame appStoreVersions "$vid" "$d/version"
+          printf '{"data":{"type":"appStoreVersions","id":"%s","attributes":{"copyright":"%s"}}}' "$vid" "$copyright" > "$w/b"
           send PATCH "/v1/appStoreVersions/$vid" 200
           frame appStoreVersionLocalizations "$vlid" "$d/vloc"
           send PATCH "/v1/appStoreVersionLocalizations/$vlid" 200
@@ -296,4 +628,5 @@ jobs:
               send PATCH "/v1/ageRatingDeclarations/$arid" 200
             fi
           fi
+          if [[ $ask == yes ]]; then submit; fi
           log "done, mode $mode"
