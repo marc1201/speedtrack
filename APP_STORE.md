@@ -91,4 +91,7 @@ app exactly.
   creates them and submits them on his command, with the key's role widened from Marketing to App
   Manager, and that App Review's mail to the key's user reaches him. To the speedtrack session he
   confirmed the same day: "confirmed: create and submit on my command with App Manager, I release
-  by my own click." See `CLAUDE.md`.
+  by my own click." See `CLAUDE.md`. The job created 1.0.4 that day (store run 46865980951) and
+  wrote its listing, but both runs of his command to submit it stopped before any write, because
+  Apple's list of the release run's builds came without their values (store runs 46866249187 and
+  46917469015). He then submitted 1.0.4 by hand, as he reported on 2026-12-03.
