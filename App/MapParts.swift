@@ -9,6 +9,11 @@ extension GeoPoint {
     }
 }
 
+extension StrokeStyle {
+    /// How Apple's map draws the path while tracking, in iOS's red, as `LibreStyle` does.
+    static let route = StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round)
+}
+
 /// A short note at the top of the map.
 struct MapCaption: View {
     let text: String

@@ -74,18 +74,25 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    plugin, at an exact version, pinned by revision in the committed `Package.resolved`, which every
    `xcodebuild` in `ci/` resolves with `-disableAutomaticPackageResolution`. Another package, a
    version range, another URL for it, or a pin that does not match its version is HIGH.
-4. **Location privacy.** Location is used only while the app is in use. No background mode, no
-   `Always` authorization. Location data is not stored, logged or sent off the device, with two
-   exceptions by Marc's decisions. Since 2026-11-08 the top speed of the day and its time stay in
-   the app's own UserDefaults on the phone, so also in the phone's backup, and the app sends them
-   nowhere. Since 2026-11-10 the map is Apple's: MapKit loads the area on screen from Apple's
-   servers, so Apple sees that area, and the system may cache it. Airplane mode is gone by his word
-   of 2026-12-05, and the app removes its setting `airplaneMode`, which a flight could switch on,
-   when it starts. The country downloads of invariant 5 carry no location. The instruments' trends
-   (`TravelInstruments`) hold the speed and altitude of the last half minute in memory only, and
-   `SpeedMonitor` drops them whenever the app leaves the screen: keeping them longer, or anywhere
-   else, counts as storing. Storing anything else from location, or more than that one speed, or
-   sending location anywhere else, is HIGH. The usage string says what the app really does.
+4. **Location privacy.** Location is used while the app is on screen, and off screen only while
+   route tracking records a path, by Marc's decision of 2026-12-05: the background mode `location`
+   exists for that alone. `SpeedMonitor` allows background updates only while `RouteTrack` records,
+   stops location with the screen otherwise, and pauses the path once access is no longer precise.
+   Off screen it feeds only the path, whose points keep their speed and altitude, and the top speed
+   of the day, by Marc's word of the same day. When In Use authorization only, never `Always`.
+   Location data is not stored, logged or sent off the device, with two exceptions by Marc's
+   decisions. Since 2026-11-08 the top speed of the day and its time stay in the app's own
+   UserDefaults on the phone, so also in the phone's backup, and the app sends them nowhere. Since
+   2026-11-10 the map is Apple's: MapKit loads the area on screen from Apple's servers, so Apple
+   sees that area, and the system may cache it. Airplane mode is gone by his word of 2026-12-05, and
+   the app removes its setting `airplaneMode`, which a flight could switch on, when it starts. The
+   country downloads of invariant 5 carry no location. The instruments' trends (`TravelInstruments`)
+   hold the speed and altitude of the last half minute in memory only, and `SpeedMonitor` drops them
+   whenever the app leaves the screen: keeping them longer, or anywhere else, counts as storing. So
+   does keeping the path of `RouteTrack` anywhere but in memory, including UserDefaults, files or
+   state restoration, until Marc decides how paths are saved. Storing anything else from location,
+   or more than that one speed, or sending location anywhere else, is HIGH. The usage string says
+   what the app really does.
 5. **The app's network and its one dependency.** The app's own code makes one kind of network
    call, by Marc's decision of 2026-11-11: a tap in Settings downloads a file that
    `App/CountryMaps.json` names, from `https://maps.1201.de/` only, and the app uses it only after

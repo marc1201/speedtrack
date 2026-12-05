@@ -9,7 +9,7 @@ struct ContentView: View {
     @Environment(\.locale) private var locale
 
     var body: some View {
-        VStack(spacing: 24) {
+        VStack(spacing: 12) {
             // Redrawn every second, so a speed that stops updating turns grey.
             TimelineView(.periodic(from: .now, by: 1)) { timeline in
                 let speed = monitor.speedometer.shown(in: unit, at: timeline.date)
@@ -69,6 +69,7 @@ struct ContentView: View {
             // so the stack gives them equal shares. The unit is chosen in Settings, by Marc's word
             // of 2026-12-01.
             .frame(maxHeight: .infinity)
+            TrackingControls(monitor: monitor)
             mapView
                 .frame(maxHeight: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
@@ -95,11 +96,16 @@ struct ContentView: View {
         let speed = monitor.speedometer.latest.metersPerSecond
         switch map {
         case .apple:
-            PositionMap(location: monitor.location, speed: speed)
+            PositionMap(location: monitor.location, speed: speed, route: monitor.route)
         case .outlines:
-            LibreMap(location: monitor.location, speed: speed, countries: nil)
+            LibreMap(location: monitor.location, speed: speed, route: monitor.route, countries: nil)
         case .openStreetMap:
-            LibreMap(location: monitor.location, speed: speed, countries: countryMaps.readyFiles)
+            LibreMap(
+                location: monitor.location,
+                speed: speed,
+                route: monitor.route,
+                countries: countryMaps.readyFiles
+            )
         }
     }
 }

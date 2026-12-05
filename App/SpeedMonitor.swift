@@ -11,11 +11,13 @@ final class SpeedMonitor: NSObject, ObservableObject, CLLocationManagerDelegate 
     /// The direction, altitude and trends under the speed, from the fixes of the last half minute,
     /// which stay in memory only and are dropped whenever the app leaves the screen.
     @Published private(set) var instruments = TravelInstruments()
+    /// The path while tracking, which stays in memory only, as `RouteTrack` describes.
+    @Published private(set) var route = RouteTrack()
 
     private let manager = CLLocationManager()
     private let motion = CMMotionManager()
     private var stillness = StillnessDetector()
-    private var isFollowing = false
+    private var isOnScreen = false
 
     override init() {
         super.init()
@@ -29,7 +31,7 @@ final class SpeedMonitor: NSObject, ObservableObject, CLLocationManagerDelegate 
     }
 
     func start() {
-        isFollowing = true
+        isOnScreen = true
         refreshAccess()
         follow()
         guard motion.isDeviceMotionAvailable else { return }
@@ -40,8 +42,10 @@ final class SpeedMonitor: NSObject, ObservableObject, CLLocationManagerDelegate 
     }
 
     func stop() {
-        isFollowing = false
-        manager.stopUpdatingLocation()
+        isOnScreen = false
+        if route.state != .recording {
+            manager.stopUpdatingLocation()
+        }
         motion.stopDeviceMotionUpdates()
         stillness = StillnessDetector()
         instruments = TravelInstruments()
@@ -55,29 +59,82 @@ final class SpeedMonitor: NSObject, ObservableObject, CLLocationManagerDelegate 
             location = nil
             instruments = TravelInstruments()
         }
+        // Without precise fixes the path cannot go on, so it waits, paused, and location no longer
+        // goes on behind the screen.
+        if access != .precise {
+            pauseTracking()
+            if !isOnScreen {
+                manager.stopUpdatingLocation()
+            }
+        }
         // This also fires while the app is off screen, and start() is what decides.
-        if isFollowing {
+        if isOnScreen {
             follow()
         }
     }
 
+    func startTracking() {
+        route.start()
+        recordInBackground()
+    }
+
+    func pauseTracking() {
+        route.pause()
+        recordInBackground()
+    }
+
+    func resumeTracking() {
+        route.resume()
+        recordInBackground()
+    }
+
+    func stopTracking() {
+        route.stop()
+        recordInBackground()
+    }
+
+    /// While a path is recorded, location goes on when the app leaves the screen, by Marc's
+    /// decision of 2026-12-05: the path then has no gap, and GPS keeps its signal, which on a plane
+    /// takes long to find again. iOS shows meanwhile that the app uses location. Paused or stopped,
+    /// location ends with the screen, as it did before.
+    private func recordInBackground() {
+        let recording = route.state == .recording
+        manager.allowsBackgroundLocationUpdates = recording
+        manager.showsBackgroundLocationIndicator = recording
+    }
+
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        // A negative accuracy marks invalid coordinates, and 0 is not expected either.
-        guard let latest = locations.last, latest.horizontalAccuracy > 0 else { return }
-        location = latest
-        let reading = SpeedReading(
-            rawSpeed: latest.speed,
-            measuredAt: latest.timestamp,
-            deviceIsStill: stillness.isStill(at: latest.timestamp)
-        )
-        speedometer.record(reading)
-        instruments.record(TravelInstruments.Sample(
-            reading,
-            altitude: latest.altitude,
-            verticalAccuracy: latest.verticalAccuracy,
-            course: latest.course,
-            courseAccuracy: latest.courseAccuracy
-        ))
+        // A negative accuracy marks invalid coordinates, and 0 is not expected either. In the
+        // background iOS may hand over several fixes at once.
+        for fix in locations where fix.horizontalAccuracy > 0 {
+            let reading = SpeedReading(
+                rawSpeed: fix.speed,
+                measuredAt: fix.timestamp,
+                deviceIsStill: stillness.isStill(at: fix.timestamp)
+            )
+            // Off screen, which happens only while a path is recorded, the speed still counts
+            // towards the top speed, and the path keeps each point's speed and altitude, by Marc's
+            // word of 2026-12-05.
+            speedometer.record(reading)
+            route.record(
+                RouteTrack.Point(
+                    position: GeoPoint(latitude: fix.coordinate.latitude, longitude: fix.coordinate.longitude),
+                    speed: reading.metersPerSecond,
+                    altitude: fix.verticalAccuracy > 0 && fix.altitude.isFinite ? fix.altitude : nil
+                ),
+                accuracy: fix.horizontalAccuracy
+            )
+            // The map's position and the instruments are for the screen only.
+            guard isOnScreen else { continue }
+            location = fix
+            instruments.record(TravelInstruments.Sample(
+                reading,
+                altitude: fix.altitude,
+                verticalAccuracy: fix.verticalAccuracy,
+                course: fix.course,
+                courseAccuracy: fix.courseAccuracy
+            ))
+        }
     }
 
     /// Core Location requires this method, but no error needs an answer here. A real denial also

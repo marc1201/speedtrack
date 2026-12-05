@@ -29,7 +29,7 @@ final class LibreStyleTests: XCTestCase {
         let style = LibreStyle.json(glyphs: glyphs, countries: [])
         XCTAssertEqual(Set(sources(style).keys), [
             LibreStyle.outlineSource, LibreStyle.outlinePlaceSource, LibreStyle.outlineCountrySource,
-            LibreStyle.positionSource,
+            LibreStyle.positionSource, LibreStyle.routeSource,
         ])
         XCTAssertEqual(style["glyphs"] as? String, glyphs)
     }
@@ -50,6 +50,8 @@ final class LibreStyleTests: XCTestCase {
         let outlines = ids.firstIndex(of: "outline-water") ?? .max
         let land = ids.firstIndex(of: "jp-z12-20261110-earth") ?? .min
         XCTAssertLessThan(outlines, land)
+        XCTAssertLessThan(land, ids.firstIndex(of: "route") ?? .min)
+        XCTAssertLessThan(ids.firstIndex(of: "route") ?? .max, ids.firstIndex(of: "jp-z12-20261110-places") ?? .min)
         XCTAssertEqual(ids.last, "position")
         // MapLibre places the upper layer's names first, so a country's name wins over a place's.
         XCTAssertLessThan(ids.firstIndex(of: "outline-places") ?? .max, ids.firstIndex(of: "outline-countries") ?? .min)

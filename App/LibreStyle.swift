@@ -5,12 +5,15 @@ import Foundation
 /// font from the app's glyph files. So MapLibre never goes online. The countries use the layers of
 /// Protomaps' basemap, version 4: https://docs.protomaps.com/basemaps/layers
 enum LibreStyle {
-    /// Sources the map fills in itself: the outlines in view, their places and country names, and
-    /// the position.
+    /// Sources the map fills in itself: the outlines in view, their places and country names, the
+    /// path while tracking, and the position.
     static let outlineSource = "outlines"
     static let outlinePlaceSource = "outline-places"
     static let outlineCountrySource = "outline-countries"
     static let positionSource = "position"
+    static let routeSource = "route"
+    /// The path's colour, iOS's red, as Apple's map draws it.
+    static let routeColor = "#ff3b30"
 
     private static let font = ["Noto Sans Regular"]
     private static let land = "#f4f1ea"
@@ -26,6 +29,7 @@ enum LibreStyle {
             outlinePlaceSource: emptySource,
             outlineCountrySource: emptySource,
             positionSource: emptySource,
+            routeSource: emptySource,
         ]
         var layers: [[String: Any]] = [
             ["id": "background", "type": "background", "paint": ["background-color": land]],
@@ -39,6 +43,12 @@ enum LibreStyle {
             layers += countryLayers(source)
             places.append(countryPlaces(source))
         }
+        // The path lies over the land and roads, and under the names and the position.
+        layers.append([
+            "id": "route", "type": "line", "source": routeSource,
+            "layout": ["line-cap": "round", "line-join": "round"],
+            "paint": ["line-color": routeColor, "line-width": 4],
+        ])
         // Names come last, so no country's land covers another's names.
         layers += places
         layers.append([

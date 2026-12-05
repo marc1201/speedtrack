@@ -12,9 +12,15 @@ what you send.
 
 ## Location and motion
 
-- The app uses your location only while it is on screen, to show how fast you are moving, which
-  way you are going, how high you are and where you are on the map. It never asks for your location
-  in the background.
+- The app uses your location while it is on screen, to show how fast you are moving, which way you
+  are going, how high you are and where you are on the map. From version 1.0.5 on, while you track a
+  route, it also uses your location when it is not on screen, until you pause or stop, so that the
+  path has no gaps, and the top speed of the day counts meanwhile too. iOS shows you when that
+  happens. The app asks only for the permission "While Using the App", never for "Always": iOS
+  counts tracking that goes on behind the lock screen as using the app.
+- The path drawn while you track a route, with the speed and altitude at each of its points, is held
+  in memory only. Stopping removes it, and so does closing the app. It is not saved and is sent
+  nowhere.
 - It keeps the top speed of the day with the time you reached it in the app's own settings on your
   iPhone. That is part of your iPhone's backup, and the app sends it nowhere.
 - To show whether your altitude and speed are rising or falling, the app compares those of the last

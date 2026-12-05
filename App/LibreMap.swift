@@ -9,6 +9,8 @@ struct LibreMap: View {
     /// The newest fix, and its speed in metres per second if it has one.
     let location: CLLocation?
     let speed: Double?
+    /// The path while tracking.
+    let route: RouteTrack
     /// The downloaded countries to draw over the outlines, or nil for the outlines alone.
     let countries: [URL]?
 
@@ -18,6 +20,7 @@ struct LibreMap: View {
         LibreMapView(
             location: location,
             speed: speed,
+            route: route,
             countries: countries ?? [],
             outlinesOnly: countries == nil,
             following: $following
@@ -54,6 +57,7 @@ struct LibreMap: View {
 private struct LibreMapView: UIViewRepresentable {
     let location: CLLocation?
     let speed: Double?
+    let route: RouteTrack
     let countries: [URL]
     let outlinesOnly: Bool
     @Binding var following: Bool
@@ -79,6 +83,7 @@ private struct LibreMapView: UIViewRepresentable {
             view,
             location: location,
             speed: speed,
+            route: route,
             countries: countries,
             outlinesOnly: outlinesOnly,
             following: following
@@ -95,6 +100,9 @@ private struct LibreMapView: UIViewRepresentable {
         private var speed: Double?
         private var outlinesOnly = true
         private var shownPosition: CLLocation?
+        private var route = RouteTrack()
+        /// The revision of the path on the map, nil until the style holds one.
+        private var shownRoute: Int?
         /// The fix the camera last moved to. Nil while the map does not follow, so it moves at once
         /// when it follows again.
         private var followed: CLLocation?
@@ -123,6 +131,7 @@ private struct LibreMapView: UIViewRepresentable {
             _ view: MLNMapView,
             location: CLLocation?,
             speed: Double?,
+            route: RouteTrack,
             countries: [URL],
             outlinesOnly: Bool,
             following: Bool
@@ -133,7 +142,9 @@ private struct LibreMapView: UIViewRepresentable {
             self.location = location
             self.speed = speed
             self.outlinesOnly = outlinesOnly
+            self.route = route
             showPosition(in: view)
+            showRoute(in: view)
             guard following else {
                 followed = nil
                 return
@@ -165,6 +176,18 @@ private struct LibreMapView: UIViewRepresentable {
             let point = MLNPointFeature()
             point.coordinate = location.coordinate
             source.shape = point
+        }
+
+        private func showRoute(in view: MLNMapView) {
+            guard route.revision != shownRoute,
+                  let source = view.style?.source(withIdentifier: LibreStyle.routeSource) as? MLNShapeSource
+            else { return }
+            shownRoute = route.revision
+            let lines: [MLNShape & MLNFeature] = route.segments.filter { $0.count > 1 }.map { stretch in
+                let coordinates = stretch.map(\.position.coordinate)
+                return MLNPolylineFeature(coordinates: coordinates, count: UInt(coordinates.count))
+            }
+            source.shape = MLNShapeCollectionFeature(shapes: lines)
         }
 
         /// The outlines in and around the view, as Apple's map draws them without internet, and
@@ -210,7 +233,9 @@ private struct LibreMapView: UIViewRepresentable {
         nonisolated func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
             MainActor.assumeIsolated {
                 shownPosition = nil
+                shownRoute = nil
                 showPosition(in: mapView)
+                showRoute(in: mapView)
                 showOutlines(in: mapView)
             }
         }

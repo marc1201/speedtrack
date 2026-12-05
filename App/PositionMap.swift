@@ -9,6 +9,8 @@ struct PositionMap: View {
     /// The newest fix, and its speed in metres per second if it has one.
     let location: CLLocation?
     let speed: Double?
+    /// The path while tracking.
+    let route: RouteTrack
 
     @StateObject private var connectivity = Connectivity()
     @State private var camera: MapCameraPosition = .userLocation(fallback: .automatic)
@@ -26,6 +28,10 @@ struct PositionMap: View {
             ForEach(overviewLines) { line in
                 MapPolyline(coordinates: line.points.map(\.coordinate))
                     .stroke(line.kind.color, style: line.kind.stroke)
+            }
+            ForEach(Array(route.segments.enumerated()), id: \.offset) { _, stretch in
+                MapPolyline(coordinates: stretch.map(\.position.coordinate))
+                    .stroke(.red, style: .route)
             }
             ForEach(overviewPlaces) { place in
                 Annotation(place.name, coordinate: place.point.coordinate) {

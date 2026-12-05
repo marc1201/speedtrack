@@ -16,12 +16,13 @@ project.
   committed `Package.resolved`. CI resolves packages only from that file, as Xcode Cloud does.
 - `SpeedTrack.xcodeproj` is committed and is the one source of project settings, edited by hand
   because there is no Xcode here. Its synced folders pick up new files under `App/` and `Tests/`.
-- `SpeedReading.swift` (with `Speedometer` and `TopSpeedStore`), `TravelInstruments`,
+- `SpeedReading.swift` (with `Speedometer` and `TopSpeedStore`), `TravelInstruments`, `RouteTrack`,
   `LocationAccess`, `StillnessDetector`, `MapZoom`, `OverviewMap.swift`, `CountryMap` and
   `LibreStyle` hold the logic that needs only Foundation, and are unit-tested; `ci/local-check.sh`
   lists their files. `SpeedMonitor` wraps CoreLocation and CoreMotion, and `Connectivity` the
   Network framework's path monitor. `ContentView` shows the number, the status line, the top speed
-  of the day, the instruments' `InstrumentPanel` and the map; `SettingsView`, the second tab,
+  of the day, the instruments' `InstrumentPanel`, the tracking buttons (`TrackingControls`) and the
+  map; `SettingsView`, the second tab,
   chooses the unit and the map, and downloads countries. The unit moved there from under the
   number by Marc's word of 2026-12-01. Until one is chosen it is mph where the iPhone measures in
   miles, as in the US and the UK, and km/h elsewhere (his word of the same day).
@@ -31,6 +32,16 @@ project.
   barometer reads the cabin's pressure. Marc asked for it on 2026-12-01 as airplane mode, which
   switched itself on in flight; by his word of 2026-12-05 it shows on every trip, airplane mode is
   gone, and the app removes its stored setting `airplaneMode` when it starts.
+- Route tracking, which Marc asked for on 2026-12-05: Start tracking draws the path taken on
+  whichever map is shown. Pause and Resume leave a gap that the line does not cross, and Stop asks,
+  then removes the path. `RouteTrack` holds it in memory only, at most 5,000 points; saving a path
+  comes later (`ROADMAP.md`). While a path is recorded, location goes on when the app leaves the
+  screen, by his decision of the same day, so that the path has no gap and GPS keeps its signal,
+  which on a plane takes long to find again: `UIBackgroundModes` `location` with When In Use
+  authorization, never Always, and iOS shows the indicator. Off screen the path goes on, each point
+  with its speed and altitude, which a saved path is to keep, and so does the top speed of the day,
+  by his word of the same day; the map's position and the instruments are for the screen only.
+  Paused or stopped, or once location is no longer precise, location ends with the screen.
 - The map is one of three, chosen in Settings (`MapChoice`). Apple's (`PositionMap`) draws the
   built-in overview on top without internet. Outlines is that overview alone, `App/OverviewMap.dat`
   from Natural Earth, which is in the public domain. OpenStreetMap draws downloaded countries over
@@ -64,11 +75,11 @@ project.
 - `ROADMAP.md` holds what Marc has asked for and is not built yet, with the research behind it.
 - Nothing from location is stored except the top speed of the day and its time, which stay in the
   app's own settings on the phone, by Marc's decision of 2026-11-08. The instruments' trends hold
-  the speed and altitude of the last half minute, in memory only. The app's own code sends nothing
-  anywhere, except that a tap in Settings downloads a country's file from `maps.1201.de`, which
-  learns the phone's address and the country, not the position (2026-11-11). Apple's map, by Marc's
-  decision of 2026-11-10: MapKit loads the area on screen from Apple's servers, so Apple sees that
-  area, and the system may keep it in its cache.
+  the speed and altitude of the last half minute, and `RouteTrack` the path while tracking, in
+  memory only. The app's own code sends nothing anywhere, except that a tap in Settings downloads a
+  country's file from `maps.1201.de`, which learns the phone's address and the country, not the
+  position (2026-11-11). Apple's map, by Marc's decision of 2026-11-10: MapKit loads the area on
+  screen from Apple's servers, so Apple sees that area, and the system may keep it in its cache.
 
 ## There is no Xcode here
 

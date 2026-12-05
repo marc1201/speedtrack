@@ -15,6 +15,12 @@ since 2026-12-01 France and Spain, about 2.33 GB in all, from `maps.1201.de` on 
   dated entry in `App/CountryMaps.json`, which ships with a release. The box's maps verb takes 12
   files and 4 GiB at most, which leaves 6 files and about 1.97 GB.
 
+## Saving a path
+
+Route tracking was built on 2026-12-05: Start tracking draws the path on the map, in memory only,
+and Stop removes it. Marc, the same day: "We will work on saving a path at a later point in time."
+Storing a path is location data kept on the phone, so how and where it is kept is his decision.
+
 ## Android
 
 On 2026-12-01 Marc asked for a concept of an Android port, concept only for now, and for a way to
