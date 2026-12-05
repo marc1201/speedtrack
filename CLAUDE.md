@@ -21,11 +21,11 @@ project.
   `LibreStyle` hold the logic that needs only Foundation, and are unit-tested; `ci/local-check.sh`
   lists their files. `SpeedMonitor` wraps CoreLocation and CoreMotion, and `Connectivity` the
   Network framework's path monitor. `ContentView` shows the number, the status line, the top speed
-  of the day, the instruments' `InstrumentPanel`, the tracking buttons (`TrackingControls`) and the
-  map; `SettingsView`, the second tab,
-  chooses the unit and the map, and downloads countries. The unit moved there from under the
-  number by Marc's word of 2026-12-01. Until one is chosen it is mph where the iPhone measures in
-  miles, as in the US and the UK, and km/h elsewhere (his word of the same day).
+  of the day, the instruments' `InstrumentPanel` and the map, with the tracking buttons
+  (`TrackingControls`) on it; `SettingsView`, the second tab, chooses the unit and the map, and
+  downloads countries. The unit moved there from under the number by Marc's word of 2026-12-01.
+  Until one is chosen it is mph where the iPhone measures in miles, as in the US and the UK, and
+  km/h elsewhere (his word of the same day).
 - Under the speed a compass shows the direction of travel, with the altitude and whether altitude
   and speed are rising or falling. All of it comes from GPS: the direction is the course over the
   ground, because a plane's metal deflects the magnetometer, and the altitude is GPS's, because the

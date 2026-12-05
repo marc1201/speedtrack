@@ -8,7 +8,16 @@ struct InstrumentPanel: View {
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             VStack(spacing: 2) {
-                CompassDial(course: shown.course)
+                // As tall as the caption and value beside it, so the line under the dial lines up
+                // with theirs at every text size.
+                ZStack {
+                    VStack(spacing: 2) {
+                        Text(verbatim: "0").font(.caption)
+                        Text(verbatim: "0").font(.headline)
+                    }
+                    .hidden()
+                    CompassDial(course: shown.course)
+                }
                 Text(shown.direction)
                     .font(.subheadline)
             }
@@ -50,11 +59,10 @@ struct InstrumentPanel: View {
 }
 
 /// A compass with north up and a needle along the direction of travel, or none without one. It
-/// grows with the text, as tall as a caption and a value, so the line under it lines up with the
-/// details beside it.
+/// grows with the text, a little shorter than a caption and a value, which set its row's height.
 private struct CompassDial: View {
     let course: Double?
-    @ScaledMetric(relativeTo: .headline) private var size: CGFloat = 40
+    @ScaledMetric(relativeTo: .headline) private var size: CGFloat = 36
 
     var body: some View {
         ZStack {

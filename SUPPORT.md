@@ -17,12 +17,13 @@ Speedtrack is an iPhone app that shows how fast you are moving and where you are
   and the trends need ten seconds of GPS. In a plane GPS works best at a window, and it keeps
   working in the iPhone's Airplane Mode. Versions up to 1.0.4 show this row only in the app's
   airplane mode, which Settings switch on or off.
-- **Tracking a route.** Start tracking, under the speed, draws the path you take on the map. Pause
-  stops it, and Resume goes on with a new line. Stop removes the path, which the app does not save
-  yet. While it tracks, the app keeps using GPS when the iPhone is locked or another app is open, so
-  the path has no gaps, the top speed counts, and GPS keeps its signal, which on a plane takes long
-  to find again. That uses more battery, and iOS shows that the app uses your location. Tracking
-  needs Precise Location, and it starts with version 1.0.5.
+- **Tracking a route.** Start tracking, at the bottom of the map, draws the path you take on the
+  map. Pause stops it, and Resume goes on with a new line. The round stop button at the map's left
+  edge removes the path, which the app does not save yet. While it tracks, the app keeps using GPS
+  when the iPhone is locked or another app is open, so the path has no gaps, the top speed counts,
+  and GPS keeps its signal, which on a plane takes long to find again. That uses more battery, and
+  iOS shows that the app uses your location. Tracking needs Precise Location, and it starts with
+  version 1.0.5.
 - **"Turn on Precise Location in Settings."** The speed needs precise location. In the iPhone's
   Settings, open Privacy & Security, then Location Services, then Speedtrack, and turn on Precise
   Location.
