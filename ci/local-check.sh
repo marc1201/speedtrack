@@ -16,7 +16,7 @@ done
 package="$(mktemp -d)"
 trap 'rm -rf "$package"' EXIT
 mkdir -p "$package/Sources/SpeedTrack" "$package/Tests/SpeedTrackTests"
-cp App/CountryMap.swift App/LibreStyle.swift App/LocationAccess.swift App/MapZoom.swift \
+cp App/CountryMap.swift App/Journey.swift App/LibreStyle.swift App/LocationAccess.swift App/MapZoom.swift \
   App/OverviewMap.swift App/RouteTrack.swift App/SpeedReading.swift App/StillnessDetector.swift \
   App/TravelInstruments.swift "$package/Sources/SpeedTrack/"
 cp Tests/*.swift "$package/Tests/SpeedTrackTests/"

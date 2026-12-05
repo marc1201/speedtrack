@@ -63,22 +63,37 @@ enum SpeedUnit: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Altitude follows the unit's system: feet with miles, as in the air, metres otherwise.
-    private var usesFeet: Bool {
+    /// Altitude and distance follow the unit's system: feet and miles with miles, as in the air,
+    /// metres and kilometres otherwise.
+    private var usesMiles: Bool {
         self == .milesPerHour || self == .minutesPerMile
     }
 
     func altitudeLabel(meters: Double, locale: Locale) -> String {
-        usesFeet
+        usesMiles
             ? "\(Self.whole(meters / Self.metersPerFoot, locale)) ft"
             : "\(Self.whole(meters, locale)) m"
     }
 
     /// A climb as it is read in the air: feet a minute in hundreds, or metres a second.
     func climbLabel(metersPerSecond climb: Double, locale: Locale) -> String {
-        usesFeet
+        usesMiles
             ? "\(Self.whole((climb * 60 / Self.metersPerFoot / 100).rounded() * 100, locale)) ft/min"
             : "\(Self.whole(climb, locale)) m/s"
+    }
+
+    /// A speed with its unit, such as "870 km/h", for a change of speed or a top speed. A pace
+    /// shows its system's speed.
+    func rateLabel(metersPerSecond speed: Double) -> String {
+        "\(rateUnit.label(metersPerSecond: speed)) \(rateUnit.title)"
+    }
+
+    /// A distance with one decimal below 100, and whole beyond.
+    func distanceLabel(meters: Double, locale: Locale) -> String {
+        let distance = usesMiles ? meters / Self.metersPerMile : meters / 1_000
+        let digits = distance < 100 ? 1 : 0
+        let number = distance.formatted(.number.precision(.fractionLength(digits)).locale(locale))
+        return "\(number) \(usesMiles ? "mi" : "km")"
     }
 
     /// A whole number with the grouping of the iPhone's region, such as 10,970 or 10.970.

@@ -1,16 +1,16 @@
 import Foundation
 
 /// The path taken while tracking, which the map draws. Start begins it, a pause leaves a gap that
-/// the line does not cross, and Stop removes it. It stays in memory only, so it is also gone when
-/// iOS ends the app: saving a path comes later, by Marc's word of 2026-12-05.
+/// the line does not cross, and Stop removes it, once the user has chosen whether to keep it as a
+/// `Journey`. Until then it stays in memory only, so it is also gone when iOS ends the app.
 struct RouteTrack {
     enum State {
         case off, recording, paused
     }
 
-    /// Where a fix was, with its speed and altitude, which a saved path is to keep too (Marc,
+    /// Where a fix was, with its speed and altitude, which a saved journey keeps too (Marc,
     /// 2026-12-05).
-    struct Point: Equatable {
+    struct Point: Equatable, Codable {
         let position: GeoPoint
         /// Metres per second, nil without a valid speed.
         let speed: Double?
@@ -29,15 +29,31 @@ struct RouteTrack {
     static let pointLimit = 5_000
 
     private(set) var state = State.off
+    /// When tracking started, nil while it is off.
+    private(set) var startedAt: Date?
     /// The stretches recorded, oldest first, each drawn as a line of its own.
     private(set) var segments: [[Point]] = []
     /// Goes up whenever the path changes, so that a map redraws it only then.
     private(set) var revision = 0
     private var pointCount = 0
 
-    mutating func start() {
+    init() {}
+
+    /// A path that is no longer recorded, such as a saved journey's, for a map to draw.
+    init(finished segments: [[Point]]) {
+        self.segments = segments
+        pointCount = segments.reduce(0) { $0 + $1.count }
+    }
+
+    /// Whether a stretch has a line to draw, which a journey needs to be worth saving.
+    var hasPath: Bool {
+        segments.contains { $0.count > 1 }
+    }
+
+    mutating func start(at date: Date = .now) {
         guard state == .off else { return }
         state = .recording
+        startedAt = date
         segments = [[]]
     }
 
@@ -57,6 +73,7 @@ struct RouteTrack {
     mutating func stop() {
         guard state != .off else { return }
         state = .off
+        startedAt = nil
         segments = []
         pointCount = 0
         revision += 1

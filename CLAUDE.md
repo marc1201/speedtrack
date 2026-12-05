@@ -17,15 +17,16 @@ project.
 - `SpeedTrack.xcodeproj` is committed and is the one source of project settings, edited by hand
   because there is no Xcode here. Its synced folders pick up new files under `App/` and `Tests/`.
 - `SpeedReading.swift` (with `Speedometer` and `TopSpeedStore`), `TravelInstruments`, `RouteTrack`,
-  `LocationAccess`, `StillnessDetector`, `MapZoom`, `OverviewMap.swift`, `CountryMap` and
-  `LibreStyle` hold the logic that needs only Foundation, and are unit-tested; `ci/local-check.sh`
-  lists their files. `SpeedMonitor` wraps CoreLocation and CoreMotion, and `Connectivity` the
-  Network framework's path monitor. `ContentView` shows the number, the status line, the top speed
-  of the day, the instruments' `InstrumentPanel` and the map, with the tracking buttons
-  (`TrackingControls`) on it; `SettingsView`, the second tab, chooses the unit and the map, and
-  downloads countries. The unit moved there from under the number by Marc's word of 2026-12-01.
-  Until one is chosen it is mph where the iPhone measures in miles, as in the US and the UK, and
-  km/h elsewhere (his word of the same day).
+  `Journey` (with `JourneyStore`), `LocationAccess`, `StillnessDetector`, `MapZoom`,
+  `OverviewMap.swift`, `CountryMap` and `LibreStyle` hold the logic that needs only Foundation, and
+  are unit-tested; `ci/local-check.sh` lists their files. `SpeedMonitor` wraps CoreLocation and
+  CoreMotion, and `Connectivity` the Network framework's path monitor. `ContentView` shows the
+  number, the status line, the top speed of the day, the instruments' `InstrumentPanel` and the map,
+  with the tracking buttons (`TrackingControls`) on it; `JourneysView`, the second tab, lists the
+  saved journeys and shows one on the map; `SettingsView`, the third tab, chooses the unit and the
+  map, and downloads countries. The unit moved there from under the number by Marc's word of
+  2026-12-01. Until one is chosen it is mph where the iPhone measures in miles, as in the US and the
+  UK, and km/h elsewhere (his word of the same day).
 - Under the speed a compass shows the direction of travel, with the altitude and whether altitude
   and speed are rising or falling. All of it comes from GPS: the direction is the course over the
   ground, because a plane's metal deflects the magnetometer, and the altitude is GPS's, because the
@@ -33,15 +34,15 @@ project.
   switched itself on in flight; by his word of 2026-12-05 it shows on every trip, airplane mode is
   gone, and the app removes its stored setting `airplaneMode` when it starts.
 - Route tracking, which Marc asked for on 2026-12-05: Start tracking draws the path taken on
-  whichever map is shown. Pause and Resume leave a gap that the line does not cross, and Stop asks,
-  then removes the path. `RouteTrack` holds it in memory only, at most 5,000 points; saving a path
-  comes later (`ROADMAP.md`). While a path is recorded, location goes on when the app leaves the
-  screen, by his decision of the same day, so that the path has no gap and GPS keeps its signal,
-  which on a plane takes long to find again: `UIBackgroundModes` `location` with When In Use
-  authorization, never Always, and iOS shows the indicator. Off screen the path goes on, each point
-  with its speed and altitude, which a saved path is to keep, and so does the top speed of the day,
-  by his word of the same day; the map's position and the instruments are for the screen only.
-  Paused or stopped, or once location is no longer precise, location ends with the screen.
+  whichever map is shown. Pause and Resume leave a gap that the line does not cross, and Stop asks
+  whether to save it as a journey or remove it. Until then `RouteTrack` holds it in memory only, at
+  most 5,000 points. While a path is recorded, location goes on when the app leaves the screen, by
+  his decision of the same day, so that the path has no gap and GPS keeps its signal, which on a
+  plane takes long to find again: `UIBackgroundModes` `location` with When In Use authorization,
+  never Always, and iOS shows the indicator. Off screen the path goes on, each point with its speed
+  and altitude, which a saved journey keeps, and so does the top speed of the day, by his word of
+  the same day; the map's position and the instruments are for the screen only. Paused or stopped,
+  or once location is no longer precise, location ends with the screen.
 - The map is one of three, chosen in Settings (`MapChoice`). Apple's (`PositionMap`) draws the
   built-in overview on top without internet. Outlines is that overview alone, `App/OverviewMap.dat`
   from Natural Earth, which is in the public domain. OpenStreetMap draws downloaded countries over
@@ -74,12 +75,18 @@ project.
   name. Once a publish is confirmed, delete the copies in `build/maps/` to free the disk.
 - `ROADMAP.md` holds what Marc has asked for and is not built yet, with the research behind it.
 - Nothing from location is stored except the top speed of the day and its time, which stay in the
-  app's own settings on the phone, by Marc's decision of 2026-11-08. The instruments' trends hold
-  the speed and altitude of the last half minute, and `RouteTrack` the path while tracking, in
-  memory only. The app's own code sends nothing anywhere, except that a tap in Settings downloads a
-  country's file from `maps.1201.de`, which learns the phone's address and the country, not the
-  position (2026-11-11). Apple's map, by Marc's decision of 2026-11-10: MapKit loads the area on
-  screen from Apple's servers, so Apple sees that area, and the system may keep it in its cache.
+  app's own settings on the phone, by Marc's decision of 2026-11-08, and the journeys the user
+  chooses to save. By his word of 2026-12-05 ("add the option to locally save your tracked
+  journeys") a `Journey` keeps the path's points with their speed and altitude, and when tracking
+  started and stopped, with no time per point. `JourneyStore` writes one JSON file per journey to
+  `Journeys` in Application Support on the phone, with complete file protection, inside the iPhone's
+  backup like the settings. Sending, sharing, exporting or syncing them, iCloud included, is his
+  decision. The instruments' trends hold the speed and altitude of the last half minute, and
+  `RouteTrack` the path while tracking, in memory only. The app's own code sends nothing anywhere,
+  except that a tap in Settings downloads a country's file from `maps.1201.de`, which learns the
+  phone's address and the country, not the position (2026-11-11). Apple's map, by Marc's decision of
+  2026-11-10: MapKit loads the area on screen from Apple's servers, so Apple sees that area, and the
+  system may keep it in its cache.
 
 ## There is no Xcode here
 

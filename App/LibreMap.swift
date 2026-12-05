@@ -5,14 +5,16 @@ import SwiftUI
 /// The outlines and OpenStreetMap maps, which MapLibre draws from data on the phone alone. Like
 /// Apple's map in `PositionMap`, it follows the position and zooms with the speed, as `MapZoom`
 /// describes. Dragging or pinching the map stops the following, and the button brings it back.
+/// Given an area, as for a saved journey, it shows that area instead.
 struct LibreMap: View {
     /// The newest fix, and its speed in metres per second if it has one.
     let location: CLLocation?
     let speed: Double?
-    /// The path while tracking.
+    /// The path while tracking, or a saved journey's.
     let route: RouteTrack
     /// The downloaded countries to draw over the outlines, or nil for the outlines alone.
     let countries: [URL]?
+    var area: GeoBox? = nil
 
     @State private var following = true
 
@@ -23,6 +25,7 @@ struct LibreMap: View {
             route: route,
             countries: countries ?? [],
             outlinesOnly: countries == nil,
+            area: area,
             following: $following
         )
         // MapLibre's (i) button in the bottom right lists every credit. OpenStreetMap's licence also
@@ -47,7 +50,7 @@ struct LibreMap: View {
             }
         }
         .overlay(alignment: .topTrailing) {
-            if !following {
+            if !following && area == nil {
                 FollowButton { following = true }
                     .environment(\.colorScheme, .light)
             }
@@ -65,6 +68,7 @@ private struct LibreMapView: UIViewRepresentable {
     let route: RouteTrack
     let countries: [URL]
     let outlinesOnly: Bool
+    let area: GeoBox?
     @Binding var following: Bool
 
     func makeCoordinator() -> Coordinator {
@@ -93,6 +97,7 @@ private struct LibreMapView: UIViewRepresentable {
             route: route,
             countries: countries,
             outlinesOnly: outlinesOnly,
+            area: area,
             following: following
         )
     }
@@ -113,6 +118,9 @@ private struct LibreMapView: UIViewRepresentable {
         /// The fix the camera last moved to. Nil while the map does not follow, so it moves at once
         /// when it follows again.
         private var followed: CLLocation?
+        /// The area to show, and the one the camera last moved to.
+        private var area: GeoBox?
+        private var shownArea: GeoBox?
 
         /// The label font: the app's glyph files, wherever the build put them in the app.
         private static let glyphs: String = {
@@ -141,6 +149,7 @@ private struct LibreMapView: UIViewRepresentable {
             route: RouteTrack,
             countries: [URL],
             outlinesOnly: Bool,
+            area: GeoBox?,
             following: Bool
         ) {
             if countries != self.countries {
@@ -150,8 +159,10 @@ private struct LibreMapView: UIViewRepresentable {
             self.speed = speed
             self.outlinesOnly = outlinesOnly
             self.route = route
+            self.area = area
             showPosition(in: view)
             showRoute(in: view)
+            showArea(in: view)
             guard following else {
                 followed = nil
                 return
@@ -169,6 +180,18 @@ private struct LibreMapView: UIViewRepresentable {
             let span = zoom.span(speed: speed, accuracy: location.horizontalAccuracy, offline: outlinesOnly)
             let level = MapZoom.zoomLevel(span: span, latitude: location.coordinate.latitude, points: side)
             view.setCenter(location.coordinate, zoomLevel: level, animated: true)
+        }
+
+        /// Moves the map to an area it has not shown yet, once the map has a size to fit it to.
+        private func showArea(in view: MLNMapView) {
+            guard let area, area != shownArea, view.bounds.width > 0, view.bounds.height > 0 else { return }
+            shownArea = area
+            let bounds = MLNCoordinateBounds(
+                sw: CLLocationCoordinate2D(latitude: area.south, longitude: area.west),
+                ne: CLLocationCoordinate2D(latitude: area.north, longitude: area.east)
+            )
+            let margin = UIEdgeInsets(top: 24, left: 24, bottom: 24, right: 24)
+            view.setVisibleCoordinateBounds(bounds, edgePadding: margin, animated: false, completionHandler: nil)
         }
 
         private func showPosition(in view: MLNMapView) {
@@ -267,6 +290,7 @@ private struct LibreMapView: UIViewRepresentable {
                         MainActor.assumeIsolated {
                             guard let self, let mapView else { return }
                             self.follow(in: mapView)
+                            self.showArea(in: mapView)
                         }
                     }
                 }

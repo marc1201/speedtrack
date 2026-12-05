@@ -2,7 +2,7 @@ import Foundation
 
 /// A point on the Earth in degrees. The map logic uses it instead of CoreLocation's type, so it
 /// builds and is tested where CoreLocation does not exist.
-struct GeoPoint: Equatable {
+struct GeoPoint: Equatable, Codable {
     let latitude: Double
     let longitude: Double
 }

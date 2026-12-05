@@ -1,7 +1,7 @@
 # Privacy policy
 
 Speedtrack is an iPhone app published by Eins-zwei-null-eins Portugal Unipessoal, Lda. This policy
-says what it does with data. Last changed on 1 December 2026.
+says what it does with data. Last changed on 5 December 2026.
 
 ## In short
 
@@ -19,8 +19,13 @@ what you send.
   happens. The app asks only for the permission "While Using the App", never for "Always": iOS
   counts tracking that goes on behind the lock screen as using the app.
 - The path drawn while you track a route, with the speed and altitude at each of its points, is held
-  in memory only. Stopping removes it, and so does closing the app. It is not saved and is sent
-  nowhere.
+  in memory while you track, and closing the app removes it. When you stop, you choose whether to
+  save it as a journey or to remove it. Up to version 1.0.6 the app cannot save it.
+- From version 1.0.7 on, a journey you save keeps that path, with the speed and altitude at each of
+  its points, and when tracking started and stopped. It stays in the app's own files on your iPhone,
+  which are part of your iPhone's backup, and the app sends it nowhere. Shown on Apple Maps, its
+  area loads from Apple like any area on screen (see Maps below). Deleting the journey in the app
+  removes it, and so does deleting the app.
 - It keeps the top speed of the day with the time you reached it in the app's own settings on your
   iPhone. That is part of your iPhone's backup, and the app sends it nowhere.
 - To show whether your altitude and speed are rising or falling, the app compares those of the last
@@ -67,11 +72,13 @@ your browser, outside the app. The policies of those sites apply there.
 
 ## Your rights
 
-The app itself stores nothing about you outside your iPhone, and deleting the app removes
-everything it kept. For anything we hold, such as a message you sent us, you can ask through the
-form at https://1201.de/#contact to see it, correct it, restrict it or delete it. You can object at
-any time to our use of your address based on legitimate interest. You can also complain to a data
-protection authority, which in Portugal is the CNPD (https://www.cnpd.pt).
+The app itself stores nothing about you outside your iPhone, and deleting the app removes everything
+it kept. What it keeps on your iPhone, such as saved journeys, is also in your iPhone's backup, if
+you have one, in iCloud or on a computer, where Apple's terms or your own computer's apply. For
+anything we hold, such as a message you sent us, you can ask through the form at
+https://1201.de/#contact to see it, correct it, restrict it or delete it. You can object at any time
+to our use of your address based on legitimate interest. You can also complain to a data protection
+authority, which in Portugal is the CNPD (https://www.cnpd.pt).
 
 ## Changes
 

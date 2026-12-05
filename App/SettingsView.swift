@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The second tab: what the app is, the unit, which map it draws, and the countries downloaded for
+/// The third tab: what the app is, the unit, which map it draws, and the countries downloaded for
 /// OpenStreetMap.
 struct SettingsView: View {
     @AppStorage("speedUnit") private var unit: SpeedUnit = .default(for: .current)

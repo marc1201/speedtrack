@@ -4,16 +4,17 @@ import SwiftUI
 /// Apple's map under the speed. It follows the position and zooms with the speed, as `MapZoom`
 /// describes. Dragging or pinching the map stops the following, and the button brings it back.
 /// Without internet Apple's map shows only areas it loaded before, so the map then draws the
-/// built-in overview on top.
+/// built-in overview on top. Given an area, as for a saved journey, it shows that area instead.
 struct PositionMap: View {
     /// The newest fix, and its speed in metres per second if it has one.
     let location: CLLocation?
     let speed: Double?
-    /// The path while tracking.
+    /// The path while tracking, or a saved journey's.
     let route: RouteTrack
+    let area: GeoBox?
 
     @StateObject private var connectivity = Connectivity()
-    @State private var camera: MapCameraPosition = .userLocation(fallback: .automatic)
+    @State private var camera: MapCameraPosition
     @State private var zoom = MapZoom()
     /// Where the map looks. Only the overview needs it, so a change must not redraw the view: a
     /// redraw while the map moves can take the map from the user's fingers.
@@ -21,10 +22,20 @@ struct PositionMap: View {
     @State private var overviewLines: [OverviewMap.Line] = []
     @State private var overviewPlaces: [OverviewMap.Place] = []
 
+    init(location: CLLocation?, speed: Double?, route: RouteTrack, area: GeoBox? = nil) {
+        self.location = location
+        self.speed = speed
+        self.route = route
+        self.area = area
+        _camera = State(initialValue: area.map { .region($0.region) } ?? .userLocation(fallback: .automatic))
+    }
+
     var body: some View {
         // Panning and zooming only: a map that cannot turn keeps north up.
         Map(position: $camera, interactionModes: [.pan, .zoom]) {
-            UserAnnotation()
+            if area == nil {
+                UserAnnotation()
+            }
             ForEach(overviewLines) { line in
                 MapPolyline(coordinates: line.points.map(\.coordinate))
                     .stroke(line.kind.color, style: line.kind.stroke)
@@ -63,7 +74,7 @@ struct PositionMap: View {
             }
         }
         .overlay(alignment: .topTrailing) {
-            if camera.positionedByUser {
+            if camera.positionedByUser && area == nil {
                 FollowButton {
                     camera = .userLocation(fallback: .automatic)
                     follow()
@@ -102,6 +113,19 @@ struct PositionMap: View {
         }
         overviewLines = OverviewMap.bundled.lines(in: box)
         overviewPlaces = OverviewMap.bundled.places(in: box, limit: OverviewMap.placeLimit)
+    }
+}
+
+private extension GeoBox {
+    /// The region that shows the box with a margin around it.
+    var region: MKCoordinateRegion {
+        MKCoordinateRegion(
+            center: CLLocationCoordinate2D(latitude: (south + north) / 2, longitude: (west + east) / 2),
+            span: MKCoordinateSpan(
+                latitudeDelta: min((north - south) * 1.2, 180),
+                longitudeDelta: min((east - west) * 1.2, 360)
+            )
+        )
     }
 }
 

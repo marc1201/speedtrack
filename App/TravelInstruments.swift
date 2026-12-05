@@ -89,8 +89,7 @@ struct TravelInstruments {
             if abs(change) < Self.steadyChange {
                 shown.speedChange = "Steady"
             } else {
-                let rate = unit.rateUnit
-                shown.speedChange = "\(Self.arrow(change)) \(rate.label(metersPerSecond: abs(change))) \(rate.title)"
+                shown.speedChange = "\(Self.arrow(change)) \(unit.rateLabel(metersPerSecond: abs(change)))"
                 shown.speedChangePeriod = "a minute"
             }
         }

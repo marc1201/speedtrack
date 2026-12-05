@@ -17,9 +17,13 @@ since 2026-12-01 France and Spain, about 2.33 GB in all, from `maps.1201.de` on 
 
 ## Saving a path
 
-Route tracking was built on 2026-12-05: Start tracking draws the path on the map, in memory only,
-and Stop removes it. Marc, the same day: "We will work on saving a path at a later point in time."
-Storing a path is location data kept on the phone, so how and where it is kept is his decision.
+Route tracking was built on 2026-12-05, and the same day Marc asked to "add the option to locally
+save your tracked journeys" before the next store release: Stop now offers to save the path as a
+journey, which stays on the phone (`Journey`, `JourneysView`). Open:
+
+- **iCloud:** Marc asked the same day whether journeys can go to iCloud when the user is signed in.
+  Files in the app's container are already part of the iPhone's iCloud Backup when that is on.
+  Syncing them between devices needs the iCloud capability, which is his decision.
 
 ## Android
 

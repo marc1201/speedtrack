@@ -3,8 +3,6 @@ import SwiftUI
 struct ContentView: View {
     @StateObject private var monitor = SpeedMonitor()
     @AppStorage("speedUnit") private var unit: SpeedUnit = .default(for: .current)
-    @AppStorage("map") private var map: MapChoice = .apple
-    @EnvironmentObject private var countryMaps: CountryMapStore
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -80,7 +78,11 @@ struct ContentView: View {
             // so the stack gives them equal shares. The unit is chosen in Settings, by Marc's word
             // of 2026-12-01.
             .frame(maxHeight: .infinity)
-            mapView
+            ChosenMap(
+                location: monitor.location,
+                speed: monitor.speedometer.latest.metersPerSecond,
+                route: monitor.route
+            )
                 // The tracking buttons act on the path, so they sit on the map, within the thumb's
                 // reach, and take no height from the speed. They clear the map's credits below.
                 .overlay(alignment: .bottom) {
@@ -106,22 +108,4 @@ struct ContentView: View {
     /// How far the speed may shrink to fit its half, which is shortest on the smallest iPhone with
     /// large text. Both of its texts use it, so the hidden digit and the label fit the same height.
     private static let speedMinimumScale: CGFloat = 0.25
-
-    @ViewBuilder
-    private var mapView: some View {
-        let speed = monitor.speedometer.latest.metersPerSecond
-        switch map {
-        case .apple:
-            PositionMap(location: monitor.location, speed: speed, route: monitor.route)
-        case .outlines:
-            LibreMap(location: monitor.location, speed: speed, route: monitor.route, countries: nil)
-        case .openStreetMap:
-            LibreMap(
-                location: monitor.location,
-                speed: speed,
-                route: monitor.route,
-                countries: countryMaps.readyFiles
-            )
-        }
-    }
 }

@@ -42,3 +42,27 @@ struct FollowButton: View {
         .accessibilityLabel("Follow my position")
     }
 }
+
+/// The map chosen in Settings, which the speed's screen and a saved journey both show.
+struct ChosenMap: View {
+    /// The newest fix, and its speed in metres per second if it has one.
+    let location: CLLocation?
+    let speed: Double?
+    let route: RouteTrack
+    /// The area to show instead of following the position, for a saved journey.
+    var area: GeoBox? = nil
+
+    @AppStorage("map") private var map: MapChoice = .apple
+    @EnvironmentObject private var countryMaps: CountryMapStore
+
+    var body: some View {
+        switch map {
+        case .apple:
+            PositionMap(location: location, speed: speed, route: route, area: area)
+        case .outlines:
+            LibreMap(location: location, speed: speed, route: route, countries: nil, area: area)
+        case .openStreetMap:
+            LibreMap(location: location, speed: speed, route: route, countries: countryMaps.readyFiles, area: area)
+        }
+    }
+}
