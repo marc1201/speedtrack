@@ -72,6 +72,7 @@ private struct CountryRow: View {
     let country: CountryMap
     let state: CountryMapStore.State
     @EnvironmentObject private var countryMaps: CountryMapStore
+    @State private var confirmsDelete = false
 
     var body: some View {
         HStack {
@@ -92,14 +93,28 @@ private struct CountryRow: View {
                 Button("Cancel", systemImage: "xmark.circle.fill") { countryMaps.cancel(country) }
                     .labelStyle(.iconOnly)
             case .ready:
-                Button("Delete", role: .destructive) { countryMaps.delete(country) }
+                // A map takes long to download again, so Delete asks first, by Marc's word of
+                // 2026-12-05.
+                Button("Delete", role: .destructive) { confirmsDelete = true }
+                    .confirmationDialog(
+                        "Delete the map of \(country.title)?",
+                        isPresented: $confirmsDelete,
+                        titleVisibility: .visible
+                    ) {
+                        Button("Delete", role: .destructive) { countryMaps.delete(country) }
+                    } message: {
+                        Text("This frees \(size). Showing it again takes a new download.")
+                    }
             }
         }
         .buttonStyle(.borderless)
     }
 
+    private var size: String {
+        ByteCountFormatter.string(fromByteCount: country.bytes, countStyle: .file)
+    }
+
     private var detail: String {
-        let size = ByteCountFormatter.string(fromByteCount: country.bytes, countStyle: .file)
         switch state {
         case .absent: return size
         case .downloading(let fraction): return "\(size), \(Int(fraction * 100)) % downloaded"
