@@ -31,20 +31,25 @@ struct LibreMap: View {
             if countries?.isEmpty == false {
                 Link("© OpenStreetMap", destination: URL(string: "https://www.openstreetmap.org/copyright")!)
                     .font(.caption2)
+                    .foregroundStyle(.primary)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 3)
                     .background(.thinMaterial, in: Capsule())
                     .padding(6)
+                    .environment(\.colorScheme, .light)
             }
         }
+        // This map is light in dark mode too, so what lies on it stays light to be read.
         .overlay(alignment: .topLeading) {
             if countries?.isEmpty == true {
                 MapCaption(text: "No country downloaded: see Settings")
+                    .environment(\.colorScheme, .light)
             }
         }
         .overlay(alignment: .topTrailing) {
             if !following {
                 FollowButton { following = true }
+                    .environment(\.colorScheme, .light)
             }
         }
         .task {
@@ -74,6 +79,8 @@ private struct LibreMapView: UIViewRepresentable {
         view.allowsTilting = false
         view.compassView.isHidden = true
         view.logoView.isHidden = true
+        // Blue on the map's blue water could hardly be seen.
+        view.attributionButton.tintColor = .darkGray
         return view
     }
 

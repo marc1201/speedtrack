@@ -35,7 +35,7 @@ struct FollowButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "location.fill")
-                .padding(10)
+                .frame(width: 44, height: 44)
                 .background(.thinMaterial, in: Circle())
         }
         .padding(8)
