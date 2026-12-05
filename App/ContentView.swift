@@ -3,7 +3,6 @@ import SwiftUI
 struct ContentView: View {
     @StateObject private var monitor = SpeedMonitor()
     @AppStorage("speedUnit") private var unit: SpeedUnit = .default(for: .current)
-    @AppStorage("airplaneMode") private var airplaneMode = false
     @AppStorage("map") private var map: MapChoice = .apple
     @EnvironmentObject private var countryMaps: CountryMapStore
     @Environment(\.scenePhase) private var scenePhase
@@ -58,12 +57,11 @@ struct ContentView: View {
                             .minimumScaleFactor(0.5)
                     }
                     .padding(.top, 16)
-                    // Airplane mode's row belongs to the numbers, so it too takes room from the
-                    // speed, never from the map.
-                    if airplaneMode {
-                        FlightPanel(shown: monitor.instruments.shown(in: unit, at: timeline.date, locale: locale))
-                            .padding(.top, 8)
-                    }
+                    // The instruments' row belongs to the numbers, so it too takes room from the
+                    // speed, never from the map. It shows on every trip, by Marc's word of
+                    // 2026-12-05, which replaced airplane mode.
+                    InstrumentPanel(shown: monitor.instruments.shown(in: unit, at: timeline.date, locale: locale))
+                        .padding(.top, 8)
                 }
             }
             // The numbers and the map always get the same height, by Marc's word of 2026-11-18: on
@@ -83,14 +81,6 @@ struct ContentView: View {
                 monitor.start()
             } else {
                 monitor.stop()
-            }
-        }
-        // A flight switches airplane mode on, by Marc's word of 2026-12-01: once each time the app
-        // becomes active, as it does again after Control Center, so that one switched off by hand
-        // stays off until then.
-        .onChange(of: monitor.instruments.hasSeenFlight) { _, hasSeenFlight in
-            if hasSeenFlight {
-                airplaneMode = true
             }
         }
     }

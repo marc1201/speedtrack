@@ -8,9 +8,9 @@ final class SpeedMonitor: NSObject, ObservableObject, CLLocationManagerDelegate 
     @Published private(set) var access = LocationAccess.undecided
     /// The newest fix, for the map. Like every fix it stays in memory only.
     @Published private(set) var location: CLLocation?
-    /// Airplane mode's direction, altitude and trends, from the fixes of the last half minute,
+    /// The direction, altitude and trends under the speed, from the fixes of the last half minute,
     /// which stay in memory only and are dropped whenever the app leaves the screen.
-    @Published private(set) var instruments = FlightInstruments()
+    @Published private(set) var instruments = TravelInstruments()
 
     private let manager = CLLocationManager()
     private let motion = CMMotionManager()
@@ -44,7 +44,7 @@ final class SpeedMonitor: NSObject, ObservableObject, CLLocationManagerDelegate 
         manager.stopUpdatingLocation()
         motion.stopDeviceMotionUpdates()
         stillness = StillnessDetector()
-        instruments = FlightInstruments()
+        instruments = TravelInstruments()
     }
 
     /// Fires when Precise Location changes too, when authorizationStatus stays the same.
@@ -53,7 +53,7 @@ final class SpeedMonitor: NSObject, ObservableObject, CLLocationManagerDelegate 
         if access != .precise && access != .approximate {
             speedometer.forgetLocation()
             location = nil
-            instruments = FlightInstruments()
+            instruments = TravelInstruments()
         }
         // This also fires while the app is off screen, and start() is what decides.
         if isFollowing {
@@ -71,7 +71,7 @@ final class SpeedMonitor: NSObject, ObservableObject, CLLocationManagerDelegate 
             deviceIsStill: stillness.isStill(at: latest.timestamp)
         )
         speedometer.record(reading)
-        instruments.record(FlightInstruments.Sample(
+        instruments.record(TravelInstruments.Sample(
             reading,
             altitude: latest.altitude,
             verticalAccuracy: latest.verticalAccuracy,

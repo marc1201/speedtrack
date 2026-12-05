@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// Airplane mode's row under the speed: a compass with the direction of travel, the altitude and
-/// its climb, and how much the speed changes in a minute.
-struct FlightPanel: View {
-    let shown: FlightInstruments.Shown
+/// The row under the speed: a compass with the direction of travel, the altitude and its climb,
+/// and how much the speed changes in a minute.
+struct InstrumentPanel: View {
+    let shown: TravelInstruments.Shown
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {

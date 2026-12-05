@@ -1,10 +1,9 @@
 # Speedtrack
 
 A small native iOS app that shows how fast the device is moving and where it is on a map, using
-SwiftUI, CoreLocation, CoreMotion, MapKit and [MapLibre Native](https://maplibre.org). Its airplane
-mode, which switches itself on in flight, adds a compass with the direction of travel, the altitude,
-and whether altitude and speed are rising or falling, all from GPS. Settings chooses the unit,
-airplane mode and the map: Apple's, built-in outlines made from
+SwiftUI, CoreLocation, CoreMotion, MapKit and [MapLibre Native](https://maplibre.org). Under the speed
+a compass shows the direction of travel, with the altitude and whether altitude and speed are rising
+or falling, all from GPS. Settings chooses the unit and the map: Apple's, built-in outlines made from
 [Natural Earth](https://www.naturalearthdata.com) data, which is in the public domain, or
 OpenStreetMap for countries downloaded once and used offline. The OpenStreetMap data is ©
 OpenStreetMap contributors, prepared by [Protomaps](https://protomaps.com). The label font is Noto

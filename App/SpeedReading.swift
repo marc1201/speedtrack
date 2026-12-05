@@ -1,7 +1,7 @@
 import Foundation
 
-/// The units a speed can be shown in, which also choose those of airplane mode. All conversion and
-/// formatting lives here.
+/// The units a speed can be shown in, which also choose those of the instruments under it. All
+/// conversion and formatting lives here.
 enum SpeedUnit: String, CaseIterable, Identifiable {
     case kilometersPerHour
     case metersPerSecond

@@ -12,17 +12,18 @@ what you send.
 
 ## Location and motion
 
-- The app uses your location only while it is on screen, to show how fast you are moving and where
-  you are on the map, and in airplane mode which way you are going and how high you are. It never
-  asks for your location in the background.
-- It keeps two things in the app's own settings on your iPhone: the top speed of the day with the
-  time you reached it, and whether airplane mode is on, which a flight can switch on as described
-  below. Both are part of your iPhone's backup, and the app sends them nowhere.
-- To show in airplane mode whether your altitude and speed are rising or falling, and to switch
-  airplane mode on by itself when they can only be a flight, the app compares those of the last
-  half minute and notes since when they have looked like a flight. It holds both in memory only
-  and drops them whenever it leaves the screen. Airplane mode then stays on in the app's settings
-  until you switch it off.
+- The app uses your location only while it is on screen, to show how fast you are moving, which
+  way you are going, how high you are and where you are on the map. It never asks for your location
+  in the background.
+- It keeps the top speed of the day with the time you reached it in the app's own settings on your
+  iPhone. That is part of your iPhone's backup, and the app sends it nowhere.
+- To show whether your altitude and speed are rising or falling, the app compares those of the last
+  half minute. It holds them in memory only and drops them whenever it leaves the screen.
+- Versions up to 1.0.4 show direction, altitude and trends only in the app's airplane mode, which
+  switches itself on when altitude and speed can only be a flight. To tell, they also note since
+  when the last half minute has looked like one, in memory only. Whether airplane mode is on is kept
+  in the app's settings, and so in your iPhone's backup, until you switch it off. Later versions
+  have no airplane mode, and they remove that setting when they start.
 - Motion data tells the app when your iPhone is lying still. It is not stored.
 - You can turn off the app's access to location at any time in the iPhone's Settings, under Privacy
   & Security.
