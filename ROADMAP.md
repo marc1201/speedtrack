@@ -23,7 +23,8 @@ journey, which stays on the phone (`Journey`, `JourneysView`). Open:
 
 - **iCloud:** Marc asked the same day whether journeys can go to iCloud when the user is signed in.
   Files in the app's container are already part of the iPhone's iCloud Backup when that is on.
-  Syncing them between devices needs the iCloud capability, which is his decision.
+  Syncing them between devices needs the iCloud capability, which is his decision. On 2026-12-06
+  he answered "backup is fine for now", so there is no sync until he asks for it again.
 
 ## Android
 
