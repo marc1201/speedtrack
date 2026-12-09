@@ -214,8 +214,15 @@ the Developer account from the start, no local installation via cable 5. ok, che
 1. **Scope:** full parity, which since 2026-12-05 also means the instruments on every trip, route
    tracking that goes on off screen, and saved journeys.
 2. **Route:** A, Kotlin checked by vectors.
-3. **Maps:** three, as on iOS: an online map, Outlines and OpenStreetMap. Which service draws the
-   online map is still his to choose, because it sees the area on screen.
+3. **Maps:** three, as on iOS: an online map, Outlines and OpenStreetMap. The online map is
+   Google's, by his word of the same day: "Google Maps for sure." Its map loads cost nothing
+   without a map ID, but Google requires a Cloud billing account on the project, a key in the app,
+   restricted to the app and to the Maps SDK for Android, and Google Play services on the phone.
+   Google sees the phone's address, the area on screen, device data and the map's movements, as an
+   independent controller, so the privacy policy, a notice of Google's terms in the app and the
+   reviewer's invariant say so before the app ships. Its content may not be cached, so it shows
+   nothing offline, and the built-in overview is drawn on top, as on Apple's map. With a billing
+   address in Portugal, Google's EEA terms apply, which allow it next to the two MapLibre maps.
 4. **Deploy:** through Google Play from the first build, with no install by cable. The
    1201-assistant session is asked what a good deploy looks like; `android.yml` and the release
    workflow go through it, and the upload key stays his decision, as decision 8 says.
@@ -223,8 +230,9 @@ the Developer account from the start, no local installation via cable 5. ok, che
 6. **Trying the app:** the CI videos, and the Pixel through Play.
 7. **The `gh-runs` artifact verb:** yes, if it widens nothing.
 
-Still open: which online map (3), the upload key (8) and the application ID (9). Decision 10 is
-done: Marc has a Pixel 8a since 2026-12-09.
+Still open: the upload key (8), the application ID (9), where the Maps key lives, the Google login
+of the release workflow, and whether saved journeys go into Google's backup of the phone. Decision
+10 is done: Marc has a Pixel 8a since 2026-12-09.
 
 The decisions as they were put on 2026-12-01:
 
