@@ -1,7 +1,10 @@
-# Android port: a concept
+# Android port: the plan
 
-Concept only, 1 December 2026: nothing is built, and nothing here is a rule yet. iOS 1.0.4 is the
-reference. † marks a fact newer than Claude's training, seen only at its source on 2026-12-01.
+Planned work since Marc's word of 2026-12-05, with his answers to decisions 1 to 7 of 2026-12-09
+under "Decisions for Marc". The sections from "What the port is" to "Phases" are still the concept
+of 1 December 2026, for iOS 1.0.4; where an answer changes them, the answer counts. Nothing is
+built yet, and nothing here is a rule. † marks a fact newer than Claude's training, seen only at
+its source on 2026-12-01.
 
 ## What the port is, and what it leaves out
 
@@ -202,6 +205,28 @@ federated identity stores nothing; Cloud KMS would avoid the stored key for abou
 6. **Production or F-Droid:** a few dozen lines each.
 
 ## Decisions for Marc
+
+Marc answered decisions 1 to 7 on 2026-12-09, in these words: "1. full parity 2. Kotlin is fine
+3. Online + Outlines + OSM 4. Check with 1201-assistant what a good deploy looks like, work with
+the Developer account from the start, no local installation via cable 5. ok, check with 1201
+6. yes 7 yes". What they mean here:
+
+1. **Scope:** full parity, which since 2026-12-05 also means the instruments on every trip, route
+   tracking that goes on off screen, and saved journeys.
+2. **Route:** A, Kotlin checked by vectors.
+3. **Maps:** three, as on iOS: an online map, Outlines and OpenStreetMap. Which service draws the
+   online map is still his to choose, because it sees the area on screen.
+4. **Deploy:** through Google Play from the first build, with no install by cable. The
+   1201-assistant session is asked what a good deploy looks like; `android.yml` and the release
+   workflow go through it, and the upload key stays his decision, as decision 8 says.
+5. **Rules text:** accepted, and checked with the 1201-assistant session before it is committed.
+6. **Trying the app:** the CI videos, and the Pixel through Play.
+7. **The `gh-runs` artifact verb:** yes, if it widens nothing.
+
+Still open: which online map (3), the upload key (8) and the application ID (9). Decision 10 is
+done: Marc has a Pixel 8a since 2026-12-09.
+
+The decisions as they were put on 2026-12-01:
 
 Before phase 1:
 
