@@ -80,19 +80,27 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    stops location with the screen otherwise, and pauses the path once access is no longer precise.
    Off screen it feeds only the path, whose points keep their speed and altitude, and the top speed
    of the day, by Marc's word of the same day. When In Use authorization only, never `Always`.
-   Location data is not stored, logged or sent off the device, with two exceptions by Marc's
+   Location data is not stored, logged or sent off the device, with three exceptions by Marc's
    decisions. Since 2026-11-08 the top speed of the day and its time stay in the app's own
    UserDefaults on the phone, so also in the phone's backup, and the app sends them nowhere. Since
    2026-11-10 the map is Apple's: MapKit loads the area on screen from Apple's servers, so Apple
-   sees that area, and the system may cache it. Airplane mode is gone by his word of 2026-12-05, and
-   the app removes its setting `airplaneMode`, which a flight could switch on, when it starts. The
-   country downloads of invariant 5 carry no location. The instruments' trends (`TravelInstruments`)
-   hold the speed and altitude of the last half minute in memory only, and `SpeedMonitor` drops them
-   whenever the app leaves the screen: keeping them longer, or anywhere else, counts as storing. So
-   does keeping the path of `RouteTrack` anywhere but in memory, including UserDefaults, files or
-   state restoration, until Marc decides how paths are saved. Storing anything else from location,
-   or more than that one speed, or sending location anywhere else, is HIGH. The usage string says
-   what the app really does.
+   sees that area, and the system may cache it. Since 2026-12-05 ("add the option to locally save
+   your tracked journeys") a path the user chooses to save at Stop is kept as a `Journey`: its
+   points with their speed and altitude, and when tracking started and stopped, with no time per
+   point. `JourneyStore` writes each to its own JSON file in `Journeys` in Application Support, with
+   complete file protection, so it is in the phone's backup like the settings. Apart from the area
+   MapKit loads from Apple while a journey is shown on Apple's map, that backup is the only way a
+   saved journey leaves the device: the app sends, shares, exports or syncs it nowhere, and on
+   2026-12-06 Marc answered "backup is fine for now" to syncing journeys through iCloud. Airplane
+   mode is gone by his word of 2026-12-05, and the app removes its setting `airplaneMode`, which a
+   flight could switch on, when it starts. The country downloads of invariant 5 carry no location.
+   The instruments' trends (`TravelInstruments`) hold the speed and altitude of the last half minute
+   in memory only, and `SpeedMonitor` drops them whenever the app leaves the screen: keeping them
+   longer, or anywhere else, counts as storing. So does keeping the path of `RouteTrack` anywhere
+   but in memory, including UserDefaults, other files or state restoration, except as the saved
+   `Journey` above. Storing anything from location beyond the top speed of the day and the saved
+   `Journey`, or sending location anywhere else, is HIGH. The usage string says what the app really
+   does.
 5. **The app's network and its one dependency.** The app's own code makes one kind of network
    call, by Marc's decision of 2026-11-11: a tap in Settings downloads a file that
    `App/CountryMaps.json` names, from `https://maps.1201.de/` only, and the app uses it only after
