@@ -9,6 +9,18 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 repo="$(pwd)"
 
+# One run at a time on the box, because two would share android/logic/build and the box's memory.
+# The lock lies outside the tree, so that every checkout and session shares it, and it ends when the
+# last process of the run does, however the run ends. The Gradle commands of PORTING.md in
+# android/logic take the same lock; never run this script under it: it would wait for itself.
+lock="$HOME/.cache/speedtrack-heavy.lock"
+mkdir -p "$HOME/.cache"
+exec 9>>"$lock"
+if ! flock -n 9; then
+  echo "waiting for another run, which holds $lock" >&2
+  flock -w 900 9 || { echo "$lock is still held after 15 minutes" >&2; exit 1; }
+fi
+
 swift_home="$HOME/.local/share/swift"
 bin="$swift_home/swift-6.4.2-RELEASE-ubuntu26.04/usr/bin"
 [ -x "$bin/swiftc" ] || { echo "no Swift toolchain in $swift_home" >&2; exit 1; }
