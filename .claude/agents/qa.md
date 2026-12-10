@@ -18,7 +18,7 @@ fix anything. Run each command on its own, as one plain command per call, with n
 4. **The Kotlin port:** needed when the change touches anything under `App/`, `Tests/`, `spec/` or
    `android/`, or `ci/local-check.sh` or `tools/install-jdk.sh`; otherwise report NOT RUN, not
    needed, because PASS always means that the tests ran. Note what `git status --short` shows, then
-   run this, as it stands and with the Bash tool's `timeout` at 600000:
+   run this once, as it stands and with the Bash tool's `timeout` at 600000:
 
    ```
    systemd-run --user --scope -q -p MemoryMax=2G -p MemorySwapMax=0 -- ci/local-check.sh
@@ -26,11 +26,13 @@ fix anything. Run each command on its own, as one plain command per call, with n
 
    It takes two to three minutes, waits first while another run holds its lock, and prints over
    30 KB, which the Bash tool saves to a file that it names. Read the counts in that file with
-   `grep -e 'Executed [0-9]* tests' -e 'Kotlin tests:' -e skipped` and the file's path. PASS needs
-   exit 0, the last `Executed` line, which is the total of the Swift tests, with 0 failures, and
-   `Kotlin tests: N run, 0 failed, S skipped`. Report both counts, and what the run was made on:
-   the commit's hash, or the working tree with its uncommitted diff. Name every skipped test,
-   Swift's from the `skipped` lines and Kotlin's with
+   `grep -e 'Executed [0-9]* tests' -e 'Kotlin tests:' -e skipped` and the file's path; when no
+   file is named, they stand in the output itself. If the tool's timeout ends the run, report NOT
+   RUN, another run held the lock, when the output shows that it waited for one, and FAIL otherwise,
+   with the last lines of the output. PASS needs exit 0, the last `Executed` line, which is the
+   total of the Swift tests, with 0 failures, and `Kotlin tests: N run, 0 failed, S skipped`. Report
+   both counts, and what the run was made on: the commit's hash, or the working tree with its
+   uncommitted diff. Name every skipped test, Swift's from the `skipped` lines and Kotlin's with
    `grep -r -B1 '<skipped' android/logic/build/test-results/test`, because a skipped vector test is
    a hole in the contract. A Swift failure stops the script before the Kotlin tests, which are then
    NOT RUN. Actions does not run the Kotlin tests, so this run is their only evidence. Afterwards
@@ -41,7 +43,7 @@ fix anything. Run each command on its own, as one plain command per call, with n
    checked with this command, which leaves no `__pycache__` in the tree:
 
    ```
-   python3 -I -c 'import sys; compile(open(sys.argv[1]).read(), sys.argv[1], "exec")' ci/release-status.py
+   python3 -I -c 'compile(open("ci/release-status.py").read(), "ci/release-status.py", "exec")'
    ```
 
 6. **Untested behaviour:** name what the diff adds that no test exercises, as function and branch,
