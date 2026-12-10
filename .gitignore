@@ -9,3 +9,7 @@ xcuserdata/
 *.p8
 *.p12
 *.mobileprovision
+*.jks
+*.keystore
+# bundles are built and signed only in Actions
+*.aab
