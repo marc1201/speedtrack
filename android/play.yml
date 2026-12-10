@@ -1,0 +1,334 @@
+# The play workflow puts Speedtrack's Android app on Google Play's internal testing track, by Marc's
+# decision of 2026-12-10, under the rule "The Android app of speedtrack reaches Play's internal
+# testing track through three jobs of play.yml" in the shared instructions. It runs on a push to
+# main that changes android/play-internal: one line, the 40-hex commit to build, which a session
+# writes in a commit of its own once that commit's gates are green.
+#
+# - build checks out the repository, then the named commit, which must be on main, and runs that
+#   commit's ci/android-bundle.sh <versionCode> <file>. It builds the release bundle unsigned, with
+#   this run's number as its versionCode, and reads the Maps key from the repository variable
+#   MAPS_API_KEY, which is no credential and stays empty until Marc sets it. The job holds no
+#   secret, belongs to no environment and may only read the repository. Its one artifact is
+#   unsigned-bundle, which holds speedtrack.aab.
+# - sign holds the upload key: the secret PLAY_UPLOAD_KEY of the environment play-sign, the base64 of
+#   a PKCS12 keystore with an RSA key under the alias upload. The format demands a password, so the
+#   keystore's is the fixed, public value speedtrack-upload, which protects nothing. jarsigner of
+#   the runner's JDK 21 refuses a bundle in which it reports a signature file and signs the rest
+#   next to the key, the trade-off Marc accepted. That check cannot see every planted signature
+#   file, so what makes the upload key the app's one upload key is Marc's comparison of its
+#   certificate at the first upload, below. No other tool reads the bundle here, and nothing
+#   unpacks it. Its one artifact is signed-bundle, which holds speedtrack.aab and is kept for 7
+#   days.
+# - upload holds no stored credential. Through Workload Identity Federation it trades GitHub's token
+#   of the run for a token of a service account without a key, which may release to the testing
+#   tracks of this one app. The environment play-upload names the provider and the service account
+#   in the variables PLAY_WIF_PROVIDER and PLAY_SERVICE_ACCOUNT, which Marc sets. The tokens live in
+#   the script's variables and reach curl on its standard input, never in a file, an output, a log
+#   or a command line. Neither Google token is tied to the run: each stays valid until it expires,
+#   also after the job ends or is cancelled, and the job has no means to end it early; Google says
+#   that a service account's token cannot be revoked. GitHub documents no life for its own token.
+#   Google's federated token lives as long as GitHub's token has left, never over an hour, so the
+#   job logs that token's expires_in. It asks for the service account's token for 150 seconds: it
+#   makes at most four calls with it, each cut off after 30 seconds, and logs when it expires.
+#
+# Version 1 only checks and changes nothing on Play: it opens an edit, reads the internal track and
+# discards the edit. Until Marc has set up Google's side and the two variables, upload stops red at
+# their check or at Google's token services; build and sign still make the signed bundle. Google's
+# API answers "Package not found" until a bundle has been uploaded in Play Console, so until Marc
+# has uploaded the first one by hand, upload says so and ends green. For that upload he takes
+# speedtrack.aab from the "Artifact download URL" that sign's log shows, never from a name in the
+# run's list of artifacts, which other jobs of the run can add to. Before anything is rolled out, he
+# compares the upload certificate's SHA-256 fingerprint that Play Console shows under App integrity
+# with the one he noted when he made the key. The next version adds the calls that put the bundle
+# on the track.
+#
+# The repository is public. Anyone signed in to GitHub can read these logs, which show the value of
+# every variable a step gets through env: (the Maps key in build; the provider and the service
+# account in upload), and can download both artifacts while they are kept. GitHub masks the secret
+# PLAY_UPLOAD_KEY in sign's log.
+#
+# Besides fetching signed-bundle with GitHub's own action, upload makes these calls and no other:
+#   GET    $ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://iam.googleapis.com/$PLAY_WIF_PROVIDER
+#                                                   GitHub's token of the run
+#   POST   https://sts.googleapis.com/v1/token      trades it for Google's federated token
+#   POST   https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/$PLAY_SERVICE_ACCOUNT:generateAccessToken
+#                                                   the service account's token, for Play's API only
+#   and with that token, under
+#   https://androidpublisher.googleapis.com/androidpublisher/v3/applications/vc.einszweinulleins.speedtrack
+#   POST   /edits                                   opens an edit
+#   GET    /edits/{id}/tracks/internal              reads the internal track
+#   DELETE /edits/{id}                              discards the edit
+#
+# The push token cannot change this file. A change to it is reviewed by the 1201-assistant session
+# with its security-reviewer, which prints the text Marc commits and then checks the committed hash.
+name: play
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - android/play-internal
+
+permissions: {}
+
+# One run at a time, and every run that waits is kept (queue: max), so no push cancels another.
+concurrency:
+  group: play
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  build:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Build
+        shell: bash
+        env:
+          MAPS_API_KEY: ${{ vars.MAPS_API_KEY }}
+        run: |
+          set -euo pipefail
+          log() { printf 'play: %s\n' "$*"; }
+          f=android/play-internal
+          c=""
+          IFS= read -r c < "$f" || true
+          [[ $c =~ ^[0-9a-f]{40}$ ]] && printf '%s\n' "$c" | cmp -s - "$f" \
+            || { log "$f is not one line that names a commit"; exit 1; }
+          git merge-base --is-ancestor "$c" HEAD || { log "$c is not on main"; exit 1; }
+          git checkout -q --detach "$c"
+          [[ $GITHUB_RUN_NUMBER =~ ^[1-9][0-9]{0,8}$ ]] || { log "unexpected run number"; exit 1; }
+          out="$RUNNER_TEMP/unsigned-bundle"
+          mkdir "$out"
+          log "building $c with versionCode $GITHUB_RUN_NUMBER"
+          ci/android-bundle.sh "$GITHUB_RUN_NUMBER" "$out/speedtrack.aab"
+          shopt -s nullglob dotglob
+          files=("$out"/*)
+          [[ ${#files[@]} -eq 1 && ${files[0]} == "$out/speedtrack.aab" && -f ${files[0]} && ! -L ${files[0]} ]] \
+            || { log "the build did not leave exactly one bundle"; exit 1; }
+          sum=$(sha256sum "$out/speedtrack.aab")
+          log "unsigned bundle: sha256 ${sum%% *}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-bundle
+          path: ${{ runner.temp }}/unsigned-bundle/speedtrack.aab
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  sign:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    environment: play-sign
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-bundle
+          path: ${{ runner.temp }}/unsigned-bundle
+      - name: Sign
+        shell: bash
+        env:
+          PLAY_UPLOAD_KEY: ${{ secrets.PLAY_UPLOAD_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          export PATH=/usr/bin:/bin LC_ALL=C
+          cd /
+          log() { printf 'play: %s\n' "$*"; }
+          fail() { unset PLAY_UPLOAD_KEY; log "$*"; exit 1; }
+          # one <dir>: the directory holds speedtrack.aab alone, as a regular file.
+          one() {
+            local -a files
+            shopt -s nullglob dotglob
+            files=("$1"/*)
+            shopt -u nullglob dotglob
+            [[ ${#files[@]} -eq 1 && ${files[0]} == "$1/speedtrack.aab" && -f ${files[0]} && ! -L ${files[0]} ]]
+          }
+          in="$RUNNER_TEMP/unsigned-bundle"
+          out="$RUNNER_TEMP/signed-bundle"
+          one "$in" || fail "the artifact unsigned-bundle is not one file speedtrack.aab"
+          [[ ! -e $out ]] || fail "$out exists already"
+          mkdir "$out"
+          jdk=${JAVA_HOME_21_X64:-}
+          [[ $jdk =~ ^/usr/lib/jvm/[A-Za-z0-9._-]+$ && -x $jdk/bin/jarsigner ]] \
+            || fail "the runner has no JDK 21 with jarsigner"
+          # A hygiene check: the verdict, jarsigner's last line, must be "jar is unsigned.", and no
+          # line may begin with "- ", as jarsigner's reports of a signature file do (Signed by,
+          # Unparsable, Missing). It cannot see every planted signature file, so the check that
+          # counts is Marc's comparison of the certificate at the first upload.
+          v=$("$jdk/bin/jarsigner" -verify -verbose "$in/speedtrack.aab" 2>&1) || fail "jarsigner cannot read the bundle"
+          [[ ${v##*$'\n'} == 'jar is unsigned.' && $'\n'$v != *$'\n- '* ]] \
+            || fail "the bundle carries a signature file already"
+          w=$(mktemp -d "$RUNNER_TEMP/key.XXXXXXXX")
+          trap 'rm -rf "$w"' EXIT
+          printf '%s' "${PLAY_UPLOAD_KEY:-}" | base64 -d > "$w/upload.p12" 2> /dev/null \
+            || fail "the secret PLAY_UPLOAD_KEY is missing or not base64"
+          unset PLAY_UPLOAD_KEY
+          size=$(stat -c %s "$w/upload.p12")
+          (( size >= 1000 && size <= 20000 )) || fail "the secret PLAY_UPLOAD_KEY holds no keystore"
+          "$jdk/bin/jarsigner" -keystore "$w/upload.p12" -storetype PKCS12 -storepass speedtrack-upload \
+            -sigalg SHA256withRSA -digestalg SHA-256 \
+            -signedjar "$out/speedtrack.aab" "$in/speedtrack.aab" upload 2>&1 \
+            | tr -cd '[:print:]\n' | sed 's/#//g; s/^/play: jarsigner: /'
+          rm -rf "$w"
+          one "$out" || fail "jarsigner did not leave exactly one signed bundle"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-bundle
+          path: ${{ runner.temp }}/signed-bundle/speedtrack.aab
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+  upload:
+    needs: sign
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    environment: play-upload
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed-bundle
+          path: ${{ runner.temp }}/signed-bundle
+      - name: Check Play
+        shell: bash
+        env:
+          PLAY_WIF_PROVIDER: ${{ vars.PLAY_WIF_PROVIDER }}
+          PLAY_SERVICE_ACCOUNT: ${{ vars.PLAY_SERVICE_ACCOUNT }}
+        run: |
+          set -euo pipefail
+          umask 077
+          export PATH=/usr/bin:/bin LC_ALL=C
+          cd /
+          log() { printf 'play: %s\n' "$*"; }
+          istoken() { (( ${#1} >= 20 && ${#1} <= 12288 )) && [[ $1 =~ ^[A-Za-z0-9._~+/=-]+$ ]]; }
+          pkg=vc.einszweinulleins.speedtrack
+          track=internal
+          api="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/$pkg"
+
+          d="$RUNNER_TEMP/signed-bundle"
+          f="$d/speedtrack.aab"
+          shopt -s nullglob dotglob
+          files=("$d"/*)
+          shopt -u nullglob dotglob
+          [[ ${#files[@]} -eq 1 && ${files[0]} == "$f" && -f $f && ! -L $f ]] \
+            || { log "the artifact signed-bundle is not one file speedtrack.aab"; exit 1; }
+          sum=$(sha256sum "$f")
+          log "signed bundle: sha256 ${sum%% *}, $(stat -c %s "$f") bytes"
+
+          prov=${PLAY_WIF_PROVIDER:-}
+          acct=${PLAY_SERVICE_ACCOUNT:-}
+          [[ $prov =~ ^projects/[1-9][0-9]{0,18}/locations/global/workloadIdentityPools/[a-z0-9-]{4,32}/providers/[a-z0-9-]{4,32}$ ]] \
+            || { log "the variable PLAY_WIF_PROVIDER is missing or malformed"; exit 1; }
+          [[ $acct =~ ^[a-z][a-z0-9-]{4,28}[a-z0-9]@[a-z][a-z0-9-]{4,28}[a-z0-9][.]iam[.]gserviceaccount[.]com$ ]] \
+            || { log "the variable PLAY_SERVICE_ACCOUNT is missing or malformed"; exit 1; }
+          idurl=${ACTIONS_ID_TOKEN_REQUEST_URL:-}
+          idtok=${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}
+          unset ACTIONS_ID_TOKEN_REQUEST_URL ACTIONS_ID_TOKEN_REQUEST_TOKEN
+          [[ $idurl =~ ^https://[!-~]+$ ]] && istoken "$idtok" || { log "the job cannot ask GitHub for its token"; exit 1; }
+          idhost=${idurl#https://}
+          idhost=${idhost%%[/?]*}
+          [[ $idhost =~ ^[a-z0-9.-]{1,100}$ ]] && log "GitHub's token service: $idhost"
+
+          # call <secret> <curl arguments>: curl reads the secret on its standard input, as a header
+          # (-H @-) or as a form value (--data-urlencode name@-), so no command line holds it. It
+          # sets code and body.
+          call() {
+            local s=$1 r
+            shift
+            r=$(printf '%s' "$s" | curl -q -sS -g --proto '=https' --max-time 30 --max-filesize 1000000 \
+              -w '\n%{http_code}' "$@") || r=$'\n000'
+            code=${r##*$'\n'}
+            body=${r%$'\n'*}
+          }
+          # why: the reason in an answer, as at most 300 printable characters, with no # and no run of
+          # 60 or more token characters.
+          why() {
+            printf '%s' "$body" | jq -r 'if (.error | type) == "object"
+                then [.error.status, .error.message] else [.error, .error_description, .message] end
+              | map(select(type == "string")) | join(": ")' 2> /dev/null \
+              | tr -cd '[:print:]' | sed -E 's/[A-Za-z0-9._~+=-]{60,}/<cut>/g; s/#//g' | head -c 300 || true
+          }
+          refused() { log "$1 answered $code: $(why)"; exit 1; }
+
+          call "Authorization: Bearer $idtok" -H @- "$idurl&audience=https://iam.googleapis.com/$prov"
+          unset idtok
+          [[ $code == 200 ]] || refused "GitHub's token service"
+          jwt=$(printf '%s' "$body" | jq -r '.value // empty' 2> /dev/null || true)
+          body=""
+          [[ $jwt =~ ^[A-Za-z0-9_-]+[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]+$ ]] || { log "GitHub gave no token"; exit 1; }
+
+          call "$jwt" --data-urlencode 'subject_token@-' \
+            --data-urlencode 'grant_type=urn:ietf:params:oauth:grant-type:token-exchange' \
+            --data-urlencode "audience=//iam.googleapis.com/$prov" \
+            --data-urlencode 'scope=https://www.googleapis.com/auth/cloud-platform' \
+            --data-urlencode 'requested_token_type=urn:ietf:params:oauth:token-type:access_token' \
+            --data-urlencode 'subject_token_type=urn:ietf:params:oauth:token-type:jwt' \
+            https://sts.googleapis.com/v1/token
+          unset jwt
+          [[ $code == 200 ]] || refused "Google's STS"
+          fed=$(printf '%s' "$body" | jq -r '.access_token // empty' 2> /dev/null || true)
+          life=$(printf '%s' "$body" | jq -r '.expires_in // empty' 2> /dev/null || true)
+          body=""
+          istoken "$fed" || { log "Google's STS gave no token"; exit 1; }
+          [[ $life =~ ^[0-9]{1,5}$ ]] && log "Google's federated token expires in $life seconds"
+
+          call "Authorization: Bearer $fed" -H @- -H 'Content-Type: application/json' \
+            --data '{"scope":["https://www.googleapis.com/auth/androidpublisher"],"lifetime":"150s"}' \
+            "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/$acct:generateAccessToken"
+          unset fed
+          [[ $code == 200 ]] || refused "Google's IAM credentials service"
+          tok=$(printf '%s' "$body" | jq -r '.accessToken // empty' 2> /dev/null || true)
+          expiry=$(printf '%s' "$body" | jq -r '.expireTime // empty' 2> /dev/null || true)
+          body=""
+          istoken "$tok" || { log "Google gave no token for the service account"; exit 1; }
+          [[ $expiry =~ ^[0-9T:.Z-]{20,30}$ ]] && log "the service account's token expires at $expiry"
+
+          edit=""
+          discard() {
+            if [[ -n $edit ]]; then
+              call "Authorization: Bearer $tok" -H @- -X DELETE "$api/edits/$edit"
+              edit=""
+            fi
+          }
+          trap discard EXIT
+          call "Authorization: Bearer $tok" -H @- -H 'Content-Type: application/json' --data '{}' "$api/edits"
+          if [[ $code == 404 ]] && printf '%s' "$body" | jq -e --arg p "$pkg" '.error.status == "NOT_FOUND"
+              and (.error.message | startswith("Package not found: \($p)"))' > /dev/null 2>&1; then
+            log "Play's API answers \"Package not found\" for $pkg. Before the first upload in Play"
+            log "Console that is expected, and it shows that the login works; the bundle for that upload is"
+            log "at the \"Artifact download URL\" in sign's log. After it, check the package name and the"
+            log "service account's access to the app."
+            exit 0
+          fi
+          [[ $code == 200 ]] || refused "Play, opening an edit,"
+          edit=$(printf '%s' "$body" | jq -r '.id // empty' 2> /dev/null || true)
+          [[ $edit =~ ^[A-Za-z0-9_-]{1,100}$ ]] || { edit=""; log "Play gave no edit id"; exit 1; }
+          call "Authorization: Bearer $tok" -H @- "$api/edits/$edit/tracks/$track"
+          if [[ $code == 200 ]]; then
+            printf '%s' "$body" | jq -r '"track \(.track // "-"): \(.releases // [] | length) releases",
+                (.releases[]? | "  \(.status // "-") \((.versionCodes // []) | join(","))")' 2> /dev/null \
+              | tr -cd 'A-Za-z0-9_:, \n-' | head -n 10 | sed 's/^/play: /' || true
+          elif [[ $code == 404 ]]; then
+            log "Play answers 404 for the track $track: $(why). Before any release exists there that can"
+            log "mean an empty track; after Marc's upload it means Play does not know the track's name."
+          else
+            refused "Play, reading the track $track,"
+          fi
+          call "Authorization: Bearer $tok" -H @- -X DELETE "$api/edits/$edit"
+          [[ $code == 200 || $code == 204 ]] || refused "Play, discarding the edit,"
+          edit=""
+          unset tok
+          log "done, mode check: the login works, and the service account may open edits of $pkg"
