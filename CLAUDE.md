@@ -134,7 +134,8 @@ job that holds a credential, whose steps stay inline in the workflow file.
 
 Here a deploy is a TestFlight build, and Xcode Cloud ships it, by Marc's decision of 2026-11-05.
 Apple builds, signs and uploads on its side. Actions compiles and holds no secret, except the store
-job below, and `ci/release-status.py` must use no credential.
+job below and the `sign` job of the Android app's Play route, and `ci/release-status.py` must use no
+credential.
 
 - **A release:** compile pushes must not deploy, so a release is a deliberate commit. Every release
   shows a new version, by Marc's word of 2026-11-07: first raise the last number of
@@ -231,12 +232,23 @@ job below, and `ci/release-status.py` must use no credential.
   Connect or the job's log shows a change nobody made, stop and ask Marc to revoke the key under
   Users and Access → Integrations → Individual Keys.
 
+- **The Android app:** by Marc's decision of 2026-12-10 it reaches Play's internal testing track
+  through the three jobs of `.github/workflows/play.yml`, under the shared rules' Android row, which
+  this file does not repeat. Until Marc has committed that file, its reviewed text is the draft
+  `android/play.yml`. He pastes it into GitHub's web editor from a link pinned to the draft's
+  commit, as for `store.yml`, the 1201-assistant session matches his commit against the text it
+  reviewed, and the push after that removes the draft. A test build is a commit of its own that
+  writes one line to `android/play-internal`, the 40-hex commit to build, once that commit's gates
+  are green, pushed from a window; no other commit changes that file. The upload key, Google's side
+  and the repository's variables, secrets and environments are Marc's alone.
+
 ## How we develop here
 
 A change to `ci/`, `ci_scripts/`, `SpeedTrack.xcodeproj`, anything under `android/logic` outside
 `src/` (its build scripts, `gradle.properties`, `gradlew`, the wrapper,
-`gradle/verification-metadata.xml` and `PORTING.md`), `tools/install-jdk.sh`, signing, permissions,
-entitlements or `Info.plist` gets `security-reviewer` before the push.
+`gradle/verification-metadata.xml` and `PORTING.md`), `android/play.yml`, `android/play-internal`,
+`tools/install-jdk.sh`, signing, permissions, entitlements or `Info.plist` gets `security-reviewer`
+before the push.
 
 ## Identity
 

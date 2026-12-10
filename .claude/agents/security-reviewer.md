@@ -16,8 +16,8 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    one. `.p8`, `.p12` and provisioning profiles never enter git.
 3. **The deployment boundary.** A deploy runs on Xcode Cloud, as Marc decided in `~/.claude/CLAUDE.md`,
    with no human step per release, and nothing deploys from the Mac or the VPS. Repository code
-   never runs next to a credential, because the VPS token can change that code. Actions holds one
-   secret, by Marc's decision of 2026-11-13: `secrets.ASC_KEY_P8` with `vars.ASC_KEY_ID`, of the
+   never runs next to a credential, because the VPS token can change that code. Besides the upload
+   key of invariant 8, Actions holds one secret, by Marc's decision of 2026-11-13: `secrets.ASC_KEY_P8` with `vars.ASC_KEY_ID`, of the
    environment `app-store`, only in the step Apply of the job `apply` in
    `.github/workflows/store.yml` (a change to it is drafted in `store/store.yml`, which goes once
    Marc commits it). It is an individual key of a dedicated user limited to Speedtrack. Its role
@@ -60,7 +60,7 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    changes `store/submit` together with any other file is HIGH, because the command it carries is
    Marc's alone. So is one that changes it without Marc's command for that version, given in a
    window and quoted to you, and any script or workflow that writes it. Any other
-   `secrets.` reference in any workflow is HIGH. Any credential, token or auth header in
+   `secrets.` reference in any workflow, beyond the one that invariant 8 allows, is HIGH. Any credential, token or auth header in
    `ci/release-status.py` is HIGH. Check
    every job that holds a secret against each point of "A job that holds a credential" in
    `~/.claude/CLAUDE.md`, and flag any point it misses. Flag `permissions:` wider than the job
@@ -153,6 +153,34 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    One less than a week old is MED, and waits a week unless Marc says otherwise. No step may have
    Marc open `android/` in Android Studio or another IDE on the Mac, because a Gradle sync runs code
    that the push token can change.
+8. **The Android app's route to Play.** By Marc's decision of 2026-12-10, in the shared rules'
+   Android row and its bullet on `play.yml`, the Android app reaches Play's internal testing track
+   through the jobs `build`, `sign` and `upload` of `.github/workflows/play.yml`, drafted as
+   `android/play.yml` until he has committed it. The 1201-assistant session reviews every change to
+   that file and matches the hash of his commit; a file on main without that match is a reason to
+   tell him to take the key out of `play-sign` and switch the provider off. The one secret it may
+   hold is `secrets.PLAY_UPLOAD_KEY` of the environment `play-sign`, in the step Sign of `sign`
+   alone. Check `sign` and `upload` against every point of "A job that holds a credential", with
+   the two exceptions the shared bullet names: `jarsigner` reads the bundle next to the key, and
+   `upload` holds Google's short-lived login through `id-token: write` in place of a secret. HIGH,
+   in that file or its draft: a top-level `permissions` other than `{}`; `id-token` in any job but
+   `upload`, or `upload` with another permission or more than two steps; a reusable workflow; a
+   trigger other than a push to main that changes `android/play-internal`, or a job without the
+   push-to-main `if:`; `build` with a secret, an environment or `id-token`; in `sign` or `upload` a
+   checkout, repository code, a cache, or an action other than GitHub's own artifact actions pinned
+   by commit hash; a tool other than `jarsigner` that reads the bundle in `sign`, or anything that
+   unpacks it; an artifact of `sign` or `upload` other than the signed bundle; a call outside the
+   table of calls at the top of the file; a track other than `internal` or a package other than
+   `vc.einszweinulleins.speedtrack`, or either taken from anything but a fixed value in the file; a
+   call that releases to production or to another track, or touches testers, users, app signing
+   or money; a token lifetime asked above 3600 seconds; tracing, or curl with `-v`, `--trace`,
+   `-i`, `-D` or `-L`; and any token or key, or anything derived from one, in a file that leaves the
+   step, an output, an artifact, argv or the log. A commit that changes `android/play-internal`
+   together with any other file is HIGH, because that file ships a build to the internal testers.
+   So is any commit or script that creates, holds or changes the upload key or Google's side, or
+   reads or sets this repository's variables, secrets or environments: they are Marc's alone.
+   `ci/android-bundle.sh`, which `build` runs, falls under invariant 7 for its dependencies, and a
+   repository beyond Maven Central there waits for Marc's dated word.
 
 Output: a short list of findings, each with severity (HIGH/MED/LOW), file:line, and the concrete
 risk. If the diff is clean against all invariants, say so plainly.
