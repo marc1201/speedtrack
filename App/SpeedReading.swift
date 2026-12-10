@@ -122,7 +122,9 @@ struct SpeedReading: Equatable {
 
     init(rawSpeed: Double, measuredAt: Date, deviceIsStill: Bool = false) {
         if rawSpeed.isFinite, rawSpeed >= 0 {
-            metersPerSecond = deviceIsStill && rawSpeed < Self.standstillSpeed ? 0 : rawSpeed
+            // Minus zero passes the check above, but would show "-0", and as a pace 1000 / -0.0
+            // is minus infinity, which stops the app in Int(). As zero it has no pace.
+            metersPerSecond = rawSpeed == 0 || deviceIsStill && rawSpeed < Self.standstillSpeed ? 0 : rawSpeed
         } else {
             metersPerSecond = nil
         }

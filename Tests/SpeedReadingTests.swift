@@ -19,6 +19,14 @@ final class SpeedReadingTests: XCTestCase {
         XCTAssertEqual(label(.infinity, .kilometersPerHour), "--")
     }
 
+    /// Before, minus zero showed "-0" and stopped the app in a pace unit.
+    func testMinusZeroIsZeroWithNoMinusAndNoPace() {
+        XCTAssertEqual(SpeedReading(rawSpeed: -0.0, measuredAt: now).metersPerSecond?.sign, .plus)
+        XCTAssertEqual(label(-0.0, .kilometersPerHour), "0")
+        XCTAssertEqual(label(-0.0, .minutesPerKilometer), "--")
+        XCTAssertEqual(label(-0.0, .minutesPerMile), "--")
+    }
+
     func testTheNamedUnknownReadingShowsNothing() {
         XCTAssertEqual(SpeedReading.unknown.label(in: .kilometersPerHour, at: now), "--")
     }
