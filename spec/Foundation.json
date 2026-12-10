@@ -1,0 +1,416 @@
+{
+  "about": "What the Swift standard library and Foundation give where Kotlin's own functions differ, written by Tests/FoundationVectorTests.swift and checked by it and by android/logic's FoundationTest. Not to be edited: WRITE_SPEC=1 ci/local-check.sh writes them again.",
+  "cases": [
+    {
+      "name": "rounded(): halves go away from zero",
+      "call": "rounded",
+      "input": {"values": [0.5, 1.5, 2.5, -0.5, -1.5, -2.5]},
+      "output": {"values": [1.0, 2.0, 3.0, -1.0, -2.0, -3.0]}
+    },
+    {
+      "name": "rounded(): just under a half goes down, and zero keeps its sign",
+      "call": "rounded",
+      "input": {
+        "values": [0.49999999999999994, -0.49999999999999994, 2.4999999999999996, -0.4, 0.0, -0.0]
+      },
+      "output": {"values": [0.0, -0.0, 2.0, -0.0, 0.0, -0.0]}
+    },
+    {
+      "name": "rounded(): large, ordinary and special values",
+      "call": "rounded",
+      "input": {"values": [4503599627370495.5, 1e+300, -12.4, 359.6, "nan", "inf", "-inf"]},
+      "output": {"values": [4503599627370496.0, 1e+300, -12.0, 360.0, "nan", "inf", "-inf"]}
+    },
+    {
+      "name": "Int(_:) keeps the whole part, towards zero",
+      "call": "int",
+      "input": {"values": [2.9, -2.9, 0.999, -0.999, 359.6, 9007199254740992.0, -9.2e+18]},
+      "output": {"values": [2, -2, 0, 0, 359, 9007199254740992, -9200000000000000000]}
+    },
+    {
+      "name": "String(format: %.0f) rounds the exact value, a tie to even",
+      "call": "format",
+      "input": {
+        "format": "%.0f",
+        "arguments": [
+          [0.5],
+          [1.5],
+          [2.5],
+          [3.5],
+          [0.49999999999999994],
+          [107.99999999999999],
+          [36.0],
+          [1e+21],
+          [-0.4],
+          [0.0]
+        ]
+      },
+      "output": {
+        "strings": ["0", "2", "2", "4", "0", "108", "36", "1000000000000000000000", "-0", "0"]
+      }
+    },
+    {
+      "name": "String(format: %.1f) rounds the exact value, a tie to even",
+      "call": "format",
+      "input": {
+        "format": "%.1f",
+        "arguments": [
+          [0.05],
+          [0.15],
+          [0.25],
+          [0.35],
+          [0.45],
+          [2.5],
+          [6.944444444444445],
+          [99.95],
+          [-0.04],
+          [0.0]
+        ]
+      },
+      "output": {
+        "strings": ["0.1", "0.1", "0.2", "0.3", "0.5", "2.5", "6.9", "100.0", "-0.0", "0.0"]
+      }
+    },
+    {
+      "name": "String(format: %d:%02d) pads with zeros",
+      "call": "format",
+      "input": {"format": "%d:%02d", "arguments": [[6, 40], [0, 5], [83, 20], [100, 0]]},
+      "output": {"strings": ["6:40", "0:05", "83:20", "100:00"]}
+    },
+    {
+      "name": "max(x, y) is y >= x ? y : x",
+      "call": "max",
+      "input": {
+        "pairs": [
+          [1.0, 2.0],
+          [2.0, 1.0],
+          ["nan", 1.0],
+          [1.0, "nan"],
+          [0.0, -0.0],
+          [-0.0, 0.0],
+          ["inf", "-inf"],
+          ["nan", "nan"]
+        ]
+      },
+      "output": {"values": [2.0, 2.0, "nan", 1.0, -0.0, 0.0, "inf", "nan"]}
+    },
+    {
+      "name": "min(x, y) is y < x ? y : x",
+      "call": "min",
+      "input": {
+        "pairs": [
+          [1.0, 2.0],
+          [2.0, 1.0],
+          ["nan", 1.0],
+          [1.0, "nan"],
+          [0.0, -0.0],
+          [-0.0, 0.0],
+          ["inf", "-inf"],
+          ["nan", "nan"]
+        ]
+      },
+      "output": {"values": [1.0, 1.0, "nan", 1.0, 0.0, -0.0, "-inf", "nan"]}
+    },
+    {
+      "name": "truncatingRemainder(dividingBy:) keeps the sign of the dividend",
+      "call": "truncatingRemainder",
+      "input": {
+        "pairs": [
+          [359.6, 360.0],
+          [720.5, 360.0],
+          [-30.0, 360.0],
+          [360.0, 360.0],
+          [-0.0, 360.0],
+          [5.5, -2.0]
+        ]
+      },
+      "output": {"values": [359.6, 0.5, -30.0, 0.0, -0.0, 1.5]}
+    },
+    {
+      "name": "max() of a sequence",
+      "call": "sequenceMax",
+      "input": {
+        "sequences": [
+          [3.0, "nan", 5.0],
+          ["nan", 3.0, 5.0],
+          [3.0, "nan", 1.0],
+          [0.0, -0.0],
+          [-0.0, 0.0],
+          [],
+          [7.0]
+        ]
+      },
+      "output": {"values": [5.0, "nan", 3.0, 0.0, -0.0, null, 7.0]}
+    },
+    {
+      "name": "min() of a sequence",
+      "call": "sequenceMin",
+      "input": {
+        "sequences": [
+          [3.0, "nan", 5.0],
+          ["nan", 3.0, 5.0],
+          [3.0, "nan", 1.0],
+          [0.0, -0.0],
+          [-0.0, 0.0],
+          [],
+          [7.0]
+        ]
+      },
+      "output": {"values": [3.0, "nan", 1.0, 0.0, -0.0, null, 7.0]}
+    },
+    {
+      "name": "Int.formatted in en_US",
+      "call": "formattedInteger",
+      "input": {"locale": "en_US", "values": [0, 7, 999, 1000, 10970, 35991, 1234567]},
+      "output": {"strings": ["0", "7", "999", "1,000", "10,970", "35,991", "1,234,567"]}
+    },
+    {
+      "name": "Double.formatted with 1 fraction digits in en_US",
+      "call": "formattedNumber",
+      "input": {
+        "locale": "en_US",
+        "fractionLength": 1,
+        "values": [0.0, 0.04, 0.06, 0.2, 0.25, 0.75, 12.3, 99.94, 99.96, 1234.567, 123456.78]
+      },
+      "output": {
+        "strings": [
+          "0.0",
+          "0.0",
+          "0.1",
+          "0.2",
+          "0.2",
+          "0.8",
+          "12.3",
+          "99.9",
+          "100.0",
+          "1,234.6",
+          "123,456.8"
+        ]
+      }
+    },
+    {
+      "name": "Double.formatted with 0 fraction digits in en_US",
+      "call": "formattedNumber",
+      "input": {
+        "locale": "en_US",
+        "fractionLength": 0,
+        "values": [0.0, 0.4, 0.6, 2.5, 3.5, 99.4, 99.6, 1234.5, 1235.5, 1234567.0]
+      },
+      "output": {"strings": ["0", "0", "1", "2", "4", "99", "100", "1,234", "1,236", "1,234,567"]}
+    },
+    {
+      "name": "Int.formatted in en_GB",
+      "call": "formattedInteger",
+      "input": {"locale": "en_GB", "values": [0, 7, 999, 1000, 10970, 35991, 1234567]},
+      "output": {"strings": ["0", "7", "999", "1,000", "10,970", "35,991", "1,234,567"]}
+    },
+    {
+      "name": "Double.formatted with 1 fraction digits in en_GB",
+      "call": "formattedNumber",
+      "input": {
+        "locale": "en_GB",
+        "fractionLength": 1,
+        "values": [0.0, 0.04, 0.06, 0.2, 0.25, 0.75, 12.3, 99.94, 99.96, 1234.567, 123456.78]
+      },
+      "output": {
+        "strings": [
+          "0.0",
+          "0.0",
+          "0.1",
+          "0.2",
+          "0.2",
+          "0.8",
+          "12.3",
+          "99.9",
+          "100.0",
+          "1,234.6",
+          "123,456.8"
+        ]
+      }
+    },
+    {
+      "name": "Double.formatted with 0 fraction digits in en_GB",
+      "call": "formattedNumber",
+      "input": {
+        "locale": "en_GB",
+        "fractionLength": 0,
+        "values": [0.0, 0.4, 0.6, 2.5, 3.5, 99.4, 99.6, 1234.5, 1235.5, 1234567.0]
+      },
+      "output": {"strings": ["0", "0", "1", "2", "4", "99", "100", "1,234", "1,236", "1,234,567"]}
+    },
+    {
+      "name": "Int.formatted in de_DE",
+      "call": "formattedInteger",
+      "input": {"locale": "de_DE", "values": [0, 7, 999, 1000, 10970, 35991, 1234567]},
+      "output": {"strings": ["0", "7", "999", "1.000", "10.970", "35.991", "1.234.567"]}
+    },
+    {
+      "name": "Double.formatted with 1 fraction digits in de_DE",
+      "call": "formattedNumber",
+      "input": {
+        "locale": "de_DE",
+        "fractionLength": 1,
+        "values": [0.0, 0.04, 0.06, 0.2, 0.25, 0.75, 12.3, 99.94, 99.96, 1234.567, 123456.78]
+      },
+      "output": {
+        "strings": [
+          "0,0",
+          "0,0",
+          "0,1",
+          "0,2",
+          "0,2",
+          "0,8",
+          "12,3",
+          "99,9",
+          "100,0",
+          "1.234,6",
+          "123.456,8"
+        ]
+      }
+    },
+    {
+      "name": "Double.formatted with 0 fraction digits in de_DE",
+      "call": "formattedNumber",
+      "input": {
+        "locale": "de_DE",
+        "fractionLength": 0,
+        "values": [0.0, 0.4, 0.6, 2.5, 3.5, 99.4, 99.6, 1234.5, 1235.5, 1234567.0]
+      },
+      "output": {"strings": ["0", "0", "1", "2", "4", "99", "100", "1.234", "1.236", "1.234.567"]}
+    },
+    {
+      "name": "Int.formatted in fr_FR",
+      "call": "formattedInteger",
+      "input": {"locale": "fr_FR", "values": [0, 7, 999, 1000, 10970, 35991, 1234567]},
+      "output": {"strings": ["0", "7", "999", "1 000", "10 970", "35 991", "1 234 567"]}
+    },
+    {
+      "name": "Double.formatted with 1 fraction digits in fr_FR",
+      "call": "formattedNumber",
+      "input": {
+        "locale": "fr_FR",
+        "fractionLength": 1,
+        "values": [0.0, 0.04, 0.06, 0.2, 0.25, 0.75, 12.3, 99.94, 99.96, 1234.567, 123456.78]
+      },
+      "output": {
+        "strings": [
+          "0,0",
+          "0,0",
+          "0,1",
+          "0,2",
+          "0,2",
+          "0,8",
+          "12,3",
+          "99,9",
+          "100,0",
+          "1 234,6",
+          "123 456,8"
+        ]
+      }
+    },
+    {
+      "name": "Double.formatted with 0 fraction digits in fr_FR",
+      "call": "formattedNumber",
+      "input": {
+        "locale": "fr_FR",
+        "fractionLength": 0,
+        "values": [0.0, 0.4, 0.6, 2.5, 3.5, 99.4, 99.6, 1234.5, 1235.5, 1234567.0]
+      },
+      "output": {"strings": ["0", "0", "1", "2", "4", "99", "100", "1 234", "1 236", "1 234 567"]}
+    },
+    {
+      "name": "Int.formatted in en_US below zero",
+      "call": "formattedInteger",
+      "input": {"locale": "en_US", "values": [-12, -1200, -1234567]},
+      "output": {"strings": ["-12", "-1,200", "-1,234,567"]}
+    },
+    {
+      "name": "Double.formatted with 1 fraction digits in en_US below zero",
+      "call": "formattedNumber",
+      "input": {
+        "locale": "en_US",
+        "fractionLength": 1,
+        "values": [-0.0, -0.04, -0.4, -0.6, -12.25, -1234.5]
+      },
+      "output": {"strings": ["-0.0", "-0.0", "-0.4", "-0.6", "-12.2", "-1,234.5"]}
+    },
+    {
+      "name": "Double.formatted with 0 fraction digits in en_US below zero",
+      "call": "formattedNumber",
+      "input": {
+        "locale": "en_US",
+        "fractionLength": 0,
+        "values": [-0.0, -0.4, -0.6, -12.25, -1234.5]
+      },
+      "output": {"strings": ["-0", "-0", "-1", "-12", "-1,234"]}
+    },
+    {
+      "name": "Int.formatted in de_DE below zero",
+      "call": "formattedInteger",
+      "input": {"locale": "de_DE", "values": [-12, -1200, -1234567]},
+      "output": {"strings": ["-12", "-1.200", "-1.234.567"]}
+    },
+    {
+      "name": "Double.formatted with 1 fraction digits in de_DE below zero",
+      "call": "formattedNumber",
+      "input": {
+        "locale": "de_DE",
+        "fractionLength": 1,
+        "values": [-0.0, -0.04, -0.4, -0.6, -12.25, -1234.5]
+      },
+      "output": {"strings": ["-0,0", "-0,0", "-0,4", "-0,6", "-12,2", "-1.234,5"]}
+    },
+    {
+      "name": "Double.formatted with 0 fraction digits in de_DE below zero",
+      "call": "formattedNumber",
+      "input": {
+        "locale": "de_DE",
+        "fractionLength": 0,
+        "values": [-0.0, -0.4, -0.6, -12.25, -1234.5]
+      },
+      "output": {"strings": ["-0", "-0", "-1", "-12", "-1.234"]}
+    },
+    {
+      "name": "JSONEncoder's .iso8601 writes whole seconds in UTC",
+      "call": "iso8601",
+      "input": {"dates": [0.0, 817692800.0, -978307200.0, 857131200.0, 820454399.0, 817692800.7]},
+      "output": {
+        "strings": [
+          "2001-01-01T00:00:00Z",
+          "2026-11-30T00:53:20Z",
+          "1970-01-01T00:00:00Z",
+          "2028-02-29T12:00:00Z",
+          "2026-12-31T23:59:59Z",
+          "2026-11-30T00:53:20Z"
+        ]
+      }
+    },
+    {
+      "name": "JSONDecoder's .iso8601 reads what it writes",
+      "call": "fromIso8601",
+      "input": {
+        "strings": [
+          "2001-01-01T00:00:00Z",
+          "2026-11-30T00:53:20Z",
+          "1970-01-01T00:00:00Z",
+          "2028-02-29T12:00:00Z",
+          "not a date",
+          ""
+        ]
+      },
+      "output": {"dates": [0.0, 817692800.0, -978307200.0, 857131200.0, null, null]}
+    },
+    {
+      "name": "Date's constants and its seconds since 1970",
+      "call": "date",
+      "input": {"since1970": [1796000000.0, 0.0, 1.5, -1.0]},
+      "output": {
+        "distantPast": -63114076800.0,
+        "distantFuture": 63113904000.0,
+        "timeIntervalBetween1970AndReferenceDate": 978307200.0,
+        "sinceReferenceDate": [817692800.0, -978307200.0, -978307198.5, -978307201.0],
+        "backSince1970": [1796000000.0, 0.0, 1.5, -1.0]
+      }
+    }
+  ]
+}

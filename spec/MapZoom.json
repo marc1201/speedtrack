@@ -1,0 +1,314 @@
+{
+  "about": "Golden vectors of App/MapZoom.swift, written by Tests/MapZoomVectorTests.swift and checked by it and by android/logic. Not to be edited: WRITE_SPEC=1 ci/local-check.sh writes them again.",
+  "cases": [
+    {
+      "name": "the constants",
+      "call": "constants",
+      "input": {},
+      "output": {
+        "steps": [1000.0, 2000.0, 4000.0, 8000.0, 16000.0, 32000.0, 64000.0, 128000.0],
+        "travelTime": 120.0,
+        "stepInBelow": 0.4,
+        "accuracyFactor": 4.0,
+        "offlineSpan": 64000.0
+      }
+    },
+    {
+      "name": "a first fix at 0 km/h",
+      "call": "span",
+      "input": {"fixes": [{"speed": 0.0, "accuracy": 5.0, "offline": false}]},
+      "output": {"spans": [1000.0]}
+    },
+    {
+      "name": "a first fix at 5 km/h",
+      "call": "span",
+      "input": {"fixes": [{"speed": 1.3888888888888888, "accuracy": 5.0, "offline": false}]},
+      "output": {"spans": [1000.0]}
+    },
+    {
+      "name": "a first fix at 100 km/h",
+      "call": "span",
+      "input": {"fixes": [{"speed": 27.77777777777778, "accuracy": 5.0, "offline": false}]},
+      "output": {"spans": [4000.0]}
+    },
+    {
+      "name": "a first fix at 300 km/h",
+      "call": "span",
+      "input": {"fixes": [{"speed": 83.33333333333333, "accuracy": 5.0, "offline": false}]},
+      "output": {"spans": [16000.0]}
+    },
+    {
+      "name": "a first fix at 900 km/h",
+      "call": "span",
+      "input": {"fixes": [{"speed": 250.0, "accuracy": 5.0, "offline": false}]},
+      "output": {"spans": [32000.0]}
+    },
+    {
+      "name": "a first fix at 10000 km/h",
+      "call": "span",
+      "input": {"fixes": [{"speed": 2777.777777777778, "accuracy": 5.0, "offline": false}]},
+      "output": {"spans": [128000.0]}
+    },
+    {
+      "name": "zooms out at once and back in only when clearly slower",
+      "call": "span",
+      "input": {
+        "fixes": [
+          {"speed": 55.55555555555556, "accuracy": 5.0, "offline": false},
+          {"speed": 30.555555555555554, "accuracy": 5.0, "offline": false},
+          {"speed": 25.0, "accuracy": 5.0, "offline": false},
+          {"speed": 36.11111111111111, "accuracy": 5.0, "offline": false}
+        ]
+      },
+      "output": {"spans": [8000.0, 8000.0, 4000.0, 8000.0]}
+    },
+    {
+      "name": "an unknown speed keeps the span",
+      "call": "span",
+      "input": {
+        "fixes": [
+          {"speed": 83.33333333333333, "accuracy": 5.0, "offline": false},
+          {"speed": null, "accuracy": 5.0, "offline": false}
+        ]
+      },
+      "output": {"spans": [16000.0, 16000.0]}
+    },
+    {
+      "name": "without internet the map shows the overview",
+      "call": "span",
+      "input": {
+        "fixes": [
+          {"speed": 27.77777777777778, "accuracy": 5.0, "offline": true},
+          {"speed": 27.77777777777778, "accuracy": 5.0, "offline": false}
+        ]
+      },
+      "output": {"spans": [64000.0, 4000.0]}
+    },
+    {
+      "name": "without internet a wider span stays",
+      "call": "span",
+      "input": {"fixes": [{"speed": 2777.777777777778, "accuracy": 5.0, "offline": true}]},
+      "output": {"spans": [128000.0]}
+    },
+    {
+      "name": "an approximate location fits on the map",
+      "call": "span",
+      "input": {"fixes": [{"speed": null, "accuracy": 5000.0, "offline": false}]},
+      "output": {"spans": [20000.0]}
+    },
+    {
+      "name": "an accurate fix keeps the step's span",
+      "call": "span",
+      "input": {"fixes": [{"speed": 0.0, "accuracy": 65.0, "offline": false}]},
+      "output": {"spans": [1000.0]}
+    },
+    {
+      "name": "the accuracy widens the span but keeps the step",
+      "call": "span",
+      "input": {
+        "fixes": [
+          {"speed": 83.33333333333333, "accuracy": 5.0, "offline": false},
+          {"speed": null, "accuracy": 50000.0, "offline": false},
+          {"speed": null, "accuracy": 5.0, "offline": false}
+        ]
+      },
+      "output": {"spans": [16000.0, 200000.0, 16000.0]}
+    },
+    {
+      "name": "without internet an approximate location still shows the overview",
+      "call": "span",
+      "input": {
+        "fixes": [
+          {"speed": null, "accuracy": 5000.0, "offline": true},
+          {"speed": null, "accuracy": 50000.0, "offline": true}
+        ]
+      },
+      "output": {"spans": [64000.0, 200000.0]}
+    },
+    {
+      "name": "just under a step fits that step",
+      "call": "span",
+      "input": {"fixes": [{"speed": 33.33333333333333, "accuracy": 5.0, "offline": false}]},
+      "output": {"spans": [4000.0]}
+    },
+    {
+      "name": "just over a step takes the next",
+      "call": "span",
+      "input": {"fixes": [{"speed": 33.333333333333336, "accuracy": 5.0, "offline": false}]},
+      "output": {"spans": [8000.0]}
+    },
+    {
+      "name": "exactly 0.4 of the step steps in",
+      "call": "span",
+      "input": {
+        "fixes": [
+          {"speed": 55.55555555555556, "accuracy": 5.0, "offline": false},
+          {"speed": 26.666666666666668, "accuracy": 5.0, "offline": false}
+        ]
+      },
+      "output": {"spans": [8000.0, 4000.0]}
+    },
+    {
+      "name": "just over 0.4 of the step stays",
+      "call": "span",
+      "input": {
+        "fixes": [
+          {"speed": 55.55555555555556, "accuracy": 5.0, "offline": false},
+          {"speed": 26.66666666666667, "accuracy": 5.0, "offline": false}
+        ]
+      },
+      "output": {"spans": [8000.0, 8000.0]}
+    },
+    {
+      "name": "exactly 0.4 of a wide step steps in to the step that fits",
+      "call": "span",
+      "input": {
+        "fixes": [
+          {"speed": 250.0, "accuracy": 5.0, "offline": false},
+          {"speed": 106.66666666666667, "accuracy": 5.0, "offline": false}
+        ]
+      },
+      "output": {"spans": [32000.0, 16000.0]}
+    },
+    {
+      "name": "steps out several steps at once",
+      "call": "span",
+      "input": {
+        "fixes": [
+          {"speed": 0.0, "accuracy": 5.0, "offline": false},
+          {"speed": 250.0, "accuracy": 5.0, "offline": false}
+        ]
+      },
+      "output": {"spans": [1000.0, 32000.0]}
+    },
+    {
+      "name": "steps in several steps at once",
+      "call": "span",
+      "input": {
+        "fixes": [
+          {"speed": 2777.777777777778, "accuracy": 5.0, "offline": false},
+          {"speed": 0.0, "accuracy": 5.0, "offline": false}
+        ]
+      },
+      "output": {"spans": [128000.0, 1000.0]}
+    },
+    {
+      "name": "a negative speed shows the closest span",
+      "call": "span",
+      "input": {
+        "fixes": [
+          {"speed": 83.33333333333333, "accuracy": 5.0, "offline": false},
+          {"speed": -1.0, "accuracy": 5.0, "offline": false}
+        ]
+      },
+      "output": {"spans": [16000.0, 1000.0]}
+    },
+    {
+      "name": "a speed that is not a number shows the widest span",
+      "call": "span",
+      "input": {"fixes": [{"speed": "nan", "accuracy": 5.0, "offline": false}]},
+      "output": {"spans": [128000.0]}
+    },
+    {
+      "name": "an infinite speed shows the widest span",
+      "call": "span",
+      "input": {"fixes": [{"speed": "inf", "accuracy": 5.0, "offline": false}]},
+      "output": {"spans": [128000.0]}
+    },
+    {
+      "name": "an accuracy that is not a number is passed over",
+      "call": "span",
+      "input": {"fixes": [{"speed": 27.77777777777778, "accuracy": "nan", "offline": false}]},
+      "output": {"spans": [4000.0]}
+    },
+    {
+      "name": "an infinite accuracy is an infinite span",
+      "call": "span",
+      "input": {"fixes": [{"speed": 27.77777777777778, "accuracy": "inf", "offline": false}]},
+      "output": {"spans": ["inf"]}
+    },
+    {
+      "name": "a negative accuracy is passed over",
+      "call": "span",
+      "input": {"fixes": [{"speed": 27.77777777777778, "accuracy": -1.0, "offline": false}]},
+      "output": {"spans": [4000.0]}
+    },
+    {
+      "name": "zoom 0 shows the equator 512 points long",
+      "call": "zoomLevel",
+      "input": {"span": 40075016.686, "latitude": 0.0, "points": 512.0},
+      "output": {"zoomLevel": 0.0},
+      "tolerance": 1e-09
+    },
+    {
+      "name": "half the span is one level closer",
+      "call": "zoomLevel",
+      "input": {"span": 20037508.343, "latitude": 0.0, "points": 512.0},
+      "output": {"zoomLevel": 1.0},
+      "tolerance": 1e-09
+    },
+    {
+      "name": "twice the width is one level closer",
+      "call": "zoomLevel",
+      "input": {"span": 40075016.686, "latitude": 0.0, "points": 1024.0},
+      "output": {"zoomLevel": 1.0},
+      "tolerance": 1e-09
+    },
+    {
+      "name": "at 60 degrees the same span is one level further out",
+      "call": "zoomLevel",
+      "input": {"span": 20037508.343, "latitude": 60.0, "points": 512.0},
+      "output": {"zoomLevel": 3.203426503814917e-16},
+      "tolerance": 1e-09
+    },
+    {
+      "name": "a phone's map 350 points wide showing 4 km",
+      "call": "zoomLevel",
+      "input": {"span": 4000.0, "latitude": 38.7, "points": 350.0},
+      "output": {"zoomLevel": 12.383968507280231},
+      "tolerance": 1e-09
+    },
+    {
+      "name": "south mirrors north",
+      "call": "zoomLevel",
+      "input": {"span": 4000.0, "latitude": -38.7, "points": 350.0},
+      "output": {"zoomLevel": 12.383968507280231},
+      "tolerance": 1e-09
+    },
+    {
+      "name": "a plane's span far north",
+      "call": "zoomLevel",
+      "input": {"span": 128000.0, "latitude": 64.1, "points": 402.0},
+      "output": {"zoomLevel": 6.746517859912189},
+      "tolerance": 1e-09
+    },
+    {
+      "name": "at the pole",
+      "call": "zoomLevel",
+      "input": {"span": 4000.0, "latitude": 90.0, "points": 350.0},
+      "output": {"zoomLevel": -41.1168571847536},
+      "tolerance": 1e-09
+    },
+    {
+      "name": "beyond the pole is not a number",
+      "call": "zoomLevel",
+      "input": {"span": 4000.0, "latitude": 100.0, "points": 350.0},
+      "output": {"zoomLevel": "nan"},
+      "tolerance": 1e-09
+    },
+    {
+      "name": "no span is infinitely close",
+      "call": "zoomLevel",
+      "input": {"span": 0.0, "latitude": 0.0, "points": 350.0},
+      "output": {"zoomLevel": "inf"},
+      "tolerance": 1e-09
+    },
+    {
+      "name": "no width is infinitely far",
+      "call": "zoomLevel",
+      "input": {"span": 4000.0, "latitude": 0.0, "points": 0.0},
+      "output": {"zoomLevel": "-inf"},
+      "tolerance": 1e-09
+    }
+  ]
+}

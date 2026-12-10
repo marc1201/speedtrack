@@ -1,0 +1,1169 @@
+{
+  "about": "Golden vectors of App/LibreStyle.swift, written by Tests/LibreStyleVectorTests.swift and checked by it and by android/logic. Not to be edited: WRITE_SPEC=1 ci/local-check.sh writes them again.",
+  "cases": [
+    {
+      "name": "the constants",
+      "call": "constants",
+      "input": {},
+      "output": {
+        "outlineSource": "outlines",
+        "outlinePlaceSource": "outline-places",
+        "outlineCountrySource": "outline-countries",
+        "positionSource": "position",
+        "routeSource": "route",
+        "routeColor": "#ff3b30"
+      }
+    },
+    {
+      "name": "the outlines alone need no file",
+      "call": "json",
+      "input": {"glyphs": "file:///app/NotoSans-{range}.pbf", "countries": []},
+      "output": {
+        "style": {
+          "glyphs": "file:///app/NotoSans-{range}.pbf",
+          "layers": [
+            {"id": "background", "paint": {"background-color": "#f4f1ea"}, "type": "background"},
+            {
+              "filter": ["match", ["get", "kind"], [1, 3], true, false],
+              "id": "outline-water",
+              "paint": {"line-color": "#2f7fd8", "line-width": 1.5},
+              "source": "outlines",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], [2], true, false],
+              "id": "outline-border",
+              "paint": {"line-color": "#8e7cc3", "line-dasharray": [4.0, 3.0], "line-width": 1.5},
+              "source": "outlines",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], [4], true, false],
+              "id": "outline-railway",
+              "paint": {"line-color": "#8c6d4f", "line-dasharray": [1.5, 2.0], "line-width": 1.5},
+              "source": "outlines",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], [5], true, false],
+              "id": "outline-road",
+              "paint": {"line-color": "#e8924a", "line-width": 1.8},
+              "source": "outlines",
+              "type": "line"
+            },
+            {
+              "id": "outline-places",
+              "layout": {
+                "text-field": ["get", "name"],
+                "text-font": ["Noto Sans Regular"],
+                "text-max-width": 8,
+                "text-size": 12
+              },
+              "paint": {
+                "text-color": "#333333",
+                "text-halo-color": "#ffffff",
+                "text-halo-width": 1.5
+              },
+              "source": "outline-places",
+              "type": "symbol"
+            },
+            {
+              "id": "outline-countries",
+              "layout": {
+                "symbol-sort-key": ["get", "order"],
+                "text-field": ["get", "name"],
+                "text-font": ["Noto Sans Regular"],
+                "text-letter-spacing": 0.1,
+                "text-max-width": 7,
+                "text-size": 11,
+                "text-transform": "uppercase"
+              },
+              "paint": {
+                "text-color": "#6a5a99",
+                "text-halo-color": "#ffffff",
+                "text-halo-width": 1.5
+              },
+              "source": "outline-countries",
+              "type": "symbol"
+            },
+            {
+              "id": "route",
+              "layout": {"line-cap": "round", "line-join": "round"},
+              "paint": {"line-color": "#ff3b30", "line-width": 4},
+              "source": "route",
+              "type": "line"
+            },
+            {
+              "id": "position",
+              "paint": {
+                "circle-color": "#0a84ff",
+                "circle-radius": 7,
+                "circle-stroke-color": "#ffffff",
+                "circle-stroke-width": 2.5
+              },
+              "source": "position",
+              "type": "circle"
+            }
+          ],
+          "sources": {
+            "outline-countries": {
+              "data": {"features": [], "type": "FeatureCollection"},
+              "type": "geojson"
+            },
+            "outline-places": {
+              "data": {"features": [], "type": "FeatureCollection"},
+              "type": "geojson"
+            },
+            "outlines": {"data": {"features": [], "type": "FeatureCollection"}, "type": "geojson"},
+            "position": {"data": {"features": [], "type": "FeatureCollection"}, "type": "geojson"},
+            "route": {"data": {"features": [], "type": "FeatureCollection"}, "type": "geojson"}
+          },
+          "version": 8
+        }
+      }
+    },
+    {
+      "name": "countries lie in the order given, over the outlines and under the route, the names and the position",
+      "call": "json",
+      "input": {
+        "glyphs": "file:///app/NotoSans-{range}.pbf",
+        "countries": [
+          "file:///data/Library/Maps/kr-z12-20261110.pmtiles",
+          "file:///data/Library/Maps/jp-z12-20261110.pmtiles"
+        ]
+      },
+      "output": {
+        "style": {
+          "glyphs": "file:///app/NotoSans-{range}.pbf",
+          "layers": [
+            {"id": "background", "paint": {"background-color": "#f4f1ea"}, "type": "background"},
+            {
+              "filter": ["match", ["get", "kind"], [1, 3], true, false],
+              "id": "outline-water",
+              "paint": {"line-color": "#2f7fd8", "line-width": 1.5},
+              "source": "outlines",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], [2], true, false],
+              "id": "outline-border",
+              "paint": {"line-color": "#8e7cc3", "line-dasharray": [4.0, 3.0], "line-width": 1.5},
+              "source": "outlines",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], [4], true, false],
+              "id": "outline-railway",
+              "paint": {"line-color": "#8c6d4f", "line-dasharray": [1.5, 2.0], "line-width": 1.5},
+              "source": "outlines",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], [5], true, false],
+              "id": "outline-road",
+              "paint": {"line-color": "#e8924a", "line-width": 1.8},
+              "source": "outlines",
+              "type": "line"
+            },
+            {
+              "id": "outline-places",
+              "layout": {
+                "text-field": ["get", "name"],
+                "text-font": ["Noto Sans Regular"],
+                "text-max-width": 8,
+                "text-size": 12
+              },
+              "paint": {
+                "text-color": "#333333",
+                "text-halo-color": "#ffffff",
+                "text-halo-width": 1.5
+              },
+              "source": "outline-places",
+              "type": "symbol"
+            },
+            {
+              "id": "outline-countries",
+              "layout": {
+                "symbol-sort-key": ["get", "order"],
+                "text-field": ["get", "name"],
+                "text-font": ["Noto Sans Regular"],
+                "text-letter-spacing": 0.1,
+                "text-max-width": 7,
+                "text-size": 11,
+                "text-transform": "uppercase"
+              },
+              "paint": {
+                "text-color": "#6a5a99",
+                "text-halo-color": "#ffffff",
+                "text-halo-width": 1.5
+              },
+              "source": "outline-countries",
+              "type": "symbol"
+            },
+            {
+              "filter": ["==", ["geometry-type"], "Polygon"],
+              "id": "kr-z12-20261110-earth",
+              "paint": {"fill-color": "#f4f1ea"},
+              "source": "kr-z12-20261110",
+              "source-layer": "earth",
+              "type": "fill"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["forest", "grassland", "scrub"], true, false],
+              "id": "kr-z12-20261110-landcover",
+              "paint": {"fill-color": "#d6ebc8", "fill-opacity": 0.6},
+              "source": "kr-z12-20261110",
+              "source-layer": "landcover",
+              "type": "fill"
+            },
+            {
+              "filter": [
+                "match",
+                ["get", "kind"],
+                [
+                  "park",
+                  "forest",
+                  "wood",
+                  "nature_reserve",
+                  "grass",
+                  "grassland",
+                  "meadow",
+                  "scrub",
+                  "garden",
+                  "golf_course",
+                  "cemetery",
+                  "village_green",
+                  "allotments",
+                  "recreation_ground"
+                ],
+                true,
+                false
+              ],
+              "id": "kr-z12-20261110-green",
+              "paint": {"fill-color": "#d6ebc8"},
+              "source": "kr-z12-20261110",
+              "source-layer": "landuse",
+              "type": "fill"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["sand", "beach"], true, false],
+              "id": "kr-z12-20261110-sand",
+              "paint": {"fill-color": "#f5e9c6"},
+              "source": "kr-z12-20261110",
+              "source-layer": "landuse",
+              "type": "fill"
+            },
+            {
+              "filter": ["==", ["geometry-type"], "Polygon"],
+              "id": "kr-z12-20261110-water",
+              "paint": {"fill-color": "#a7cdf2"},
+              "source": "kr-z12-20261110",
+              "source-layer": "water",
+              "type": "fill"
+            },
+            {
+              "filter": ["==", ["geometry-type"], "LineString"],
+              "id": "kr-z12-20261110-rivers",
+              "paint": {"line-color": "#a7cdf2", "line-width": 1.2},
+              "source": "kr-z12-20261110",
+              "source-layer": "water",
+              "type": "line"
+            },
+            {
+              "id": "kr-z12-20261110-buildings",
+              "minzoom": 13.0,
+              "paint": {"fill-color": "#e0dad0"},
+              "source": "kr-z12-20261110",
+              "source-layer": "buildings",
+              "type": "fill"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["region"], true, false],
+              "id": "kr-z12-20261110-regions",
+              "paint": {"line-color": "#b9add6", "line-dasharray": [3, 2], "line-width": 0.8},
+              "source": "kr-z12-20261110",
+              "source-layer": "boundaries",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["country"], true, false],
+              "id": "kr-z12-20261110-countries",
+              "paint": {"line-color": "#8e7cc3", "line-dasharray": [3, 2], "line-width": 1.5},
+              "source": "kr-z12-20261110",
+              "source-layer": "boundaries",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["path"], true, false],
+              "id": "kr-z12-20261110-paths",
+              "minzoom": 13.0,
+              "paint": {"line-color": "#c9bfae", "line-dasharray": [2.0, 1.5], "line-width": 0.8},
+              "source": "kr-z12-20261110",
+              "source-layer": "roads",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["minor_road", "other"], true, false],
+              "id": "kr-z12-20261110-minor-roads",
+              "paint": {
+                "line-color": "#d2c9ba",
+                "line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 11.0, 0.6, 16.0, 6.0]
+              },
+              "source": "kr-z12-20261110",
+              "source-layer": "roads",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["rail"], true, false],
+              "id": "kr-z12-20261110-railways",
+              "paint": {"line-color": "#8c8c8c", "line-dasharray": [3, 2], "line-width": 1.2},
+              "source": "kr-z12-20261110",
+              "source-layer": "roads",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["ferry"], true, false],
+              "id": "kr-z12-20261110-ferries",
+              "paint": {"line-color": "#5b9bd5", "line-dasharray": [3, 3], "line-width": 1},
+              "source": "kr-z12-20261110",
+              "source-layer": "roads",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["major_road"], true, false],
+              "id": "kr-z12-20261110-major-roads",
+              "paint": {
+                "line-color": "#f2c661",
+                "line-width": [
+                  "interpolate",
+                  ["exponential", 1.6],
+                  ["zoom"],
+                  7.0,
+                  0.6,
+                  12.0,
+                  2.0,
+                  16.0,
+                  10.0
+                ]
+              },
+              "source": "kr-z12-20261110",
+              "source-layer": "roads",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["highway"], true, false],
+              "id": "kr-z12-20261110-highways",
+              "paint": {
+                "line-color": "#e8924a",
+                "line-width": [
+                  "interpolate",
+                  ["exponential", 1.6],
+                  ["zoom"],
+                  5.0,
+                  0.6,
+                  12.0,
+                  3.0,
+                  16.0,
+                  14.0
+                ]
+              },
+              "source": "kr-z12-20261110",
+              "source-layer": "roads",
+              "type": "line"
+            },
+            {
+              "filter": ["==", ["geometry-type"], "Polygon"],
+              "id": "jp-z12-20261110-earth",
+              "paint": {"fill-color": "#f4f1ea"},
+              "source": "jp-z12-20261110",
+              "source-layer": "earth",
+              "type": "fill"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["forest", "grassland", "scrub"], true, false],
+              "id": "jp-z12-20261110-landcover",
+              "paint": {"fill-color": "#d6ebc8", "fill-opacity": 0.6},
+              "source": "jp-z12-20261110",
+              "source-layer": "landcover",
+              "type": "fill"
+            },
+            {
+              "filter": [
+                "match",
+                ["get", "kind"],
+                [
+                  "park",
+                  "forest",
+                  "wood",
+                  "nature_reserve",
+                  "grass",
+                  "grassland",
+                  "meadow",
+                  "scrub",
+                  "garden",
+                  "golf_course",
+                  "cemetery",
+                  "village_green",
+                  "allotments",
+                  "recreation_ground"
+                ],
+                true,
+                false
+              ],
+              "id": "jp-z12-20261110-green",
+              "paint": {"fill-color": "#d6ebc8"},
+              "source": "jp-z12-20261110",
+              "source-layer": "landuse",
+              "type": "fill"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["sand", "beach"], true, false],
+              "id": "jp-z12-20261110-sand",
+              "paint": {"fill-color": "#f5e9c6"},
+              "source": "jp-z12-20261110",
+              "source-layer": "landuse",
+              "type": "fill"
+            },
+            {
+              "filter": ["==", ["geometry-type"], "Polygon"],
+              "id": "jp-z12-20261110-water",
+              "paint": {"fill-color": "#a7cdf2"},
+              "source": "jp-z12-20261110",
+              "source-layer": "water",
+              "type": "fill"
+            },
+            {
+              "filter": ["==", ["geometry-type"], "LineString"],
+              "id": "jp-z12-20261110-rivers",
+              "paint": {"line-color": "#a7cdf2", "line-width": 1.2},
+              "source": "jp-z12-20261110",
+              "source-layer": "water",
+              "type": "line"
+            },
+            {
+              "id": "jp-z12-20261110-buildings",
+              "minzoom": 13.0,
+              "paint": {"fill-color": "#e0dad0"},
+              "source": "jp-z12-20261110",
+              "source-layer": "buildings",
+              "type": "fill"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["region"], true, false],
+              "id": "jp-z12-20261110-regions",
+              "paint": {"line-color": "#b9add6", "line-dasharray": [3, 2], "line-width": 0.8},
+              "source": "jp-z12-20261110",
+              "source-layer": "boundaries",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["country"], true, false],
+              "id": "jp-z12-20261110-countries",
+              "paint": {"line-color": "#8e7cc3", "line-dasharray": [3, 2], "line-width": 1.5},
+              "source": "jp-z12-20261110",
+              "source-layer": "boundaries",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["path"], true, false],
+              "id": "jp-z12-20261110-paths",
+              "minzoom": 13.0,
+              "paint": {"line-color": "#c9bfae", "line-dasharray": [2.0, 1.5], "line-width": 0.8},
+              "source": "jp-z12-20261110",
+              "source-layer": "roads",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["minor_road", "other"], true, false],
+              "id": "jp-z12-20261110-minor-roads",
+              "paint": {
+                "line-color": "#d2c9ba",
+                "line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 11.0, 0.6, 16.0, 6.0]
+              },
+              "source": "jp-z12-20261110",
+              "source-layer": "roads",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["rail"], true, false],
+              "id": "jp-z12-20261110-railways",
+              "paint": {"line-color": "#8c8c8c", "line-dasharray": [3, 2], "line-width": 1.2},
+              "source": "jp-z12-20261110",
+              "source-layer": "roads",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["ferry"], true, false],
+              "id": "jp-z12-20261110-ferries",
+              "paint": {"line-color": "#5b9bd5", "line-dasharray": [3, 3], "line-width": 1},
+              "source": "jp-z12-20261110",
+              "source-layer": "roads",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["major_road"], true, false],
+              "id": "jp-z12-20261110-major-roads",
+              "paint": {
+                "line-color": "#f2c661",
+                "line-width": [
+                  "interpolate",
+                  ["exponential", 1.6],
+                  ["zoom"],
+                  7.0,
+                  0.6,
+                  12.0,
+                  2.0,
+                  16.0,
+                  10.0
+                ]
+              },
+              "source": "jp-z12-20261110",
+              "source-layer": "roads",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["highway"], true, false],
+              "id": "jp-z12-20261110-highways",
+              "paint": {
+                "line-color": "#e8924a",
+                "line-width": [
+                  "interpolate",
+                  ["exponential", 1.6],
+                  ["zoom"],
+                  5.0,
+                  0.6,
+                  12.0,
+                  3.0,
+                  16.0,
+                  14.0
+                ]
+              },
+              "source": "jp-z12-20261110",
+              "source-layer": "roads",
+              "type": "line"
+            },
+            {
+              "id": "route",
+              "layout": {"line-cap": "round", "line-join": "round"},
+              "paint": {"line-color": "#ff3b30", "line-width": 4},
+              "source": "route",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["country", "region", "locality"], true, false],
+              "id": "kr-z12-20261110-places",
+              "layout": {
+                "symbol-sort-key": ["-", 0, ["coalesce", ["get", "population_rank"], 0]],
+                "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
+                "text-font": ["Noto Sans Regular"],
+                "text-max-width": 8,
+                "text-size": [
+                  "interpolate",
+                  ["linear"],
+                  ["coalesce", ["get", "population_rank"], 0],
+                  0,
+                  11,
+                  15,
+                  16
+                ]
+              },
+              "paint": {
+                "text-color": "#333333",
+                "text-halo-color": "#ffffff",
+                "text-halo-width": 1.5
+              },
+              "source": "kr-z12-20261110",
+              "source-layer": "places",
+              "type": "symbol"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["country", "region", "locality"], true, false],
+              "id": "jp-z12-20261110-places",
+              "layout": {
+                "symbol-sort-key": ["-", 0, ["coalesce", ["get", "population_rank"], 0]],
+                "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
+                "text-font": ["Noto Sans Regular"],
+                "text-max-width": 8,
+                "text-size": [
+                  "interpolate",
+                  ["linear"],
+                  ["coalesce", ["get", "population_rank"], 0],
+                  0,
+                  11,
+                  15,
+                  16
+                ]
+              },
+              "paint": {
+                "text-color": "#333333",
+                "text-halo-color": "#ffffff",
+                "text-halo-width": 1.5
+              },
+              "source": "jp-z12-20261110",
+              "source-layer": "places",
+              "type": "symbol"
+            },
+            {
+              "id": "position",
+              "paint": {
+                "circle-color": "#0a84ff",
+                "circle-radius": 7,
+                "circle-stroke-color": "#ffffff",
+                "circle-stroke-width": 2.5
+              },
+              "source": "position",
+              "type": "circle"
+            }
+          ],
+          "sources": {
+            "jp-z12-20261110": {
+              "type": "vector",
+              "url": "pmtiles://file:///data/Library/Maps/jp-z12-20261110.pmtiles"
+            },
+            "kr-z12-20261110": {
+              "type": "vector",
+              "url": "pmtiles://file:///data/Library/Maps/kr-z12-20261110.pmtiles"
+            },
+            "outline-countries": {
+              "data": {"features": [], "type": "FeatureCollection"},
+              "type": "geojson"
+            },
+            "outline-places": {
+              "data": {"features": [], "type": "FeatureCollection"},
+              "type": "geojson"
+            },
+            "outlines": {"data": {"features": [], "type": "FeatureCollection"}, "type": "geojson"},
+            "position": {"data": {"features": [], "type": "FeatureCollection"}, "type": "geojson"},
+            "route": {"data": {"features": [], "type": "FeatureCollection"}, "type": "geojson"}
+          },
+          "version": 8
+        }
+      }
+    },
+    {
+      "name": "the Android app's asset glyphs and files in its no-backup directory pass as they are",
+      "call": "json",
+      "input": {
+        "glyphs": "asset://MapGlyphs/NotoSans-{range}.pbf",
+        "countries": ["file:///data/user/0/speedtrack/no_backup/Maps/pt-z12-20261110.pmtiles"]
+      },
+      "output": {
+        "style": {
+          "glyphs": "asset://MapGlyphs/NotoSans-{range}.pbf",
+          "layers": [
+            {"id": "background", "paint": {"background-color": "#f4f1ea"}, "type": "background"},
+            {
+              "filter": ["match", ["get", "kind"], [1, 3], true, false],
+              "id": "outline-water",
+              "paint": {"line-color": "#2f7fd8", "line-width": 1.5},
+              "source": "outlines",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], [2], true, false],
+              "id": "outline-border",
+              "paint": {"line-color": "#8e7cc3", "line-dasharray": [4.0, 3.0], "line-width": 1.5},
+              "source": "outlines",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], [4], true, false],
+              "id": "outline-railway",
+              "paint": {"line-color": "#8c6d4f", "line-dasharray": [1.5, 2.0], "line-width": 1.5},
+              "source": "outlines",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], [5], true, false],
+              "id": "outline-road",
+              "paint": {"line-color": "#e8924a", "line-width": 1.8},
+              "source": "outlines",
+              "type": "line"
+            },
+            {
+              "id": "outline-places",
+              "layout": {
+                "text-field": ["get", "name"],
+                "text-font": ["Noto Sans Regular"],
+                "text-max-width": 8,
+                "text-size": 12
+              },
+              "paint": {
+                "text-color": "#333333",
+                "text-halo-color": "#ffffff",
+                "text-halo-width": 1.5
+              },
+              "source": "outline-places",
+              "type": "symbol"
+            },
+            {
+              "id": "outline-countries",
+              "layout": {
+                "symbol-sort-key": ["get", "order"],
+                "text-field": ["get", "name"],
+                "text-font": ["Noto Sans Regular"],
+                "text-letter-spacing": 0.1,
+                "text-max-width": 7,
+                "text-size": 11,
+                "text-transform": "uppercase"
+              },
+              "paint": {
+                "text-color": "#6a5a99",
+                "text-halo-color": "#ffffff",
+                "text-halo-width": 1.5
+              },
+              "source": "outline-countries",
+              "type": "symbol"
+            },
+            {
+              "filter": ["==", ["geometry-type"], "Polygon"],
+              "id": "pt-z12-20261110-earth",
+              "paint": {"fill-color": "#f4f1ea"},
+              "source": "pt-z12-20261110",
+              "source-layer": "earth",
+              "type": "fill"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["forest", "grassland", "scrub"], true, false],
+              "id": "pt-z12-20261110-landcover",
+              "paint": {"fill-color": "#d6ebc8", "fill-opacity": 0.6},
+              "source": "pt-z12-20261110",
+              "source-layer": "landcover",
+              "type": "fill"
+            },
+            {
+              "filter": [
+                "match",
+                ["get", "kind"],
+                [
+                  "park",
+                  "forest",
+                  "wood",
+                  "nature_reserve",
+                  "grass",
+                  "grassland",
+                  "meadow",
+                  "scrub",
+                  "garden",
+                  "golf_course",
+                  "cemetery",
+                  "village_green",
+                  "allotments",
+                  "recreation_ground"
+                ],
+                true,
+                false
+              ],
+              "id": "pt-z12-20261110-green",
+              "paint": {"fill-color": "#d6ebc8"},
+              "source": "pt-z12-20261110",
+              "source-layer": "landuse",
+              "type": "fill"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["sand", "beach"], true, false],
+              "id": "pt-z12-20261110-sand",
+              "paint": {"fill-color": "#f5e9c6"},
+              "source": "pt-z12-20261110",
+              "source-layer": "landuse",
+              "type": "fill"
+            },
+            {
+              "filter": ["==", ["geometry-type"], "Polygon"],
+              "id": "pt-z12-20261110-water",
+              "paint": {"fill-color": "#a7cdf2"},
+              "source": "pt-z12-20261110",
+              "source-layer": "water",
+              "type": "fill"
+            },
+            {
+              "filter": ["==", ["geometry-type"], "LineString"],
+              "id": "pt-z12-20261110-rivers",
+              "paint": {"line-color": "#a7cdf2", "line-width": 1.2},
+              "source": "pt-z12-20261110",
+              "source-layer": "water",
+              "type": "line"
+            },
+            {
+              "id": "pt-z12-20261110-buildings",
+              "minzoom": 13.0,
+              "paint": {"fill-color": "#e0dad0"},
+              "source": "pt-z12-20261110",
+              "source-layer": "buildings",
+              "type": "fill"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["region"], true, false],
+              "id": "pt-z12-20261110-regions",
+              "paint": {"line-color": "#b9add6", "line-dasharray": [3, 2], "line-width": 0.8},
+              "source": "pt-z12-20261110",
+              "source-layer": "boundaries",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["country"], true, false],
+              "id": "pt-z12-20261110-countries",
+              "paint": {"line-color": "#8e7cc3", "line-dasharray": [3, 2], "line-width": 1.5},
+              "source": "pt-z12-20261110",
+              "source-layer": "boundaries",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["path"], true, false],
+              "id": "pt-z12-20261110-paths",
+              "minzoom": 13.0,
+              "paint": {"line-color": "#c9bfae", "line-dasharray": [2.0, 1.5], "line-width": 0.8},
+              "source": "pt-z12-20261110",
+              "source-layer": "roads",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["minor_road", "other"], true, false],
+              "id": "pt-z12-20261110-minor-roads",
+              "paint": {
+                "line-color": "#d2c9ba",
+                "line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 11.0, 0.6, 16.0, 6.0]
+              },
+              "source": "pt-z12-20261110",
+              "source-layer": "roads",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["rail"], true, false],
+              "id": "pt-z12-20261110-railways",
+              "paint": {"line-color": "#8c8c8c", "line-dasharray": [3, 2], "line-width": 1.2},
+              "source": "pt-z12-20261110",
+              "source-layer": "roads",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["ferry"], true, false],
+              "id": "pt-z12-20261110-ferries",
+              "paint": {"line-color": "#5b9bd5", "line-dasharray": [3, 3], "line-width": 1},
+              "source": "pt-z12-20261110",
+              "source-layer": "roads",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["major_road"], true, false],
+              "id": "pt-z12-20261110-major-roads",
+              "paint": {
+                "line-color": "#f2c661",
+                "line-width": [
+                  "interpolate",
+                  ["exponential", 1.6],
+                  ["zoom"],
+                  7.0,
+                  0.6,
+                  12.0,
+                  2.0,
+                  16.0,
+                  10.0
+                ]
+              },
+              "source": "pt-z12-20261110",
+              "source-layer": "roads",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["highway"], true, false],
+              "id": "pt-z12-20261110-highways",
+              "paint": {
+                "line-color": "#e8924a",
+                "line-width": [
+                  "interpolate",
+                  ["exponential", 1.6],
+                  ["zoom"],
+                  5.0,
+                  0.6,
+                  12.0,
+                  3.0,
+                  16.0,
+                  14.0
+                ]
+              },
+              "source": "pt-z12-20261110",
+              "source-layer": "roads",
+              "type": "line"
+            },
+            {
+              "id": "route",
+              "layout": {"line-cap": "round", "line-join": "round"},
+              "paint": {"line-color": "#ff3b30", "line-width": 4},
+              "source": "route",
+              "type": "line"
+            },
+            {
+              "filter": ["match", ["get", "kind"], ["country", "region", "locality"], true, false],
+              "id": "pt-z12-20261110-places",
+              "layout": {
+                "symbol-sort-key": ["-", 0, ["coalesce", ["get", "population_rank"], 0]],
+                "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
+                "text-font": ["Noto Sans Regular"],
+                "text-max-width": 8,
+                "text-size": [
+                  "interpolate",
+                  ["linear"],
+                  ["coalesce", ["get", "population_rank"], 0],
+                  0,
+                  11,
+                  15,
+                  16
+                ]
+              },
+              "paint": {
+                "text-color": "#333333",
+                "text-halo-color": "#ffffff",
+                "text-halo-width": 1.5
+              },
+              "source": "pt-z12-20261110",
+              "source-layer": "places",
+              "type": "symbol"
+            },
+            {
+              "id": "position",
+              "paint": {
+                "circle-color": "#0a84ff",
+                "circle-radius": 7,
+                "circle-stroke-color": "#ffffff",
+                "circle-stroke-width": 2.5
+              },
+              "source": "position",
+              "type": "circle"
+            }
+          ],
+          "sources": {
+            "outline-countries": {
+              "data": {"features": [], "type": "FeatureCollection"},
+              "type": "geojson"
+            },
+            "outline-places": {
+              "data": {"features": [], "type": "FeatureCollection"},
+              "type": "geojson"
+            },
+            "outlines": {"data": {"features": [], "type": "FeatureCollection"}, "type": "geojson"},
+            "position": {"data": {"features": [], "type": "FeatureCollection"}, "type": "geojson"},
+            "pt-z12-20261110": {
+              "type": "vector",
+              "url": "pmtiles://file:///data/user/0/speedtrack/no_backup/Maps/pt-z12-20261110.pmtiles"
+            },
+            "route": {"data": {"features": [], "type": "FeatureCollection"}, "type": "geojson"}
+          },
+          "version": 8
+        }
+      }
+    },
+    {
+      "name": "a source is its file's name without the extension, with the URL's escapes undone",
+      "call": "sources",
+      "input": {
+        "glyphs": "file:///app/NotoSans-{range}.pbf",
+        "countries": [
+          "file:///data/Library/Maps/jp",
+          "file:///data/Library/Maps/jp.v2.pmtiles",
+          "file:///data/My%20Maps/jp%20z12.pmtiles"
+        ]
+      },
+      "output": {
+        "sources": {
+          "jp": {"type": "vector", "url": "pmtiles://file:///data/Library/Maps/jp"},
+          "jp z12": {"type": "vector", "url": "pmtiles://file:///data/My%20Maps/jp%20z12.pmtiles"},
+          "jp.v2": {"type": "vector", "url": "pmtiles://file:///data/Library/Maps/jp.v2.pmtiles"},
+          "outline-countries": {
+            "data": {"features": [], "type": "FeatureCollection"},
+            "type": "geojson"
+          },
+          "outline-places": {
+            "data": {"features": [], "type": "FeatureCollection"},
+            "type": "geojson"
+          },
+          "outlines": {"data": {"features": [], "type": "FeatureCollection"}, "type": "geojson"},
+          "position": {"data": {"features": [], "type": "FeatureCollection"}, "type": "geojson"},
+          "route": {"data": {"features": [], "type": "FeatureCollection"}, "type": "geojson"}
+        },
+        "ids": [
+          "background",
+          "outline-water",
+          "outline-border",
+          "outline-railway",
+          "outline-road",
+          "outline-places",
+          "outline-countries",
+          "jp-earth",
+          "jp-landcover",
+          "jp-green",
+          "jp-sand",
+          "jp-water",
+          "jp-rivers",
+          "jp-buildings",
+          "jp-regions",
+          "jp-countries",
+          "jp-paths",
+          "jp-minor-roads",
+          "jp-railways",
+          "jp-ferries",
+          "jp-major-roads",
+          "jp-highways",
+          "jp.v2-earth",
+          "jp.v2-landcover",
+          "jp.v2-green",
+          "jp.v2-sand",
+          "jp.v2-water",
+          "jp.v2-rivers",
+          "jp.v2-buildings",
+          "jp.v2-regions",
+          "jp.v2-countries",
+          "jp.v2-paths",
+          "jp.v2-minor-roads",
+          "jp.v2-railways",
+          "jp.v2-ferries",
+          "jp.v2-major-roads",
+          "jp.v2-highways",
+          "jp z12-earth",
+          "jp z12-landcover",
+          "jp z12-green",
+          "jp z12-sand",
+          "jp z12-water",
+          "jp z12-rivers",
+          "jp z12-buildings",
+          "jp z12-regions",
+          "jp z12-countries",
+          "jp z12-paths",
+          "jp z12-minor-roads",
+          "jp z12-railways",
+          "jp z12-ferries",
+          "jp z12-major-roads",
+          "jp z12-highways",
+          "route",
+          "jp-places",
+          "jp.v2-places",
+          "jp z12-places",
+          "position"
+        ]
+      }
+    },
+    {
+      "name": "a file named twice keeps the later URL for its source, and both draw their layers",
+      "call": "sources",
+      "input": {
+        "glyphs": "file:///app/NotoSans-{range}.pbf",
+        "countries": [
+          "file:///data/Library/Maps/jp-z12-20261110.pmtiles",
+          "file:///data/Library/Old/jp-z12-20261110.pmtiles"
+        ]
+      },
+      "output": {
+        "sources": {
+          "jp-z12-20261110": {
+            "type": "vector",
+            "url": "pmtiles://file:///data/Library/Old/jp-z12-20261110.pmtiles"
+          },
+          "outline-countries": {
+            "data": {"features": [], "type": "FeatureCollection"},
+            "type": "geojson"
+          },
+          "outline-places": {
+            "data": {"features": [], "type": "FeatureCollection"},
+            "type": "geojson"
+          },
+          "outlines": {"data": {"features": [], "type": "FeatureCollection"}, "type": "geojson"},
+          "position": {"data": {"features": [], "type": "FeatureCollection"}, "type": "geojson"},
+          "route": {"data": {"features": [], "type": "FeatureCollection"}, "type": "geojson"}
+        },
+        "ids": [
+          "background",
+          "outline-water",
+          "outline-border",
+          "outline-railway",
+          "outline-road",
+          "outline-places",
+          "outline-countries",
+          "jp-z12-20261110-earth",
+          "jp-z12-20261110-landcover",
+          "jp-z12-20261110-green",
+          "jp-z12-20261110-sand",
+          "jp-z12-20261110-water",
+          "jp-z12-20261110-rivers",
+          "jp-z12-20261110-buildings",
+          "jp-z12-20261110-regions",
+          "jp-z12-20261110-countries",
+          "jp-z12-20261110-paths",
+          "jp-z12-20261110-minor-roads",
+          "jp-z12-20261110-railways",
+          "jp-z12-20261110-ferries",
+          "jp-z12-20261110-major-roads",
+          "jp-z12-20261110-highways",
+          "jp-z12-20261110-earth",
+          "jp-z12-20261110-landcover",
+          "jp-z12-20261110-green",
+          "jp-z12-20261110-sand",
+          "jp-z12-20261110-water",
+          "jp-z12-20261110-rivers",
+          "jp-z12-20261110-buildings",
+          "jp-z12-20261110-regions",
+          "jp-z12-20261110-countries",
+          "jp-z12-20261110-paths",
+          "jp-z12-20261110-minor-roads",
+          "jp-z12-20261110-railways",
+          "jp-z12-20261110-ferries",
+          "jp-z12-20261110-major-roads",
+          "jp-z12-20261110-highways",
+          "route",
+          "jp-z12-20261110-places",
+          "jp-z12-20261110-places",
+          "position"
+        ]
+      }
+    },
+    {
+      "name": "a file named like a source the map fills replaces that source",
+      "call": "sources",
+      "input": {
+        "glyphs": "file:///app/NotoSans-{range}.pbf",
+        "countries": ["file:///data/Library/Maps/route.pmtiles"]
+      },
+      "output": {
+        "sources": {
+          "outline-countries": {
+            "data": {"features": [], "type": "FeatureCollection"},
+            "type": "geojson"
+          },
+          "outline-places": {
+            "data": {"features": [], "type": "FeatureCollection"},
+            "type": "geojson"
+          },
+          "outlines": {"data": {"features": [], "type": "FeatureCollection"}, "type": "geojson"},
+          "position": {"data": {"features": [], "type": "FeatureCollection"}, "type": "geojson"},
+          "route": {"type": "vector", "url": "pmtiles://file:///data/Library/Maps/route.pmtiles"}
+        },
+        "ids": [
+          "background",
+          "outline-water",
+          "outline-border",
+          "outline-railway",
+          "outline-road",
+          "outline-places",
+          "outline-countries",
+          "route-earth",
+          "route-landcover",
+          "route-green",
+          "route-sand",
+          "route-water",
+          "route-rivers",
+          "route-buildings",
+          "route-regions",
+          "route-countries",
+          "route-paths",
+          "route-minor-roads",
+          "route-railways",
+          "route-ferries",
+          "route-major-roads",
+          "route-highways",
+          "route",
+          "route-places",
+          "position"
+        ]
+      }
+    }
+  ]
+}

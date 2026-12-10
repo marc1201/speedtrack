@@ -1,0 +1,1803 @@
+{
+  "about": "Golden vectors of App/OverviewMap.swift, written by Tests/OverviewMapVectorTests.swift and checked by it and by android/logic. Not to be edited: WRITE_SPEC=1 ci/local-check.sh writes them again.",
+  "cases": [
+    {
+      "name": "the constants",
+      "call": "constants",
+      "input": {},
+      "output": {
+        "detailLimit": 3.0,
+        "smallestShare": 0.0025,
+        "lineLimit": 1000,
+        "placeLimit": 12,
+        "margin": 1.5,
+        "countryNameShift": 2.0,
+        "countryNameMaxZoom": 5.0,
+        "empty": {"lines": [], "places": [], "countryNames": []}
+      }
+    },
+    {
+      "name": "the kinds in the order of their importance",
+      "call": "kinds",
+      "input": {},
+      "output": {
+        "kinds": [
+          {"name": "coastline", "rawValue": 1, "isDetail": false},
+          {"name": "border", "rawValue": 2, "isDetail": false},
+          {"name": "lake", "rawValue": 3, "isDetail": false},
+          {"name": "railway", "rawValue": 4, "isDetail": true},
+          {"name": "road", "rawValue": 5, "isDetail": true}
+        ]
+      }
+    },
+    {
+      "name": "a kind from its raw value, a byte of the file",
+      "call": "kindOf",
+      "input": {"rawValues": [0, 1, 2, 3, 4, 5, 6, 9, 255]},
+      "output": {
+        "kinds": [null, "coastline", "border", "lake", "railway", "road", null, null, null]
+      }
+    },
+    {
+      "name": "a box around Lisbon",
+      "call": "around",
+      "input": {"center": [38.72, -9.14], "latitudeSpan": 0.6, "longitudeSpan": 0.6},
+      "output": {
+        "box": {
+          "south": 38.42,
+          "north": 39.019999999999996,
+          "west": -9.439999999999998,
+          "east": -8.840000000000003
+        },
+        "latitudeSpan": 0.5999999999999943,
+        "longitudeSpan": 0.5999999999999943
+      }
+    },
+    {
+      "name": "a box across the date line from its west",
+      "call": "around",
+      "input": {"center": [0.0, 179.5], "latitudeSpan": 2.0, "longitudeSpan": 2.0},
+      "output": {
+        "box": {"south": -1.0, "north": 1.0, "west": 178.5, "east": -179.5},
+        "latitudeSpan": 2.0,
+        "longitudeSpan": 2.0
+      }
+    },
+    {
+      "name": "a box across the date line from its east",
+      "call": "around",
+      "input": {"center": [0.0, -179.5], "latitudeSpan": 2.0, "longitudeSpan": 2.0},
+      "output": {
+        "box": {"south": -1.0, "north": 1.0, "west": 179.5, "east": -178.5},
+        "latitudeSpan": 2.0,
+        "longitudeSpan": 2.0
+      }
+    },
+    {
+      "name": "a box that ends at 180 ends at -180",
+      "call": "around",
+      "input": {"center": [0.0, 179.5], "latitudeSpan": 1.0, "longitudeSpan": 1.0},
+      "output": {
+        "box": {"south": -0.5, "north": 0.5, "west": 179.0, "east": -180.0},
+        "latitudeSpan": 1.0,
+        "longitudeSpan": 1.0
+      }
+    },
+    {
+      "name": "a box that starts at -180",
+      "call": "around",
+      "input": {"center": [0.0, -179.5], "latitudeSpan": 1.0, "longitudeSpan": 1.0},
+      "output": {
+        "box": {"south": -0.5, "north": 0.5, "west": -180.0, "east": -179.0},
+        "latitudeSpan": 1.0,
+        "longitudeSpan": 1.0
+      }
+    },
+    {
+      "name": "a box stops at the north pole",
+      "call": "around",
+      "input": {"center": [89.5, 0.0], "latitudeSpan": 2.0, "longitudeSpan": 2.0},
+      "output": {
+        "box": {"south": 88.5, "north": 90.0, "west": -1.0, "east": 1.0},
+        "latitudeSpan": 1.5,
+        "longitudeSpan": 2.0
+      }
+    },
+    {
+      "name": "a box stops at the south pole",
+      "call": "around",
+      "input": {"center": [-89.5, 0.0], "latitudeSpan": 2.0, "longitudeSpan": 2.0},
+      "output": {
+        "box": {"south": -90.0, "north": -88.5, "west": -1.0, "east": 1.0},
+        "latitudeSpan": 1.5,
+        "longitudeSpan": 2.0
+      }
+    },
+    {
+      "name": "a box taller than the world stops at both poles",
+      "call": "around",
+      "input": {"center": [0.0, 0.0], "latitudeSpan": 400.0, "longitudeSpan": 10.0},
+      "output": {
+        "box": {"south": -90.0, "north": 90.0, "west": -5.0, "east": 5.0},
+        "latitudeSpan": 180.0,
+        "longitudeSpan": 10.0
+      }
+    },
+    {
+      "name": "a center beyond the pole turns the box upside down",
+      "call": "around",
+      "input": {"center": [95.0, 0.0], "latitudeSpan": 2.0, "longitudeSpan": 2.0},
+      "output": {
+        "box": {"south": 94.0, "north": 90.0, "west": -1.0, "east": 1.0},
+        "latitudeSpan": -4.0,
+        "longitudeSpan": 2.0
+      }
+    },
+    {
+      "name": "a box as wide as the world covers every longitude",
+      "call": "around",
+      "input": {"center": [0.0, 10.0], "latitudeSpan": 10.0, "longitudeSpan": 360.0},
+      "output": {
+        "box": {"south": -5.0, "north": 5.0, "west": -180.0, "east": 180.0},
+        "latitudeSpan": 10.0,
+        "longitudeSpan": 360.0
+      }
+    },
+    {
+      "name": "a box wider than the world covers every longitude",
+      "call": "around",
+      "input": {"center": [0.0, 10.0], "latitudeSpan": 10.0, "longitudeSpan": 400.0},
+      "output": {
+        "box": {"south": -5.0, "north": 5.0, "west": -180.0, "east": 180.0},
+        "latitudeSpan": 10.0,
+        "longitudeSpan": 360.0
+      }
+    },
+    {
+      "name": "a box just narrower than the world",
+      "call": "around",
+      "input": {"center": [0.0, 10.0], "latitudeSpan": 10.0, "longitudeSpan": 359.99999999999994},
+      "output": {
+        "box": {"south": -5.0, "north": 5.0, "west": -169.99999999999997, "east": -170.0},
+        "latitudeSpan": 10.0,
+        "longitudeSpan": 360.0
+      }
+    },
+    {
+      "name": "no span is a single point",
+      "call": "around",
+      "input": {"center": [0.0, 10.0], "latitudeSpan": 0.0, "longitudeSpan": 0.0},
+      "output": {
+        "box": {"south": 0.0, "north": 0.0, "west": 10.0, "east": 10.0},
+        "latitudeSpan": 0.0,
+        "longitudeSpan": 0.0
+      }
+    },
+    {
+      "name": "a longitude span that is not a number covers the world",
+      "call": "around",
+      "input": {"center": [0.0, 10.0], "latitudeSpan": 10.0, "longitudeSpan": "nan"},
+      "output": {
+        "box": {"south": -5.0, "north": 5.0, "west": -180.0, "east": 180.0},
+        "latitudeSpan": 10.0,
+        "longitudeSpan": 360.0
+      }
+    },
+    {
+      "name": "an infinite longitude span covers the world",
+      "call": "around",
+      "input": {"center": [0.0, 10.0], "latitudeSpan": 10.0, "longitudeSpan": "inf"},
+      "output": {
+        "box": {"south": -5.0, "north": 5.0, "west": -180.0, "east": 180.0},
+        "latitudeSpan": 10.0,
+        "longitudeSpan": 360.0
+      }
+    },
+    {
+      "name": "a latitude span that is not a number gives no latitudes",
+      "call": "around",
+      "input": {"center": [0.0, 10.0], "latitudeSpan": "nan", "longitudeSpan": 10.0},
+      "output": {
+        "box": {"south": "nan", "north": "nan", "west": 5.0, "east": 15.0},
+        "latitudeSpan": "nan",
+        "longitudeSpan": 10.0
+      }
+    },
+    {
+      "name": "an infinite latitude span stops at the poles",
+      "call": "around",
+      "input": {"center": [0.0, 10.0], "latitudeSpan": "inf", "longitudeSpan": 10.0},
+      "output": {
+        "box": {"south": -90.0, "north": 90.0, "west": 5.0, "east": 15.0},
+        "latitudeSpan": 180.0,
+        "longitudeSpan": 10.0
+      }
+    },
+    {
+      "name": "a negative span turns the box inside out",
+      "call": "around",
+      "input": {"center": [10.0, 10.0], "latitudeSpan": -2.0, "longitudeSpan": -2.0},
+      "output": {
+        "box": {"south": 11.0, "north": 9.0, "west": 11.0, "east": 9.0},
+        "latitudeSpan": -2.0,
+        "longitudeSpan": 358.0
+      }
+    },
+    {
+      "name": "a center past 180 comes back into the world",
+      "call": "around",
+      "input": {"center": [0.0, 540.0], "latitudeSpan": 2.0, "longitudeSpan": 2.0},
+      "output": {
+        "box": {"south": -1.0, "north": 1.0, "west": 179.0, "east": -179.0},
+        "latitudeSpan": 2.0,
+        "longitudeSpan": 2.0
+      }
+    },
+    {
+      "name": "a center far west comes back into the world",
+      "call": "around",
+      "input": {"center": [0.0, -900.0], "latitudeSpan": 2.0, "longitudeSpan": 2.0},
+      "output": {
+        "box": {"south": -1.0, "north": 1.0, "west": 179.0, "east": -179.0},
+        "latitudeSpan": 2.0,
+        "longitudeSpan": 2.0
+      }
+    },
+    {
+      "name": "360 degrees west of -180 is -180, through a remainder of -0.0",
+      "call": "around",
+      "input": {"center": [0.0, -540.0], "latitudeSpan": 1.0, "longitudeSpan": 0.0},
+      "output": {
+        "box": {"south": -0.5, "north": 0.5, "west": -180.0, "east": -180.0},
+        "latitudeSpan": 1.0,
+        "longitudeSpan": 0.0
+      }
+    },
+    {
+      "name": "a center at -0.0 keeps the sign where Swift does",
+      "call": "around",
+      "input": {"center": [-0.0, -0.0], "latitudeSpan": 0.0, "longitudeSpan": 0.0},
+      "output": {
+        "box": {"south": -0.0, "north": 0.0, "west": 0.0, "east": 0.0},
+        "latitudeSpan": 0.0,
+        "longitudeSpan": 0.0
+      }
+    },
+    {
+      "name": "a center whose longitude is not a number gives no longitudes",
+      "call": "around",
+      "input": {"center": [0.0, "nan"], "latitudeSpan": 2.0, "longitudeSpan": 2.0},
+      "output": {
+        "box": {"south": -1.0, "north": 1.0, "west": "nan", "east": "nan"},
+        "latitudeSpan": 2.0,
+        "longitudeSpan": "nan"
+      }
+    },
+    {
+      "name": "a center whose latitude is not a number gives no latitudes",
+      "call": "around",
+      "input": {"center": ["nan", 0.0], "latitudeSpan": 2.0, "longitudeSpan": 2.0},
+      "output": {
+        "box": {"south": "nan", "north": "nan", "west": -1.0, "east": 1.0},
+        "latitudeSpan": "nan",
+        "longitudeSpan": 2.0
+      }
+    },
+    {
+      "name": "no points are enclosed by a box of zeros",
+      "call": "enclosing",
+      "input": {"points": []},
+      "output": {"box": {"south": 0.0, "north": 0.0, "west": 0.0, "east": 0.0}}
+    },
+    {
+      "name": "one point is enclosed by a box of no size",
+      "call": "enclosing",
+      "input": {"points": [[38.7, -9.1]]},
+      "output": {"box": {"south": 38.7, "north": 38.7, "west": -9.1, "east": -9.1}}
+    },
+    {
+      "name": "the box around a line",
+      "call": "enclosing",
+      "input": {"points": [[38.7, -9.1], [38.71, -9.125], [38.69, -9.1]]},
+      "output": {"box": {"south": 38.69, "north": 38.71, "west": -9.125, "east": -9.1}}
+    },
+    {
+      "name": "a NaN first stays, and a NaN after it is passed over",
+      "call": "enclosing",
+      "input": {"points": [["nan", 1.0], [2.0, "nan"], [1.0, 3.0]]},
+      "output": {"box": {"south": "nan", "north": "nan", "west": 1.0, "east": 3.0}}
+    },
+    {
+      "name": "of two zeros the first stays",
+      "call": "enclosing",
+      "input": {"points": [[0.0, -0.0], [-0.0, 0.0]]},
+      "output": {"box": {"south": 0.0, "north": 0.0, "west": -0.0, "east": -0.0}}
+    },
+    {
+      "name": "infinities",
+      "call": "enclosing",
+      "input": {"points": [["-inf", 1.0], [1.0, "inf"]]},
+      "output": {"box": {"south": "-inf", "north": 1.0, "west": 1.0, "east": "inf"}}
+    },
+    {
+      "name": "an ordinary box holds its edges",
+      "call": "box",
+      "input": {
+        "box": {"south": 38.0, "north": 39.0, "west": -10.0, "east": -9.0},
+        "points": [
+          [38.5, -9.5],
+          [38.0, -10.0],
+          [39.0, -9.0],
+          [38.0, -9.5],
+          [39.00000000000001, -9.5],
+          [37.99999999999999, -9.5],
+          [38.5, -10.000000000000002],
+          [38.5, -8.999999999999998],
+          ["nan", -9.5],
+          [38.5, "nan"],
+          [38.5, 170.5]
+        ],
+        "boxes": [
+          {"south": 38.5, "north": 39.5, "west": -9.5, "east": -8.5},
+          {"south": 39.0, "north": 40.0, "west": -10.0, "east": -9.0},
+          {"south": 38.0, "north": 39.0, "west": -9.0, "east": -8.0},
+          {"south": 39.1, "north": 40.0, "west": -10.0, "east": -9.0},
+          {"south": 38.0, "north": 39.0, "west": -8.9, "east": -8.0},
+          {"south": 30.0, "north": 50.0, "west": -20.0, "east": 0.0},
+          {"south": 38.2, "north": 38.3, "west": -9.8, "east": -9.7},
+          {"south": 30.0, "north": 50.0, "west": 170.0, "east": -5.0},
+          {"south": 30.0, "north": 50.0, "west": 170.0, "east": -50.0},
+          {"south": -90.0, "north": 90.0, "west": -180.0, "east": 180.0},
+          {"south": "nan", "north": 39.0, "west": -10.0, "east": -9.0},
+          {"south": 50.0, "north": 60.0, "west": "nan", "east": 0.0}
+        ]
+      },
+      "output": {
+        "latitudeSpan": 1.0,
+        "longitudeSpan": 1.0,
+        "contains": [true, true, true, true, false, false, false, false, false, false, false],
+        "intersects": [true, true, true, false, false, true, true, true, false, true, false, false]
+      }
+    },
+    {
+      "name": "a box across the date line",
+      "call": "box",
+      "input": {
+        "box": {"south": -1.0, "north": 1.0, "west": 178.5, "east": -179.5},
+        "points": [
+          [0.0, -179.8],
+          [0.0, 179.0],
+          [0.0, -179.0],
+          [0.0, 180.0],
+          [0.0, -180.0],
+          [0.0, 0.0],
+          [0.0, 178.5],
+          [0.0, -179.5]
+        ],
+        "boxes": [
+          {"south": 0.0, "north": 0.5, "west": -179.9, "east": -179.6},
+          {"south": 0.0, "north": 0.5, "west": -179.0, "east": -177.0},
+          {"south": 0.0, "north": 0.5, "west": 179.9, "east": -179.9},
+          {"south": 0.0, "north": 0.5, "west": 170.0, "east": 175.0},
+          {"south": 0.0, "north": 0.5, "west": 170.0, "east": 178.5},
+          {"south": -90.0, "north": 90.0, "west": -180.0, "east": 180.0}
+        ]
+      },
+      "output": {
+        "latitudeSpan": 2.0,
+        "longitudeSpan": 2.0,
+        "contains": [true, true, false, true, true, false, true, true],
+        "intersects": [true, false, true, false, true, true]
+      }
+    },
+    {
+      "name": "a box as wide as the world",
+      "call": "box",
+      "input": {
+        "box": {"south": -90.0, "north": 90.0, "west": -180.0, "east": 180.0},
+        "points": [
+          [0.0, 180.0],
+          [0.0, -180.0],
+          [90.0, 0.0],
+          [-90.0, 0.0],
+          [90.00000000000001, 0.0],
+          [0.0, 180.00000000000003],
+          [0.0, 190.0]
+        ],
+        "boxes": [
+          {"south": 0.0, "north": 1.0, "west": 170.0, "east": -170.0},
+          {"south": 91.0, "north": 92.0, "west": 0.0, "east": 1.0}
+        ]
+      },
+      "output": {
+        "latitudeSpan": 180.0,
+        "longitudeSpan": 360.0,
+        "contains": [true, true, true, true, false, false, false],
+        "intersects": [true, false]
+      }
+    },
+    {
+      "name": "a box of a single longitude",
+      "call": "box",
+      "input": {
+        "box": {"south": 0.0, "north": 1.0, "west": 10.0, "east": 10.0},
+        "points": [[0.5, 10.0], [0.5, 10.000000000000002]],
+        "boxes": [
+          {"south": 0.0, "north": 1.0, "west": 10.0, "east": 11.0},
+          {"south": 0.0, "north": 1.0, "west": 9.0, "east": 9.999999999999998}
+        ]
+      },
+      "output": {
+        "latitudeSpan": 1.0,
+        "longitudeSpan": 0.0,
+        "contains": [true, false],
+        "intersects": [true, false]
+      }
+    },
+    {
+      "name": "zeros of either sign are the same edge",
+      "call": "box",
+      "input": {
+        "box": {"south": 0.0, "north": 1.0, "west": 0.0, "east": 1.0},
+        "points": [[-0.0, -0.0]],
+        "boxes": [{"south": -1.0, "north": -0.0, "west": -1.0, "east": -0.0}]
+      },
+      "output": {
+        "latitudeSpan": 1.0,
+        "longitudeSpan": 1.0,
+        "contains": [true],
+        "intersects": [true]
+      }
+    },
+    {
+      "name": "a box from 0.0 to -0.0 is a single longitude, not the world",
+      "call": "box",
+      "input": {
+        "box": {"south": 0.0, "north": 1.0, "west": 0.0, "east": -0.0},
+        "points": [[0.5, 0.0], [0.5, 5.0]],
+        "boxes": [{"south": 0.0, "north": 1.0, "west": 5.0, "east": 6.0}]
+      },
+      "output": {
+        "latitudeSpan": 1.0,
+        "longitudeSpan": -0.0,
+        "contains": [true, false],
+        "intersects": [false]
+      }
+    },
+    {
+      "name": "a box upside down holds no point but can meet a box",
+      "call": "box",
+      "input": {
+        "box": {"south": 1.0, "north": 0.0, "west": 0.0, "east": 1.0},
+        "points": [[0.5, 0.5]],
+        "boxes": [{"south": 0.0, "north": 1.0, "west": 0.0, "east": 1.0}]
+      },
+      "output": {
+        "latitudeSpan": -1.0,
+        "longitudeSpan": 1.0,
+        "contains": [false],
+        "intersects": [true]
+      }
+    },
+    {
+      "name": "a box with a longitude that is not a number answers from its latitudes first",
+      "call": "box",
+      "input": {
+        "box": {"south": 0.0, "north": 1.0, "west": "nan", "east": 0.0},
+        "points": [[5.0, 0.0]],
+        "boxes": [{"south": 5.0, "north": 6.0, "west": 0.0, "east": 1.0}]
+      },
+      "output": {
+        "latitudeSpan": 1.0,
+        "longitudeSpan": "nan",
+        "contains": [false],
+        "intersects": [false]
+      }
+    },
+    {
+      "name": "a box with a latitude that is not a number holds nothing",
+      "call": "box",
+      "input": {
+        "box": {"south": "nan", "north": 1.0, "west": 0.0, "east": 1.0},
+        "points": [[0.5, 0.5]],
+        "boxes": [{"south": 0.0, "north": 1.0, "west": 0.0, "east": 1.0}]
+      },
+      "output": {
+        "latitudeSpan": "nan",
+        "longitudeSpan": 1.0,
+        "contains": [false],
+        "intersects": [false]
+      }
+    },
+    {
+      "name": "a box past 180 that does not cross the date line needs no turn",
+      "call": "box",
+      "input": {
+        "box": {"south": 0.0, "north": 1.0, "west": 200.0, "east": 300.0},
+        "points": [[0.5, 250.0], [0.5, 0.0]],
+        "boxes": [{"south": 0.0, "north": 1.0, "west": 290.0, "east": 310.0}]
+      },
+      "output": {
+        "latitudeSpan": 1.0,
+        "longitudeSpan": 100.0,
+        "contains": [true, false],
+        "intersects": [true]
+      }
+    },
+    {
+      "name": "points and boxes are equal as their doubles are",
+      "call": "equals",
+      "input": {
+        "points": [
+          [[38.7, -9.1], [38.7, -9.1]],
+          [[0.0, 0.0], [-0.0, -0.0]],
+          [["nan", 0.0], ["nan", 0.0]],
+          [[38.7, -9.1], [38.7, -9.100000000000001]],
+          [[1.0, 2.0], [2.0, 1.0]],
+          [["inf", 0.0], ["inf", 0.0]]
+        ],
+        "boxes": [
+          [
+            {"south": 38.0, "north": 39.0, "west": -10.0, "east": -9.0},
+            {"south": 38.0, "north": 39.0, "west": -10.0, "east": -9.0}
+          ],
+          [
+            {"south": 0.0, "north": 1.0, "west": 0.0, "east": 1.0},
+            {"south": -0.0, "north": 1.0, "west": -0.0, "east": 1.0}
+          ],
+          [
+            {"south": "nan", "north": 1.0, "west": 0.0, "east": 1.0},
+            {"south": "nan", "north": 1.0, "west": 0.0, "east": 1.0}
+          ],
+          [
+            {"south": 0.0, "north": 1.0, "west": 0.0, "east": 1.0},
+            {"south": 0.0, "north": 1.0, "west": 0.0, "east": 2.0}
+          ],
+          [
+            {"south": -1.0, "north": 1.0, "west": 178.5, "east": -179.5},
+            {"south": -1.0, "north": 1.0, "west": 178.5, "east": -179.5}
+          ]
+        ]
+      },
+      "output": {
+        "points": [true, true, false, false, false, true],
+        "boxes": [true, true, false, false, true]
+      }
+    },
+    {
+      "name": "reads lines, places and country names",
+      "call": "read",
+      "input": {
+        "file": "53504f4d0201000000040300b8e70500889cfeff640006ff38fffa00010000000783e2050068cbfeff06c389766f7261010000001e50230b0600e2bcfeff08506f72747567616c"
+      },
+      "output": {
+        "lines": [
+          {
+            "id": 0,
+            "kind": "railway",
+            "points": [[38.7, -9.1], [38.71, -9.125], [38.69, -9.1]],
+            "bounds": {"south": 38.69, "north": 38.71, "west": -9.125, "east": -9.1}
+          }
+        ],
+        "places": [{"id": 0, "name": "Évora", "rank": 7, "point": [38.5667, -7.9]}],
+        "countryNames": [
+          {"id": 0, "name": "Portugal", "point": [39.6067, -8.2718], "zooms": [3.0, 8.0]}
+        ]
+      }
+    },
+    {
+      "name": "reads an empty map",
+      "call": "read",
+      "input": {"file": "53504f4d02000000000000000000000000"},
+      "output": {"lines": [], "places": [], "countryNames": []}
+    },
+    {
+      "name": "reads the edges of the format",
+      "call": "read",
+      "input": {
+        "file": "53504f4d0203000000050300a0bb0d0040771b0000800080ff7fff7f0102006044f2ffc088e4ffff7fff7f020200ffffffffffffffff0100010001000000ff6044f2ff40771b00000200000000ffa0bb0d00c088e4ff03416c6c11110000000000000000034f6e65"
+      },
+      "output": {
+        "lines": [
+          {
+            "id": 0,
+            "kind": "road",
+            "points": [[90.0, 180.0], [86.7232, 176.7232], [89.9999, 179.9999]],
+            "bounds": {"south": 86.7232, "north": 90.0, "west": 176.7232, "east": 180.0}
+          },
+          {
+            "id": 1,
+            "kind": "coastline",
+            "points": [[-90.0, -180.0], [-86.7233, -176.7233]],
+            "bounds": {"south": -90.0, "north": -86.7233, "west": -180.0, "east": -176.7233}
+          },
+          {
+            "id": 2,
+            "kind": "border",
+            "points": [[-0.0001, -0.0001], [0.0, 0.0]],
+            "bounds": {"south": -0.0001, "north": 0.0, "west": -0.0001, "east": 0.0}
+          }
+        ],
+        "places": [{"id": 0, "name": "", "rank": 255, "point": [-90.0, 180.0]}],
+        "countryNames": [
+          {"id": 0, "name": "All", "point": [90.0, -180.0], "zooms": [0.0, 25.5]},
+          {"id": 1, "name": "One", "point": [0.0, 0.0], "zooms": [1.7, 1.7]}
+        ]
+      }
+    },
+    {
+      "name": "names are UTF-8, and one byte order mark at the start is left out",
+      "call": "read",
+      "input": {
+        "file": "53504f4d02000000000800000000000000000000000009efbbbf4c6973626f6e00000000000000000003efbbbf0000000000000000000befbbbfefbbbf506f72746f000000000000000000074661efbbbf726f000000000000000000034100420000000000000000000745cc81766f726100000000000000000007f48fbfbfefbfbf00000000000000000006e69db1e4baac010000001146000000000000000008efbbbf4a6170616e"
+      },
+      "output": {
+        "lines": [],
+        "places": [
+          {"id": 0, "name": "Lisbon", "rank": 0, "point": [0.0, 0.0]},
+          {"id": 1, "name": "", "rank": 0, "point": [0.0, 0.0]},
+          {"id": 2, "name": "﻿Porto", "rank": 0, "point": [0.0, 0.0]},
+          {"id": 3, "name": "Fa﻿ro", "rank": 0, "point": [0.0, 0.0]},
+          {"id": 4, "name": "A\u0000B", "rank": 0, "point": [0.0, 0.0]},
+          {"id": 5, "name": "Évora", "rank": 0, "point": [0.0, 0.0]},
+          {"id": 6, "name": "􏿿￿", "rank": 0, "point": [0.0, 0.0]},
+          {"id": 7, "name": "東京", "rank": 0, "point": [0.0, 0.0]}
+        ],
+        "countryNames": [{"id": 0, "name": "Japan", "point": [0.0, 0.0], "zooms": [1.7, 7.0]}]
+      }
+    },
+    {
+      "name": "reads a file of one line",
+      "call": "read",
+      "input": {"file": "53504f4d020100000001020000000000000000000a000a000000000000000000"},
+      "output": {
+        "lines": [
+          {
+            "id": 0,
+            "kind": "coastline",
+            "points": [[0.0, 0.0], [0.001, 0.001]],
+            "bounds": {"south": 0.0, "north": 0.001, "west": 0.0, "east": 0.001}
+          }
+        ],
+        "places": [],
+        "countryNames": []
+      }
+    },
+    {
+      "name": "rejects a file without the magic",
+      "call": "read",
+      "input": {"file": "58585858020100000001020000000000000000000a000a000000000000000000"},
+      "output": {"error": "FormatError"}
+    },
+    {
+      "name": "rejects a file of an older version",
+      "call": "read",
+      "input": {"file": "53504f4d010100000001020000000000000000000a000a000000000000000000"},
+      "output": {"error": "FormatError"}
+    },
+    {
+      "name": "rejects a file of a newer version",
+      "call": "read",
+      "input": {"file": "53504f4d030100000001020000000000000000000a000a000000000000000000"},
+      "output": {"error": "FormatError"}
+    },
+    {
+      "name": "rejects a file cut short",
+      "call": "read",
+      "input": {"file": "53504f4d020100000001020000000000000000000a000a0000000000000000"},
+      "output": {"error": "FormatError"}
+    },
+    {
+      "name": "rejects a file with a byte too many",
+      "call": "read",
+      "input": {"file": "53504f4d020100000001020000000000000000000a000a00000000000000000000"},
+      "output": {"error": "FormatError"}
+    },
+    {
+      "name": "rejects an empty file",
+      "call": "read",
+      "input": {"file": ""},
+      "output": {"error": "FormatError"}
+    },
+    {
+      "name": "rejects the magic alone",
+      "call": "read",
+      "input": {"file": "53504f4d"},
+      "output": {"error": "FormatError"}
+    },
+    {
+      "name": "rejects a line of no kind",
+      "call": "read",
+      "input": {"file": "53504f4d020100000000020000000000000000000a000a000000000000000000"},
+      "output": {"error": "FormatError"}
+    },
+    {
+      "name": "rejects a line of an unknown kind",
+      "call": "read",
+      "input": {"file": "53504f4d020100000009020000000000000000000a000a000000000000000000"},
+      "output": {"error": "FormatError"}
+    },
+    {
+      "name": "rejects a line of the kind after the last",
+      "call": "read",
+      "input": {"file": "53504f4d020100000006020000000000000000000a000a000000000000000000"},
+      "output": {"error": "FormatError"}
+    },
+    {
+      "name": "rejects a line of one point",
+      "call": "read",
+      "input": {"file": "53504f4d020100000001010000000000000000000000000000000000"},
+      "output": {"error": "FormatError"}
+    },
+    {
+      "name": "rejects a line of no points",
+      "call": "read",
+      "input": {"file": "53504f4d02010000000100000000000000000000"},
+      "output": {"error": "FormatError"}
+    },
+    {
+      "name": "rejects a line beyond the north pole",
+      "call": "read",
+      "input": {"file": "53504f4d0201000000010200a1bb0d0000000000010000000000000000000000"},
+      "output": {"error": "FormatError"}
+    },
+    {
+      "name": "rejects a line that steps beyond the south pole",
+      "call": "read",
+      "input": {"file": "53504f4d02010000000102006044f2ff00000000ffff00000000000000000000"},
+      "output": {"error": "FormatError"}
+    },
+    {
+      "name": "rejects a line beyond 180",
+      "call": "read",
+      "input": {"file": "53504f4d02010000000102000000000041771b000000ffff0000000000000000"},
+      "output": {"error": "FormatError"}
+    },
+    {
+      "name": "rejects a line that steps beyond -180",
+      "call": "read",
+      "input": {"file": "53504f4d020100000001020000000000c088e4ff0000ffff0000000000000000"},
+      "output": {"error": "FormatError"}
+    },
+    {
+      "name": "rejects a place beyond 180",
+      "call": "read",
+      "input": {"file": "53504f4d020000000001000000000000000041771b00074e6f776865726500000000"},
+      "output": {"error": "FormatError"}
+    },
+    {
+      "name": "rejects a place beyond the south pole",
+      "call": "read",
+      "input": {"file": "53504f4d020000000001000000005f44f2ff00000000074e6f776865726500000000"},
+      "output": {"error": "FormatError"}
+    },
+    {
+      "name": "rejects a place name that is not UTF-8",
+      "call": "read",
+      "input": {"file": "53504f4d020000000001000000000000000000000000024cff00000000"},
+      "output": {"error": "FormatError"}
+    },
+    {
+      "name": "rejects a place name with a surrogate",
+      "call": "read",
+      "input": {"file": "53504f4d02000000000100000000000000000000000003eda08000000000"},
+      "output": {"error": "FormatError"}
+    },
+    {
+      "name": "rejects a place name in an overlong encoding",
+      "call": "read",
+      "input": {"file": "53504f4d02000000000100000000000000000000000002c0af00000000"},
+      "output": {"error": "FormatError"}
+    },
+    {
+      "name": "rejects a place name cut inside a character",
+      "call": "read",
+      "input": {"file": "53504f4d0200000000010000000000000000000000000241c300000000"},
+      "output": {"error": "FormatError"}
+    },
+    {
+      "name": "rejects a place name beyond U+10FFFF",
+      "call": "read",
+      "input": {"file": "53504f4d02000000000100000000000000000000000004f490808000000000"},
+      "output": {"error": "FormatError"}
+    },
+    {
+      "name": "rejects a country name that is not UTF-8",
+      "call": "read",
+      "input": {"file": "53504f4d020000000000000000010000001146000000000000000001ff"},
+      "output": {"error": "FormatError"}
+    },
+    {
+      "name": "rejects zooms backwards",
+      "call": "read",
+      "input": {
+        "file": "53504f4d0200000000000000000100000046110000000000000000094261636b7761726473"
+      },
+      "output": {"error": "FormatError"}
+    },
+    {
+      "name": "rejects a country beyond the north pole",
+      "call": "read",
+      "input": {"file": "53504f4d020000000000000000010000001146a1bb0d0000000000074e6f7768657265"},
+      "output": {"error": "FormatError"}
+    },
+    {
+      "name": "rejects a name longer than the file",
+      "call": "read",
+      "input": {"file": "53504f4d0200000000010000000000000000000000003241626300000000"},
+      "output": {"error": "FormatError"}
+    },
+    {
+      "name": "rejects a count of lines that only a signed reading makes small",
+      "call": "read",
+      "input": {"file": "53504f4d02000000800000000000000000"},
+      "output": {"error": "FormatError"}
+    },
+    {
+      "name": "rejects a count of places that only a signed reading makes small",
+      "call": "read",
+      "input": {"file": "53504f4d0200000000ffffffff00000000"},
+      "output": {"error": "FormatError"}
+    },
+    {
+      "name": "rejects a count of country names that only a signed reading makes small",
+      "call": "read",
+      "input": {"file": "53504f4d02000000000000000000000080"},
+      "output": {"error": "FormatError"}
+    },
+    {
+      "name": "a coastline and a road in view",
+      "call": "lines",
+      "input": {
+        "file": "53504f4d0203000000010200b8e70500d090feffe80338ff050200b8e70500889cfeffe803e803040200c071050060531500640064000000000000000000",
+        "box": {
+          "south": 38.2,
+          "north": 39.2,
+          "west": -9.599999999999994,
+          "east": -8.599999999999994
+        }
+      },
+      "output": {"ids": [0, 1]}
+    },
+    {
+      "name": "a view too wide to read roads and railways keeps only the coastline",
+      "call": "lines",
+      "input": {
+        "file": "53504f4d0203000000010200b8e70500d090feffe80338ff050200b8e70500889cfeffe803e803040200c071050060531500640064000000000000000000",
+        "box": {
+          "south": 33.7,
+          "north": 43.7,
+          "west": -14.099999999999994,
+          "east": -4.099999999999994
+        }
+      },
+      "output": {"ids": [0]}
+    },
+    {
+      "name": "a railway in view in Tokyo",
+      "call": "lines",
+      "input": {
+        "file": "53504f4d0203000000010200b8e70500d090feffe80338ff050200b8e70500889cfeffe803e803040200c071050060531500640064000000000000000000",
+        "box": {
+          "south": 35.18,
+          "north": 36.18,
+          "west": 139.26999999999998,
+          "east": 140.26999999999998
+        }
+      },
+      "output": {"ids": [2]}
+    },
+    {
+      "name": "every kind fits under a limit of exactly their count",
+      "call": "lines",
+      "input": {
+        "file": "53504f4d02050000000102000000000000000000640064000202000000000000000000640064000202000000000000000000640064000202000000000000000000640064000302000000000000000000640064000000000000000000",
+        "box": {"south": -0.5, "north": 0.5, "west": -0.5, "east": 0.5},
+        "limit": 5
+      },
+      "output": {"ids": [0, 1, 2, 3, 4]}
+    },
+    {
+      "name": "a lake that does not fit is left out",
+      "call": "lines",
+      "input": {
+        "file": "53504f4d02050000000102000000000000000000640064000202000000000000000000640064000202000000000000000000640064000202000000000000000000640064000302000000000000000000640064000000000000000000",
+        "box": {"south": -0.5, "north": 0.5, "west": -0.5, "east": 0.5},
+        "limit": 4
+      },
+      "output": {"ids": [0, 1, 2, 3]}
+    },
+    {
+      "name": "borders that do not fit are left out with the lake after them",
+      "call": "lines",
+      "input": {
+        "file": "53504f4d02050000000102000000000000000000640064000202000000000000000000640064000202000000000000000000640064000202000000000000000000640064000302000000000000000000640064000000000000000000",
+        "box": {"south": -0.5, "north": 0.5, "west": -0.5, "east": 0.5},
+        "limit": 3
+      },
+      "output": {"ids": [0]}
+    },
+    {
+      "name": "the coastline alone fits under a limit of one",
+      "call": "lines",
+      "input": {
+        "file": "53504f4d02050000000102000000000000000000640064000202000000000000000000640064000202000000000000000000640064000202000000000000000000640064000302000000000000000000640064000000000000000000",
+        "box": {"south": -0.5, "north": 0.5, "west": -0.5, "east": 0.5},
+        "limit": 1
+      },
+      "output": {"ids": [0]}
+    },
+    {
+      "name": "a limit of zero shows nothing",
+      "call": "lines",
+      "input": {
+        "file": "53504f4d02050000000102000000000000000000640064000202000000000000000000640064000202000000000000000000640064000202000000000000000000640064000302000000000000000000640064000000000000000000",
+        "box": {"south": -0.5, "north": 0.5, "west": -0.5, "east": 0.5},
+        "limit": 0
+      },
+      "output": {"ids": []}
+    },
+    {
+      "name": "a negative limit shows nothing",
+      "call": "lines",
+      "input": {
+        "file": "53504f4d02050000000102000000000000000000640064000202000000000000000000640064000202000000000000000000640064000202000000000000000000640064000302000000000000000000640064000000000000000000",
+        "box": {"south": -0.5, "north": 0.5, "west": -0.5, "east": 0.5},
+        "limit": -1
+      },
+      "output": {"ids": []}
+    },
+    {
+      "name": "no limit shows every kind",
+      "call": "lines",
+      "input": {
+        "file": "53504f4d02050000000102000000000000000000640064000202000000000000000000640064000202000000000000000000640064000202000000000000000000640064000302000000000000000000640064000000000000000000",
+        "box": {"south": -0.5, "north": 0.5, "west": -0.5, "east": 0.5},
+        "limit": 2147483647
+      },
+      "output": {"ids": [0, 1, 2, 3, 4]}
+    },
+    {
+      "name": "the default limit holds a few lines",
+      "call": "lines",
+      "input": {
+        "file": "53504f4d02050000000102000000000000000000640064000202000000000000000000640064000202000000000000000000640064000202000000000000000000640064000302000000000000000000640064000000000000000000",
+        "box": {"south": -0.5, "north": 0.5, "west": -0.5, "east": 0.5}
+      },
+      "output": {"ids": [0, 1, 2, 3, 4]}
+    },
+    {
+      "name": "a wide view leaves out lines too small to see",
+      "call": "lines",
+      "input": {
+        "file": "53504f4d020500000001020000000000000000008403840301020000000000000000004c044c040202000000000000000000204e64000202000000000000000000e803000002020000000000000000000000e8030000000000000000",
+        "box": {"south": -20.0, "north": 20.0, "west": -20.0, "east": 20.0}
+      },
+      "output": {"ids": [1, 2, 3, 4]}
+    },
+    {
+      "name": "a closer view shows the small lines",
+      "call": "lines",
+      "input": {
+        "file": "53504f4d020500000001020000000000000000008403840301020000000000000000004c044c040202000000000000000000204e64000202000000000000000000e803000002020000000000000000000000e8030000000000000000",
+        "box": {"south": -2.0, "north": 2.0, "west": -2.0, "east": 2.0}
+      },
+      "output": {"ids": [0, 1, 2, 3, 4]}
+    },
+    {
+      "name": "a view exactly the detail limit tall shows railways and roads",
+      "call": "lines",
+      "input": {
+        "file": "53504f4d02030000000102000000000000000000102710270402000000000000000000102710270502000000000000000000102710270000000000000000",
+        "box": {"south": 0.0, "north": 3.0, "west": 0.0, "east": 3.0}
+      },
+      "output": {"ids": [0, 1, 2]}
+    },
+    {
+      "name": "a view just taller than the detail limit leaves them out",
+      "call": "lines",
+      "input": {
+        "file": "53504f4d02030000000102000000000000000000102710270402000000000000000000102710270502000000000000000000102710270000000000000000",
+        "box": {"south": 0.0, "north": 3.0000000000000004, "west": 0.0, "east": 3.0}
+      },
+      "output": {"ids": [0]}
+    },
+    {
+      "name": "a view across the date line shows the lines on both sides",
+      "call": "lines",
+      "input": {
+        "file": "53504f4d020300000001020000000000b8631b00e803881301020000000000c088e4ffe80388130102000000000000000000e803e8030000000000000000",
+        "box": {"south": -1.0, "north": 1.0, "west": 179.0, "east": -179.0}
+      },
+      "output": {"ids": [0, 1]}
+    },
+    {
+      "name": "a view east of the date line shows the line there",
+      "call": "lines",
+      "input": {
+        "file": "53504f4d020300000001020000000000b8631b00e803881301020000000000c088e4ffe80388130102000000000000000000e803e8030000000000000000",
+        "box": {"south": -1.0, "north": 1.0, "west": -180.0, "east": -179.0}
+      },
+      "output": {"ids": [1]}
+    },
+    {
+      "name": "the most important places in view",
+      "call": "places",
+      "input": {
+        "file": "53504f4d020000000004000000001f720500b550150005546f6b796f0297e80500ff9afeff064c6973626f6e0783e2050068cbfeff06c389766f72610a6ce9050064aefeff074d6f6e74696a6f00000000",
+        "box": {"south": 37.5, "north": 39.5, "west": -9.5, "east": -7.5},
+        "limit": 2
+      },
+      "output": {"ids": [1, 2], "names": ["Lisbon", "Évora"]}
+    },
+    {
+      "name": "a limit of zero names no place",
+      "call": "places",
+      "input": {
+        "file": "53504f4d020000000004000000001f720500b550150005546f6b796f0297e80500ff9afeff064c6973626f6e0783e2050068cbfeff06c389766f72610a6ce9050064aefeff074d6f6e74696a6f00000000",
+        "box": {"south": 37.5, "north": 39.5, "west": -9.5, "east": -7.5},
+        "limit": 0
+      },
+      "output": {"ids": [], "names": []}
+    },
+    {
+      "name": "a limit of one names the most important",
+      "call": "places",
+      "input": {
+        "file": "53504f4d020000000004000000001f720500b550150005546f6b796f0297e80500ff9afeff064c6973626f6e0783e2050068cbfeff06c389766f72610a6ce9050064aefeff074d6f6e74696a6f00000000",
+        "box": {"south": 37.5, "north": 39.5, "west": -9.5, "east": -7.5},
+        "limit": 1
+      },
+      "output": {"ids": [1], "names": ["Lisbon"]}
+    },
+    {
+      "name": "a limit of exactly the places in view names them all",
+      "call": "places",
+      "input": {
+        "file": "53504f4d020000000004000000001f720500b550150005546f6b796f0297e80500ff9afeff064c6973626f6e0783e2050068cbfeff06c389766f72610a6ce9050064aefeff074d6f6e74696a6f00000000",
+        "box": {"south": 37.5, "north": 39.5, "west": -9.5, "east": -7.5},
+        "limit": 3
+      },
+      "output": {"ids": [1, 2, 3], "names": ["Lisbon", "Évora", "Montijo"]}
+    },
+    {
+      "name": "no limit names every place in view",
+      "call": "places",
+      "input": {
+        "file": "53504f4d020000000004000000001f720500b550150005546f6b796f0297e80500ff9afeff064c6973626f6e0783e2050068cbfeff06c389766f72610a6ce9050064aefeff074d6f6e74696a6f00000000",
+        "box": {"south": 37.5, "north": 39.5, "west": -9.5, "east": -7.5},
+        "limit": 2147483647
+      },
+      "output": {"ids": [1, 2, 3], "names": ["Lisbon", "Évora", "Montijo"]}
+    },
+    {
+      "name": "places on both sides of the date line",
+      "call": "places",
+      "input": {
+        "file": "53504f4d02000000000300000000f83cfdffc0381b00045765737401f83cfdffa88ce4ff044561737402f83cfdffa0f019000346617200000000",
+        "box": {"south": -20.0, "north": -16.0, "west": 178.0, "east": -178.0},
+        "limit": 2147483647
+      },
+      "output": {"ids": [0, 1], "names": ["West", "East"]}
+    },
+    {
+      "name": "two levels further out than Natural Earth says: Japan from the whole world on",
+      "call": "countryNames",
+      "input": {
+        "file": "53504f4d020000000000000000020000001146d1830500e61f1500054a6170616e3964b996070068ed00000a4c7578656d626f757267",
+        "box": {"south": -90.0, "north": 90.0, "west": -180.0, "east": 180.0},
+        "zoom": 0.0
+      },
+      "output": {"names": ["Japan"]}
+    },
+    {
+      "name": "at zoom 4 both countries",
+      "call": "countryNames",
+      "input": {
+        "file": "53504f4d020000000000000000020000001146d1830500e61f1500054a6170616e3964b996070068ed00000a4c7578656d626f757267",
+        "box": {"south": -90.0, "north": 90.0, "west": -180.0, "east": 180.0},
+        "zoom": 4.0
+      },
+      "output": {"names": ["Japan", "Luxembourg"]}
+    },
+    {
+      "name": "only the countries in view",
+      "call": "countryNames",
+      "input": {
+        "file": "53504f4d020000000000000000020000001146d1830500e61f1500054a6170616e3964b996070068ed00000a4c7578656d626f757267",
+        "box": {"south": 26.0, "north": 46.0, "west": 128.0, "east": 148.0},
+        "zoom": 4.0
+      },
+      "output": {"names": ["Japan"]}
+    },
+    {
+      "name": "closer in than zoom 5 none",
+      "call": "countryNames",
+      "input": {
+        "file": "53504f4d020000000000000000020000001146d1830500e61f1500054a6170616e3964b996070068ed00000a4c7578656d626f757267",
+        "box": {"south": -90.0, "north": 90.0, "west": -180.0, "east": 180.0},
+        "zoom": 5.5
+      },
+      "output": {"names": []}
+    },
+    {
+      "name": "none while the map follows",
+      "call": "countryNames",
+      "input": {
+        "file": "53504f4d020000000000000000020000001146d1830500e61f1500054a6170616e3964b996070068ed00000a4c7578656d626f757267",
+        "box": {"south": -90.0, "north": 90.0, "west": -180.0, "east": 180.0},
+        "zoom": 7.510238190573371
+      },
+      "output": {"names": []}
+    },
+    {
+      "name": "exactly zoom 5 still names, up to a last level exactly met",
+      "call": "countryNames",
+      "input": {
+        "file": "53504f4d020000000000000000020000001146d1830500e61f1500054a6170616e3964b996070068ed00000a4c7578656d626f757267",
+        "box": {"south": -90.0, "north": 90.0, "west": -180.0, "east": 180.0},
+        "zoom": 5.0
+      },
+      "output": {"names": ["Japan", "Luxembourg"]}
+    },
+    {
+      "name": "just past zoom 5 none",
+      "call": "countryNames",
+      "input": {
+        "file": "53504f4d020000000000000000020000001146d1830500e61f1500054a6170616e3964b996070068ed00000a4c7578656d626f757267",
+        "box": {"south": -90.0, "north": 90.0, "west": -180.0, "east": 180.0},
+        "zoom": 5.000000000000001
+      },
+      "output": {"names": []}
+    },
+    {
+      "name": "a first level exactly met names",
+      "call": "countryNames",
+      "input": {
+        "file": "53504f4d020000000000000000020000001146d1830500e61f1500054a6170616e3964b996070068ed00000a4c7578656d626f757267",
+        "box": {"south": -90.0, "north": 90.0, "west": -180.0, "east": 180.0},
+        "zoom": -0.3
+      },
+      "output": {"names": ["Japan"]}
+    },
+    {
+      "name": "just before a first level does not",
+      "call": "countryNames",
+      "input": {
+        "file": "53504f4d020000000000000000020000001146d1830500e61f1500054a6170616e3964b996070068ed00000a4c7578656d626f757267",
+        "box": {"south": -90.0, "north": 90.0, "west": -180.0, "east": 180.0},
+        "zoom": -0.30000000000000016
+      },
+      "output": {"names": []}
+    },
+    {
+      "name": "a zoom that is not a number names none",
+      "call": "countryNames",
+      "input": {
+        "file": "53504f4d020000000000000000020000001146d1830500e61f1500054a6170616e3964b996070068ed00000a4c7578656d626f757267",
+        "box": {"south": -90.0, "north": 90.0, "west": -180.0, "east": 180.0},
+        "zoom": "nan"
+      },
+      "output": {"names": []}
+    },
+    {
+      "name": "an infinitely far zoom names none",
+      "call": "countryNames",
+      "input": {
+        "file": "53504f4d020000000000000000020000001146d1830500e61f1500054a6170616e3964b996070068ed00000a4c7578656d626f757267",
+        "box": {"south": -90.0, "north": 90.0, "west": -180.0, "east": 180.0},
+        "zoom": "-inf"
+      },
+      "output": {"names": []}
+    },
+    {
+      "name": "the map in the app reads, every point and name of it",
+      "call": "summary",
+      "input": {"path": "App/OverviewMap.dat"},
+      "output": {
+        "lines": 23367,
+        "kinds": [5516, 1418, 1824, 4237, 10372],
+        "points": 695926,
+        "places": 7342,
+        "countryNames": 242,
+        "firstLine": {
+          "id": 0,
+          "kind": "coastline",
+          "points": 128,
+          "first": [-67.4005, 59.916],
+          "last": [-66.6796, 56.1345],
+          "bounds": {"south": -67.6064, "north": -66.6796, "west": 55.7322, "east": 59.916}
+        },
+        "lastLine": {
+          "id": 23366,
+          "kind": "road",
+          "points": 2,
+          "first": [-45.0115, 168.7577],
+          "last": [-45.0237, 168.722],
+          "bounds": {"south": -45.0237, "north": -45.0115, "west": 168.722, "east": 168.7577}
+        },
+        "firstPlace": {"id": 0, "name": "Tokyo", "rank": 0, "point": [35.687, 139.7495]},
+        "lastPlace": {"id": 7341, "name": "Agdam", "rank": 10, "point": [40.9053, 45.5564]},
+        "firstCountryName": {
+          "id": 0,
+          "name": "Russia",
+          "point": [58.2494, 44.6865],
+          "zooms": [1.7, 5.2]
+        },
+        "lastCountryName": {
+          "id": 241,
+          "name": "W. Sahara",
+          "point": [23.9676, -12.6303],
+          "zooms": [6.0, 11.0]
+        },
+        "lineDigest": "5166f7fd79859380",
+        "placeDigest": "522a7d3bdf34869",
+        "countryNameDigest": "6f55ca6d2b3475da"
+      }
+    },
+    {
+      "name": "the app's map around Lisbon has its coastline",
+      "call": "lines",
+      "input": {
+        "path": "App/OverviewMap.dat",
+        "box": {
+          "south": 38.42,
+          "north": 39.019999999999996,
+          "west": -9.439999999999998,
+          "east": -8.840000000000003
+        }
+      },
+      "output": {
+        "ids": [
+          1193,
+          1194,
+          5230,
+          11500,
+          11506,
+          11507,
+          11544,
+          14951,
+          15974,
+          15975,
+          15976,
+          16549,
+          16552,
+          16856,
+          16857,
+          17108
+        ]
+      }
+    },
+    {
+      "name": "the app's map exactly the detail limit tall shows railways and roads",
+      "call": "lines",
+      "input": {
+        "path": "App/OverviewMap.dat",
+        "box": {
+          "south": 37.22,
+          "north": 40.22,
+          "west": -10.639999999999986,
+          "east": -7.639999999999986
+        }
+      },
+      "output": {
+        "count": 51,
+        "kinds": [3, 0, 0, 13, 35],
+        "idDigest": "660d6c896946e1a5",
+        "first": {
+          "id": 1193,
+          "kind": "coastline",
+          "points": 128,
+          "first": [36.6124, -6.2832],
+          "last": [38.4273, -8.757],
+          "bounds": {"south": 36.6124, "north": 38.4938, "west": -8.9979, "east": -6.1948}
+        },
+        "last": {
+          "id": 17224,
+          "kind": "road",
+          "points": 9,
+          "first": [38.6408, -8.1699],
+          "last": [38.8145, -7.6186],
+          "bounds": {"south": 38.6408, "north": 38.8447, "west": -8.1699, "east": -7.6186}
+        }
+      }
+    },
+    {
+      "name": "the app's map just over the detail limit leaves them out",
+      "call": "lines",
+      "input": {
+        "path": "App/OverviewMap.dat",
+        "box": {
+          "south": 36.97,
+          "north": 40.47,
+          "west": -10.889999999999986,
+          "east": -7.389999999999986
+        }
+      },
+      "output": {"ids": [1193, 1194, 2393, 5230, 6185, 6933]}
+    },
+    {
+      "name": "the app's map around Tokyo",
+      "call": "lines",
+      "input": {
+        "path": "App/OverviewMap.dat",
+        "box": {
+          "south": 35.18,
+          "north": 36.18,
+          "west": 139.26999999999998,
+          "east": 140.26999999999998
+        }
+      },
+      "output": {
+        "count": 27,
+        "kinds": [2, 0, 0, 15, 10],
+        "idDigest": "7410ed0035d18174",
+        "first": {
+          "id": 998,
+          "kind": "coastline",
+          "points": 128,
+          "first": [38.3026, 141.0835],
+          "last": [35.6144, 139.8972],
+          "bounds": {"south": 34.9, "north": 38.3026, "west": 139.7528, "east": 141.0835}
+        },
+        "last": {
+          "id": 19177,
+          "kind": "road",
+          "points": 9,
+          "first": [35.3488, 139.9449],
+          "last": [35.621, 140.1098],
+          "bounds": {"south": 35.3488, "north": 35.621, "west": 139.9449, "east": 140.1263}
+        }
+      }
+    },
+    {
+      "name": "the app's map of the Alps has borders, lakes, railways and roads",
+      "call": "lines",
+      "input": {
+        "path": "App/OverviewMap.dat",
+        "box": {"south": 45.0, "north": 48.0, "west": 7.5, "east": 10.5}
+      },
+      "output": {
+        "count": 127,
+        "kinds": [0, 10, 3, 31, 83],
+        "idDigest": "eb7a511b668d253e",
+        "first": {
+          "id": 5930,
+          "kind": "border",
+          "points": 128,
+          "first": [45.9253, 7.0221],
+          "last": [46.367, 9.8554],
+          "bounds": {"south": 45.8207, "north": 46.5015, "west": 7.0221, "east": 9.8554}
+        },
+        "last": {
+          "id": 17453,
+          "kind": "road",
+          "points": 8,
+          "first": [46.9384, 8.5894],
+          "last": [46.5656, 8.5936],
+          "bounds": {"south": 46.5656, "north": 46.9384, "west": 8.5762, "east": 8.6392}
+        }
+      }
+    },
+    {
+      "name": "the app's map across the date line at Fiji",
+      "call": "lines",
+      "input": {
+        "path": "App/OverviewMap.dat",
+        "box": {
+          "south": -19.5,
+          "north": -15.5,
+          "west": 177.89999999999998,
+          "east": -178.10000000000002
+        }
+      },
+      "output": {
+        "count": 37,
+        "kinds": [37, 0, 0, 0, 0],
+        "idDigest": "b035937fbecbc810",
+        "first": {
+          "id": 3370,
+          "kind": "coastline",
+          "points": 14,
+          "first": [-19.1228, -178.5886],
+          "last": [-19.1228, -178.5886],
+          "bounds": {"south": -19.1772, "north": -19.1091, "west": -178.6003, "east": -178.5333}
+        },
+        "last": {
+          "id": 4939,
+          "kind": "coastline",
+          "points": 112,
+          "first": [-16.8775, 178.9453],
+          "last": [-16.169, 180.0],
+          "bounds": {"south": -16.9231, "north": -16.169, "west": 178.9453, "east": 180.0}
+        }
+      }
+    },
+    {
+      "name": "the app's map from the south pole",
+      "call": "lines",
+      "input": {
+        "path": "App/OverviewMap.dat",
+        "box": {"south": -90.0, "north": -75.0, "west": -180.0, "east": 180.0},
+        "limit": 2147483647
+      },
+      "output": {
+        "count": 70,
+        "kinds": [70, 0, 0, 0, 0],
+        "idDigest": "616fa870c94b4890",
+        "first": {
+          "id": 12,
+          "kind": "coastline",
+          "points": 128,
+          "first": [-73.1204, -14.5093],
+          "last": [-75.2301, -18.7847],
+          "bounds": {"south": -75.2301, "north": -73.0424, "west": -18.7847, "east": -14.3618}
+        },
+        "last": {
+          "id": 4882,
+          "kind": "coastline",
+          "points": 128,
+          "first": [-75.1012, 162.5462],
+          "last": [-74.0579, 165.1099],
+          "bounds": {"south": -75.1012, "north": -73.9239, "west": 162.3638, "east": 165.4636}
+        }
+      }
+    },
+    {
+      "name": "the app's map of East Asia keeps its coastlines",
+      "call": "lines",
+      "input": {
+        "path": "App/OverviewMap.dat",
+        "box": {"south": -9.5, "north": 57.5, "west": 69.5, "east": 166.5}
+      },
+      "output": {
+        "count": 865,
+        "kinds": [519, 160, 186, 0, 0],
+        "idDigest": "7810c8115c87f1b0",
+        "first": {
+          "id": 531,
+          "kind": "coastline",
+          "points": 128,
+          "first": [22.8884, 69.1356],
+          "last": [22.3495, 68.9606],
+          "bounds": {"south": 22.2739, "north": 23.1297, "west": 68.9606, "east": 70.5285}
+        },
+        "last": {
+          "id": 8700,
+          "kind": "lake",
+          "points": 30,
+          "first": [50.513, 70.0064],
+          "last": [50.513, 70.0064],
+          "bounds": {"south": 50.4073, "north": 50.5831, "west": 69.7771, "east": 70.025}
+        }
+      }
+    },
+    {
+      "name": "the whole world without a limit has its coastlines",
+      "call": "lines",
+      "input": {
+        "path": "App/OverviewMap.dat",
+        "box": {"south": -75.0, "north": 90.0, "west": -180.0, "east": 180.0},
+        "limit": 2147483647
+      },
+      "output": {
+        "count": 2907,
+        "kinds": [1815, 535, 557, 0, 0],
+        "idDigest": "bafaf742500780b5",
+        "first": {
+          "id": 0,
+          "kind": "coastline",
+          "points": 128,
+          "first": [-67.4005, 59.916],
+          "last": [-66.6796, 56.1345],
+          "bounds": {"south": -67.6064, "north": -66.6796, "west": 55.7322, "east": 59.916}
+        },
+        "last": {
+          "id": 8736,
+          "kind": "lake",
+          "points": 102,
+          "first": [54.7769, -64.457],
+          "last": [54.0106, -63.0836],
+          "bounds": {"south": 54.0106, "north": 54.7889, "west": -64.457, "east": -63.0836}
+        }
+      }
+    },
+    {
+      "name": "the whole world has more coastlines than the default limit, so none",
+      "call": "lines",
+      "input": {
+        "path": "App/OverviewMap.dat",
+        "box": {"south": -75.0, "north": 90.0, "west": -180.0, "east": 180.0}
+      },
+      "output": {"ids": []}
+    },
+    {
+      "name": "the Atlantic under the default limit leaves out the lakes",
+      "call": "lines",
+      "input": {
+        "path": "App/OverviewMap.dat",
+        "box": {"south": -50.0, "north": 50.0, "west": -100.0, "east": 40.0}
+      },
+      "output": {
+        "count": 885,
+        "kinds": [501, 384, 0, 0, 0],
+        "idDigest": "3051ddb255b04b43",
+        "first": {
+          "id": 52,
+          "kind": "coastline",
+          "points": 128,
+          "first": [-36.7364, -56.6683],
+          "last": [-39.8377, -62.1254],
+          "bounds": {"south": -39.8383, "north": -36.7364, "west": -62.3902, "east": -56.6649}
+        },
+        "last": {
+          "id": 6933,
+          "kind": "border",
+          "points": 53,
+          "first": [37.1928, -7.4144],
+          "last": [38.6177, -7.2704],
+          "bounds": {"south": 37.1928, "north": 38.6177, "west": -7.5297, "east": -6.9475}
+        }
+      }
+    },
+    {
+      "name": "the Indian Ocean under the default limit leaves out the borders and lakes",
+      "call": "lines",
+      "input": {
+        "path": "App/OverviewMap.dat",
+        "box": {"south": -50.0, "north": 50.0, "west": -10.0, "east": 130.0}
+      },
+      "output": {
+        "count": 545,
+        "kinds": [545, 0, 0, 0, 0],
+        "idDigest": "41ef6a8693157bea",
+        "first": {
+          "id": 414,
+          "kind": "coastline",
+          "points": 128,
+          "first": [-20.3761, 44.2547],
+          "last": [-16.0392, 45.4129],
+          "bounds": {"south": -20.3761, "north": -15.9239, "west": 43.9236, "east": 45.4129}
+        },
+        "last": {
+          "id": 4327,
+          "kind": "coastline",
+          "points": 38,
+          "first": [29.7098, 48.3527],
+          "last": [29.7098, 48.3527],
+          "bounds": {"south": 29.5999, "north": 29.9957, "west": 48.0461, "east": 48.3595}
+        }
+      }
+    },
+    {
+      "name": "the app's most important places around Lisbon",
+      "call": "places",
+      "input": {
+        "path": "App/OverviewMap.dat",
+        "box": {
+          "south": 38.42,
+          "north": 39.019999999999996,
+          "west": -9.439999999999998,
+          "east": -8.840000000000003
+        },
+        "limit": 12
+      },
+      "output": {"ids": [131, 1722], "names": ["Lisbon", "Setúbal"]}
+    },
+    {
+      "name": "the app's most important places in East Asia",
+      "call": "places",
+      "input": {
+        "path": "App/OverviewMap.dat",
+        "box": {"south": -9.5, "north": 57.5, "west": 69.5, "east": 166.5},
+        "limit": 12
+      },
+      "output": {
+        "ids": [0, 3, 5, 6, 10, 15, 18, 20, 28, 29, 30, 35],
+        "names": [
+          "Tokyo",
+          "Mumbai",
+          "Shanghai",
+          "Kolkata",
+          "Beijing",
+          "Jakarta",
+          "Hong Kong",
+          "Singapore",
+          "Ōsaka",
+          "Manila",
+          "Seoul",
+          "Taipei"
+        ]
+      }
+    },
+    {
+      "name": "the app's most important places of the world",
+      "call": "places",
+      "input": {
+        "path": "App/OverviewMap.dat",
+        "box": {"south": -90.0, "north": 90.0, "west": -180.0, "east": 180.0},
+        "limit": 12
+      },
+      "output": {
+        "ids": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+        "names": [
+          "Tokyo",
+          "New York",
+          "Mexico City",
+          "Mumbai",
+          "São Paulo",
+          "Shanghai",
+          "Kolkata",
+          "Los Angeles",
+          "Cairo",
+          "Rio de Janeiro",
+          "Beijing",
+          "Moscow"
+        ]
+      }
+    },
+    {
+      "name": "every place in the app",
+      "call": "places",
+      "input": {
+        "path": "App/OverviewMap.dat",
+        "box": {"south": -90.0, "north": 90.0, "west": -180.0, "east": 180.0},
+        "limit": 2147483647
+      },
+      "output": {
+        "count": 7342,
+        "idDigest": "feb9b677a9a277c6",
+        "first": {"id": 0, "name": "Tokyo", "rank": 0, "point": [35.687, 139.7495]},
+        "last": {"id": 7341, "name": "Agdam", "rank": 10, "point": [40.9053, 45.5564]}
+      }
+    },
+    {
+      "name": "the app's places on both sides of the date line",
+      "call": "places",
+      "input": {
+        "path": "App/OverviewMap.dat",
+        "box": {
+          "south": -19.5,
+          "north": -15.5,
+          "west": 177.89999999999998,
+          "east": -178.10000000000002
+        },
+        "limit": 12
+      },
+      "output": {"ids": [432, 2100], "names": ["Suva", "Labasa"]}
+    },
+    {
+      "name": "the app's places in Antarctica",
+      "call": "places",
+      "input": {
+        "path": "App/OverviewMap.dat",
+        "box": {"south": -90.0, "north": -75.0, "west": -180.0, "east": 180.0},
+        "limit": 12
+      },
+      "output": {
+        "ids": [5306, 5408, 5439, 5451, 5457, 5476, 5480, 5483],
+        "names": [
+          "McMurdo Station",
+          "Amundsen–Scott South Pole Station",
+          "Belgrano II Base",
+          "Scott Base",
+          "Halley Station",
+          "Sobral Base",
+          "Vostok Station",
+          "Aboa Station"
+        ]
+      }
+    },
+    {
+      "name": "the app's one most important place in the Alps",
+      "call": "places",
+      "input": {
+        "path": "App/OverviewMap.dat",
+        "box": {"south": 45.0, "north": 48.0, "west": 7.5, "east": 10.5},
+        "limit": 1
+      },
+      "output": {"ids": [123], "names": ["Milan"]}
+    },
+    {
+      "name": "no place of the app's for a limit of zero",
+      "call": "places",
+      "input": {
+        "path": "App/OverviewMap.dat",
+        "box": {
+          "south": 38.42,
+          "north": 39.019999999999996,
+          "west": -9.439999999999998,
+          "east": -8.840000000000003
+        },
+        "limit": 0
+      },
+      "output": {"ids": [], "names": []}
+    },
+    {
+      "name": "the app's countries named in the whole world",
+      "call": "countryNames",
+      "input": {
+        "path": "App/OverviewMap.dat",
+        "box": {"south": -90.0, "north": 90.0, "west": -180.0, "east": 180.0},
+        "zoom": 0.0
+      },
+      "output": {
+        "count": 31,
+        "idDigest": "c4c64bf63dfb50",
+        "first": {"id": 0, "name": "Russia", "point": [58.2494, 44.6865], "zooms": [1.7, 5.2]},
+        "last": {"id": 38, "name": "Sweden", "point": [65.8592, 19.017], "zooms": [2.0, 7.0]}
+      }
+    },
+    {
+      "name": "the app's countries named at zoom 4",
+      "call": "countryNames",
+      "input": {
+        "path": "App/OverviewMap.dat",
+        "box": {"south": -90.0, "north": 90.0, "west": -180.0, "east": 180.0},
+        "zoom": 4.0
+      },
+      "output": {
+        "count": 235,
+        "idDigest": "bc5cfcd8d4b7ff16",
+        "first": {"id": 6, "name": "Chile", "point": [-38.1518, -72.3189], "zooms": [1.7, 6.7]},
+        "last": {"id": 241, "name": "W. Sahara", "point": [23.9676, -12.6303], "zooms": [6.0, 11.0]}
+      }
+    },
+    {
+      "name": "the app's countries named at zoom 5",
+      "call": "countryNames",
+      "input": {
+        "path": "App/OverviewMap.dat",
+        "box": {"south": -90.0, "north": 90.0, "west": -180.0, "east": 180.0},
+        "zoom": 5.0
+      },
+      "output": {
+        "count": 221,
+        "idDigest": "42dcd5d6f8a6c839",
+        "first": {"id": 16, "name": "Japan", "point": [36.1425, 138.4422], "zooms": [1.7, 7.0]},
+        "last": {"id": 241, "name": "W. Sahara", "point": [23.9676, -12.6303], "zooms": [6.0, 11.0]}
+      }
+    },
+    {
+      "name": "none of the app's countries closer in than zoom 5",
+      "call": "countryNames",
+      "input": {
+        "path": "App/OverviewMap.dat",
+        "box": {"south": -90.0, "north": 90.0, "west": -180.0, "east": 180.0},
+        "zoom": 5.5
+      },
+      "output": {"names": []}
+    },
+    {
+      "name": "the app's countries named around Japan",
+      "call": "countryNames",
+      "input": {
+        "path": "App/OverviewMap.dat",
+        "box": {"south": 26.0, "north": 46.0, "west": 128.0, "east": 148.0},
+        "zoom": 4.0
+      },
+      "output": {"names": ["Japan", "South Korea"]}
+    },
+    {
+      "name": "the app's countries named in East Asia",
+      "call": "countryNames",
+      "input": {
+        "path": "App/OverviewMap.dat",
+        "box": {"south": -9.5, "north": 57.5, "west": 69.5, "east": 166.5},
+        "zoom": 3.0
+      },
+      "output": {
+        "count": 34,
+        "idDigest": "f4cc7e838c6c71dc",
+        "first": {"id": 4, "name": "China", "point": [32.4982, 106.3373], "zooms": [1.7, 5.7]},
+        "last": {"id": 222, "name": "Palau", "point": [7.5183, 134.5802], "zooms": [5.0, 10.0]}
+      }
+    },
+    {
+      "name": "no country is named while the map follows",
+      "call": "following",
+      "input": {"path": "App/OverviewMap.dat", "latitudeBelow": 80.0, "points": 160.0, "span": 1.0},
+      "output": {"checked": 242, "named": []}
+    }
+  ]
+}

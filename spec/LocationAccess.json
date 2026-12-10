@@ -1,0 +1,429 @@
+{
+  "about": "Golden vectors of App/LocationAccess.swift, written by Tests/LocationAccessVectorTests.swift and checked by it and by android/logic. Not to be edited: WRITE_SPEC=1 ci/local-check.sh writes them again.",
+  "cases": [
+    {
+      "name": "every case, in the order of the declaration",
+      "call": "cases",
+      "input": {},
+      "output": {"cases": ["undecided", "denied", "restricted", "approximate", "precise"]}
+    },
+    {
+      "name": "undecided waits for permission, whatever the reading",
+      "call": "message",
+      "input": {
+        "access": "undecided",
+        "queries": [
+          {
+            "reading": {"rawSpeed": 10.0, "measuredAt": 1000.0, "deviceIsStill": false},
+            "at": 1000.0
+          },
+          {
+            "reading": {"rawSpeed": -1.0, "measuredAt": 1000.0, "deviceIsStill": false},
+            "at": 1000.0
+          },
+          {"reading": {"rawSpeed": 10.0, "measuredAt": 969.0, "deviceIsStill": false}, "at": 1000.0},
+          {"reading": "unknown", "at": 1000.0}
+        ]
+      },
+      "output": {
+        "messages": [
+          "Waiting for location permission",
+          "Waiting for location permission",
+          "Waiting for location permission",
+          "Waiting for location permission"
+        ]
+      }
+    },
+    {
+      "name": "denied sends the user to Settings, whatever the reading",
+      "call": "message",
+      "input": {
+        "access": "denied",
+        "queries": [
+          {
+            "reading": {"rawSpeed": 10.0, "measuredAt": 1000.0, "deviceIsStill": false},
+            "at": 1000.0
+          },
+          {
+            "reading": {"rawSpeed": -1.0, "measuredAt": 1000.0, "deviceIsStill": false},
+            "at": 1000.0
+          },
+          {"reading": {"rawSpeed": 10.0, "measuredAt": 969.0, "deviceIsStill": false}, "at": 1000.0},
+          {"reading": "unknown", "at": 1000.0}
+        ]
+      },
+      "output": {
+        "messages": [
+          "Location is off. Turn it on in Settings.",
+          "Location is off. Turn it on in Settings.",
+          "Location is off. Turn it on in Settings.",
+          "Location is off. Turn it on in Settings."
+        ]
+      }
+    },
+    {
+      "name": "restricted gives no instruction, whatever the reading",
+      "call": "message",
+      "input": {
+        "access": "restricted",
+        "queries": [
+          {
+            "reading": {"rawSpeed": 10.0, "measuredAt": 1000.0, "deviceIsStill": false},
+            "at": 1000.0
+          },
+          {
+            "reading": {"rawSpeed": -1.0, "measuredAt": 1000.0, "deviceIsStill": false},
+            "at": 1000.0
+          },
+          {"reading": {"rawSpeed": 10.0, "measuredAt": 969.0, "deviceIsStill": false}, "at": 1000.0},
+          {"reading": "unknown", "at": 1000.0}
+        ]
+      },
+      "output": {
+        "messages": [
+          "Location is restricted on this iPhone",
+          "Location is restricted on this iPhone",
+          "Location is restricted on this iPhone",
+          "Location is restricted on this iPhone"
+        ]
+      }
+    },
+    {
+      "name": "approximate asks for Precise Location, whatever the reading",
+      "call": "message",
+      "input": {
+        "access": "approximate",
+        "queries": [
+          {
+            "reading": {"rawSpeed": 10.0, "measuredAt": 1000.0, "deviceIsStill": false},
+            "at": 1000.0
+          },
+          {
+            "reading": {"rawSpeed": -1.0, "measuredAt": 1000.0, "deviceIsStill": false},
+            "at": 1000.0
+          },
+          {"reading": {"rawSpeed": 10.0, "measuredAt": 969.0, "deviceIsStill": false}, "at": 1000.0},
+          {"reading": "unknown", "at": 1000.0}
+        ]
+      },
+      "output": {
+        "messages": [
+          "Turn on Precise Location in Settings.",
+          "Turn on Precise Location in Settings.",
+          "Turn on Precise Location in Settings.",
+          "Turn on Precise Location in Settings."
+        ]
+      }
+    },
+    {
+      "name": "precise access follows the reading",
+      "call": "message",
+      "input": {
+        "access": "precise",
+        "queries": [
+          {
+            "reading": {"rawSpeed": 10.0, "measuredAt": 1000.0, "deviceIsStill": false},
+            "at": 1000.0
+          },
+          {
+            "reading": {"rawSpeed": -1.0, "measuredAt": 1000.0, "deviceIsStill": false},
+            "at": 1000.0
+          },
+          {"reading": {"rawSpeed": 10.0, "measuredAt": 969.0, "deviceIsStill": false}, "at": 1000.0},
+          {"reading": "unknown", "at": 1000.0}
+        ]
+      },
+      "output": {
+        "messages": [
+          "Location and speed available",
+          "Location found, no speed yet",
+          "Looking for your location",
+          "Looking for your location"
+        ]
+      }
+    },
+    {
+      "name": "a fresh speed has location and speed",
+      "call": "message",
+      "input": {
+        "access": "precise",
+        "queries": [
+          {
+            "reading": {"rawSpeed": 10.0, "measuredAt": 1000.0, "deviceIsStill": false},
+            "at": 1000.0
+          }
+        ]
+      },
+      "output": {"messages": ["Location and speed available"]}
+    },
+    {
+      "name": "a valid zero is a speed, though a pace shows none",
+      "call": "message",
+      "input": {
+        "access": "precise",
+        "queries": [
+          {"reading": {"rawSpeed": 0.0, "measuredAt": 1000.0, "deviceIsStill": false}, "at": 1000.0}
+        ]
+      },
+      "output": {"messages": ["Location and speed available"]}
+    },
+    {
+      "name": "a fix without a speed is location only",
+      "call": "message",
+      "input": {
+        "access": "precise",
+        "queries": [
+          {
+            "reading": {"rawSpeed": -1.0, "measuredAt": 1000.0, "deviceIsStill": false},
+            "at": 1000.0
+          }
+        ]
+      },
+      "output": {"messages": ["Location found, no speed yet"]}
+    },
+    {
+      "name": "a speed stops counting before the location does",
+      "call": "message",
+      "input": {
+        "access": "precise",
+        "queries": [
+          {"reading": {"rawSpeed": 10.0, "measuredAt": 995.0, "deviceIsStill": false}, "at": 1000.0},
+          {"reading": {"rawSpeed": 10.0, "measuredAt": 994.9, "deviceIsStill": false}, "at": 1000.0},
+          {
+            "reading": {"rawSpeed": 10.0, "measuredAt": 1000.0, "deviceIsStill": false},
+            "at": 1005.0
+          },
+          {
+            "reading": {"rawSpeed": 10.0, "measuredAt": 1000.0, "deviceIsStill": false},
+            "at": 1005.0000000000001
+          }
+        ]
+      },
+      "output": {
+        "messages": [
+          "Location and speed available",
+          "Location found, no speed yet",
+          "Location and speed available",
+          "Location found, no speed yet"
+        ]
+      }
+    },
+    {
+      "name": "a location counts for thirty seconds",
+      "call": "message",
+      "input": {
+        "access": "precise",
+        "queries": [
+          {"reading": {"rawSpeed": -1.0, "measuredAt": 970.0, "deviceIsStill": false}, "at": 1000.0},
+          {"reading": {"rawSpeed": -1.0, "measuredAt": 969.9, "deviceIsStill": false}, "at": 1000.0},
+          {
+            "reading": {"rawSpeed": -1.0, "measuredAt": 1000.0, "deviceIsStill": false},
+            "at": 1030.0
+          },
+          {
+            "reading": {"rawSpeed": -1.0, "measuredAt": 1000.0, "deviceIsStill": false},
+            "at": 1030.0000000000002
+          }
+        ]
+      },
+      "output": {
+        "messages": [
+          "Location found, no speed yet",
+          "Looking for your location",
+          "Location found, no speed yet",
+          "Looking for your location"
+        ]
+      }
+    },
+    {
+      "name": "an old speed is no location",
+      "call": "message",
+      "input": {
+        "access": "precise",
+        "queries": [
+          {"reading": {"rawSpeed": 10.0, "measuredAt": 969.9, "deviceIsStill": false}, "at": 1000.0}
+        ]
+      },
+      "output": {"messages": ["Looking for your location"]}
+    },
+    {
+      "name": "no reading yet is still looking",
+      "call": "message",
+      "input": {"access": "precise", "queries": [{"reading": "unknown", "at": 1000.0}]},
+      "output": {"messages": ["Looking for your location"]}
+    },
+    {
+      "name": "a low speed on a still device is a speed",
+      "call": "message",
+      "input": {
+        "access": "precise",
+        "queries": [
+          {"reading": {"rawSpeed": 0.6, "measuredAt": 1000.0, "deviceIsStill": true}, "at": 1000.0}
+        ]
+      },
+      "output": {"messages": ["Location and speed available"]}
+    },
+    {
+      "name": "minus zero is a speed, on a still device too",
+      "call": "message",
+      "input": {
+        "access": "precise",
+        "queries": [
+          {
+            "reading": {"rawSpeed": -0.0, "measuredAt": 1000.0, "deviceIsStill": false},
+            "at": 1000.0
+          },
+          {"reading": {"rawSpeed": -0.0, "measuredAt": 1000.0, "deviceIsStill": true}, "at": 1000.0}
+        ]
+      },
+      "output": {"messages": ["Location and speed available", "Location and speed available"]}
+    },
+    {
+      "name": "a speed that is not a number or infinite is none",
+      "call": "message",
+      "input": {
+        "access": "precise",
+        "queries": [
+          {
+            "reading": {"rawSpeed": "nan", "measuredAt": 1000.0, "deviceIsStill": false},
+            "at": 1000.0
+          },
+          {
+            "reading": {"rawSpeed": "inf", "measuredAt": 1000.0, "deviceIsStill": false},
+            "at": 1000.0
+          },
+          {
+            "reading": {"rawSpeed": "-inf", "measuredAt": 1000.0, "deviceIsStill": false},
+            "at": 1000.0
+          }
+        ]
+      },
+      "output": {
+        "messages": [
+          "Location found, no speed yet",
+          "Location found, no speed yet",
+          "Location found, no speed yet"
+        ]
+      }
+    },
+    {
+      "name": "a fix from the future counts as a fresh one",
+      "call": "message",
+      "input": {
+        "access": "precise",
+        "queries": [
+          {"reading": {"rawSpeed": 10.0, "measuredAt": 1000.0, "deviceIsStill": false}, "at": 990.0},
+          {"reading": {"rawSpeed": -1.0, "measuredAt": 1000.0, "deviceIsStill": false}, "at": 990.0}
+        ]
+      },
+      "output": {"messages": ["Location and speed available", "Location found, no speed yet"]}
+    },
+    {
+      "name": "a time that is not a number is neither current nor placed",
+      "call": "message",
+      "input": {
+        "access": "precise",
+        "queries": [
+          {"reading": {"rawSpeed": 10.0, "measuredAt": 1000.0, "deviceIsStill": false}, "at": "nan"},
+          {"reading": {"rawSpeed": 10.0, "measuredAt": "nan", "deviceIsStill": false}, "at": 1000.0}
+        ]
+      },
+      "output": {"messages": ["Looking for your location", "Looking for your location"]}
+    },
+    {
+      "name": "a fix infinitely old is no location, and one infinitely ahead is current",
+      "call": "message",
+      "input": {
+        "access": "precise",
+        "queries": [
+          {
+            "reading": {"rawSpeed": 10.0, "measuredAt": "-inf", "deviceIsStill": false},
+            "at": 1000.0
+          },
+          {"reading": {"rawSpeed": 10.0, "measuredAt": 1000.0, "deviceIsStill": false}, "at": "inf"},
+          {"reading": {"rawSpeed": 10.0, "measuredAt": "inf", "deviceIsStill": false}, "at": 1000.0},
+          {
+            "reading": {"rawSpeed": 10.0, "measuredAt": 1000.0, "deviceIsStill": false},
+            "at": "-inf"
+          }
+        ]
+      },
+      "output": {
+        "messages": [
+          "Looking for your location",
+          "Looking for your location",
+          "Location and speed available",
+          "Location and speed available"
+        ]
+      }
+    },
+    {
+      "name": "the unknown reading is a location only at its own distant time",
+      "call": "message",
+      "input": {
+        "access": "precise",
+        "queries": [
+          {"reading": "unknown", "at": -63114076800.0},
+          {"reading": "unknown", "at": -63114076770.0},
+          {"reading": "unknown", "at": -63114076769.99999}
+        ]
+      },
+      "output": {
+        "messages": [
+          "Location found, no speed yet",
+          "Location found, no speed yet",
+          "Looking for your location"
+        ]
+      }
+    },
+    {
+      "name": "a fix of December 2026 at its limits and just past them",
+      "call": "message",
+      "input": {
+        "access": "precise",
+        "queries": [
+          {
+            "reading": {
+              "rawSpeed": 241.66666666666666,
+              "measuredAt": 818496000.3,
+              "deviceIsStill": false
+            },
+            "at": 818496005.3
+          },
+          {
+            "reading": {
+              "rawSpeed": 241.66666666666666,
+              "measuredAt": 818496000.3,
+              "deviceIsStill": false
+            },
+            "at": 818496005.4
+          },
+          {
+            "reading": {
+              "rawSpeed": 241.66666666666666,
+              "measuredAt": 818496000.3,
+              "deviceIsStill": false
+            },
+            "at": 818496030.3
+          },
+          {
+            "reading": {
+              "rawSpeed": 241.66666666666666,
+              "measuredAt": 818496000.3,
+              "deviceIsStill": false
+            },
+            "at": 818496030.4
+          }
+        ]
+      },
+      "output": {
+        "messages": [
+          "Location and speed available",
+          "Location found, no speed yet",
+          "Location found, no speed yet",
+          "Looking for your location"
+        ]
+      }
+    }
+  ]
+}

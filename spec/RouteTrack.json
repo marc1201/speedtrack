@@ -1,0 +1,1207 @@
+{
+  "about": "Golden vectors of App/RouteTrack.swift, written by Tests/RouteTrackVectorTests.swift and checked by it and by android/logic. Not to be edited: WRITE_SPEC=1 ci/local-check.sh writes them again.",
+  "cases": [
+    {
+      "name": "the constants",
+      "call": "constants",
+      "input": {},
+      "output": {"worstAccuracy": 50.0, "minimumStep": 10.0, "pointLimit": 5000}
+    },
+    {
+      "name": "distances along the surface",
+      "call": "distance",
+      "input": {
+        "pairs": [
+          [[0.0, 0.0], [1.0, 0.0]],
+          [[0.0, 0.0], [0.0, 0.0]],
+          [[0.0, 179.9995], [0.0, -179.9995]],
+          [[0.0, 0.0], [8e-05, 0.0]],
+          [[0.0, 0.0], [0.0001, 0.0]],
+          [[0.0, 0.0], [5e-05, 0.0]],
+          [[38.7223, -9.1393], [41.1579, -8.6291]],
+          [[41.1579, -8.6291], [38.7223, -9.1393]],
+          [[60.0, 10.0], [60.0, 11.0]],
+          [[-33.9, 18.4], [-34.0, 18.5]]
+        ]
+      },
+      "output": {
+        "distances": [
+          111194.92664455874,
+          0.0,
+          111.19492664441468,
+          8.8955941315647,
+          11.119492664455874,
+          5.559746332227937,
+          274295.50573319977,
+          274295.50573319977,
+          55596.934071140866,
+          14447.262311110755
+        ]
+      },
+      "tolerance": 1e-09
+    },
+    {
+      "name": "distances at the edges",
+      "call": "distance",
+      "input": {
+        "pairs": [
+          [[0.0, 0.0], [0.0, 180.0]],
+          [[90.0, 0.0], [-90.0, 0.0]],
+          [[90.0, 0.0], [90.0, 180.0]],
+          [[0.0, 190.0], [0.0, -170.0]],
+          [[-0.0, -0.0], [0.0, 0.0]],
+          [["nan", 0.0], [0.0, 0.0]],
+          [[0.0, 0.0], [0.0, "nan"]],
+          [["inf", 0.0], [0.0, 0.0]],
+          [[0.0, 0.0], [0.0, "-inf"]]
+        ]
+      },
+      "output": {
+        "distances": [
+          20015086.79602057,
+          20015086.79602057,
+          7.802224757367787e-10,
+          1.5604449514735575e-09,
+          0.0,
+          20015086.79602057,
+          20015086.79602057,
+          20015086.79602057,
+          20015086.79602057
+        ]
+      },
+      "tolerance": 1e-09
+    },
+    {
+      "name": "nothing is recorded before start or while paused",
+      "call": "steps",
+      "input": {
+        "steps": [
+          {"record": {"position": [0.0, 0.0], "speed": 0.0, "altitude": 0.0}, "accuracy": 5.0},
+          {"record": {"position": [0.001, 0.0], "speed": 1.0, "altitude": 10.0}, "accuracy": 5.0},
+          {"record": {"position": [0.002, 0.0], "speed": 2.0, "altitude": 20.0}, "accuracy": 5.0},
+          {"record": {"position": [0.003, 0.0], "speed": 3.0, "altitude": 30.0}, "accuracy": 5.0},
+          {"state": true},
+          {"start": 818000000.0},
+          {"record": {"position": [0.0, 0.0], "speed": 0.0, "altitude": 0.0}, "accuracy": 5.0},
+          {"record": {"position": [0.001, 0.0], "speed": 1.0, "altitude": 10.0}, "accuracy": 5.0},
+          {"pause": true},
+          {"record": {"position": [0.002, 0.0], "speed": 2.0, "altitude": 20.0}, "accuracy": 5.0},
+          {"record": {"position": [0.003, 0.0], "speed": 3.0, "altitude": 30.0}, "accuracy": 5.0},
+          {"state": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          null,
+          null,
+          {"state": "off", "startedAt": null, "revision": 0, "hasPath": false, "segments": []},
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          {
+            "state": "paused",
+            "startedAt": 818000000.0,
+            "revision": 2,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.0, 0.0], "speed": 0.0, "altitude": 0.0},
+                {"position": [0.001, 0.0], "speed": 1.0, "altitude": 10.0}
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a pause leaves a gap the line does not cross",
+      "call": "steps",
+      "input": {
+        "steps": [
+          {"start": 818000000.0},
+          {"record": {"position": [0.0, 0.0], "speed": 0.0, "altitude": 0.0}, "accuracy": 5.0},
+          {"record": {"position": [0.001, 0.0], "speed": 1.0, "altitude": 10.0}, "accuracy": 5.0},
+          {"pause": true},
+          {"resume": true},
+          {"state": true},
+          {"record": {"position": [0.005, 0.0], "speed": 5.0, "altitude": 50.0}, "accuracy": 5.0},
+          {"record": {"position": [0.006, 0.0], "speed": 6.0, "altitude": 60.0}, "accuracy": 5.0},
+          {"state": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          {
+            "state": "recording",
+            "startedAt": 818000000.0,
+            "revision": 2,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.0, 0.0], "speed": 0.0, "altitude": 0.0},
+                {"position": [0.001, 0.0], "speed": 1.0, "altitude": 10.0}
+              ],
+              []
+            ]
+          },
+          null,
+          null,
+          {
+            "state": "recording",
+            "startedAt": 818000000.0,
+            "revision": 4,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.0, 0.0], "speed": 0.0, "altitude": 0.0},
+                {"position": [0.001, 0.0], "speed": 1.0, "altitude": 10.0}
+              ],
+              [
+                {"position": [0.005, 0.0], "speed": 5.0, "altitude": 50.0},
+                {"position": [0.006, 0.0], "speed": 6.0, "altitude": 60.0}
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a pause without points before it adds no empty stretch",
+      "call": "steps",
+      "input": {
+        "steps": [
+          {"start": 818000000.0},
+          {"pause": true},
+          {"resume": true},
+          {"record": {"position": [0.0, 0.0], "speed": 0.0, "altitude": 0.0}, "accuracy": 5.0},
+          {"record": {"position": [0.001, 0.0], "speed": 1.0, "altitude": 10.0}, "accuracy": 5.0},
+          {"state": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          {
+            "state": "recording",
+            "startedAt": 818000000.0,
+            "revision": 2,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.0, 0.0], "speed": 0.0, "altitude": 0.0},
+                {"position": [0.001, 0.0], "speed": 1.0, "altitude": 10.0}
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "stop removes the path and start begins anew",
+      "call": "steps",
+      "input": {
+        "steps": [
+          {"start": 818000000.0},
+          {"record": {"position": [0.0, 0.0], "speed": 0.0, "altitude": 0.0}, "accuracy": 5.0},
+          {"record": {"position": [0.001, 0.0], "speed": 1.0, "altitude": 10.0}, "accuracy": 5.0},
+          {"record": {"position": [0.002, 0.0], "speed": 2.0, "altitude": 20.0}, "accuracy": 5.0},
+          {"state": true},
+          {"stop": true},
+          {"state": true},
+          {"start": 818000100.0},
+          {"record": {"position": [0.007, 0.0], "speed": 7.0, "altitude": 70.0}, "accuracy": 5.0},
+          {"state": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          null,
+          null,
+          {
+            "state": "recording",
+            "startedAt": 818000000.0,
+            "revision": 3,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.0, 0.0], "speed": 0.0, "altitude": 0.0},
+                {"position": [0.001, 0.0], "speed": 1.0, "altitude": 10.0},
+                {"position": [0.002, 0.0], "speed": 2.0, "altitude": 20.0}
+              ]
+            ]
+          },
+          null,
+          {"state": "off", "startedAt": null, "revision": 4, "hasPath": false, "segments": []},
+          null,
+          null,
+          {
+            "state": "recording",
+            "startedAt": 818000100.0,
+            "revision": 5,
+            "hasPath": false,
+            "segments": [[{"position": [0.007, 0.0], "speed": 7.0, "altitude": 70.0}]]
+          }
+        ]
+      }
+    },
+    {
+      "name": "poor and invalid fixes are left out",
+      "call": "steps",
+      "input": {
+        "steps": [
+          {"start": 818000000.0},
+          {"record": {"position": [0.0, 0.0], "speed": null, "altitude": null}, "accuracy": 50.0},
+          {"record": {"position": [0.001, 0.0], "speed": null, "altitude": null}, "accuracy": 51.0},
+          {"record": {"position": [0.002, 0.0], "speed": null, "altitude": null}, "accuracy": -1.0},
+          {"record": {"position": [0.003, 0.0], "speed": null, "altitude": null}, "accuracy": 0.0},
+          {
+            "record": {"position": [0.004, 0.0], "speed": null, "altitude": null},
+            "accuracy": 50.00000000000001
+          },
+          {"record": {"position": [0.005, 0.0], "speed": null, "altitude": null}, "accuracy": -0.0},
+          {"record": {"position": [0.006, 0.0], "speed": null, "altitude": null}, "accuracy": "nan"},
+          {"record": {"position": [0.007, 0.0], "speed": null, "altitude": null}, "accuracy": "inf"},
+          {
+            "record": {"position": [0.008, 0.0], "speed": null, "altitude": null},
+            "accuracy": "-inf"
+          },
+          {
+            "record": {"position": [0.009, 0.0], "speed": null, "altitude": null},
+            "accuracy": 49.99999999999999
+          },
+          {"record": {"position": [0.01, 0.0], "speed": null, "altitude": null}, "accuracy": 5e-324},
+          {"state": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          {
+            "state": "recording",
+            "startedAt": 818000000.0,
+            "revision": 3,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.0, 0.0], "speed": null, "altitude": null},
+                {"position": [0.009, 0.0], "speed": null, "altitude": null},
+                {"position": [0.01, 0.0], "speed": null, "altitude": null}
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a fix closer than the step to the last point is left out",
+      "call": "steps",
+      "input": {
+        "steps": [
+          {"start": 818000000.0},
+          {"record": {"position": [0.0, 0.0], "speed": null, "altitude": null}, "accuracy": 5.0},
+          {"record": {"position": [8e-05, 0.0], "speed": null, "altitude": null}, "accuracy": 5.0},
+          {"record": {"position": [0.0001, 0.0], "speed": null, "altitude": null}, "accuracy": 5.0},
+          {"record": {"position": [0.0001, 0.0], "speed": null, "altitude": null}, "accuracy": 5.0},
+          {
+            "record": {"position": [0.0001898, 0.0], "speed": null, "altitude": null},
+            "accuracy": 5.0
+          },
+          {
+            "record": {"position": [0.0001901, 0.0], "speed": null, "altitude": null},
+            "accuracy": 5.0
+          },
+          {"state": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          {
+            "state": "recording",
+            "startedAt": 818000000.0,
+            "revision": 3,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.0, 0.0], "speed": null, "altitude": null},
+                {"position": [0.0001, 0.0], "speed": null, "altitude": null},
+                {"position": [0.0001901, 0.0], "speed": null, "altitude": null}
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "the step counts from the last point kept, not the last fix",
+      "call": "steps",
+      "input": {
+        "steps": [
+          {"start": 818000000.0},
+          {"record": {"position": [0.0, 0.0], "speed": null, "altitude": null}, "accuracy": 5.0},
+          {"record": {"position": [5e-05, 0.0], "speed": null, "altitude": null}, "accuracy": 5.0},
+          {"record": {"position": [8e-05, 0.0], "speed": null, "altitude": null}, "accuracy": 5.0},
+          {"record": {"position": [0.0001, 0.0], "speed": null, "altitude": null}, "accuracy": 5.0},
+          {"state": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          {
+            "state": "recording",
+            "startedAt": 818000000.0,
+            "revision": 2,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.0, 0.0], "speed": null, "altitude": null},
+                {"position": [0.0001, 0.0], "speed": null, "altitude": null}
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "the first fix of a stretch is kept however close",
+      "call": "steps",
+      "input": {
+        "steps": [
+          {"start": 818000000.0},
+          {"record": {"position": [0.0, 0.0], "speed": null, "altitude": null}, "accuracy": 5.0},
+          {"record": {"position": [0.001, 0.0], "speed": null, "altitude": null}, "accuracy": 5.0},
+          {"pause": true},
+          {"resume": true},
+          {"record": {"position": [0.001, 0.0], "speed": null, "altitude": null}, "accuracy": 5.0},
+          {"record": {"position": [0.00105, 0.0], "speed": null, "altitude": null}, "accuracy": 5.0},
+          {"state": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          {
+            "state": "recording",
+            "startedAt": 818000000.0,
+            "revision": 3,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.0, 0.0], "speed": null, "altitude": null},
+                {"position": [0.001, 0.0], "speed": null, "altitude": null}
+              ],
+              [{"position": [0.001, 0.0], "speed": null, "altitude": null}]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "each point keeps its speed and altitude",
+      "call": "steps",
+      "input": {
+        "steps": [
+          {"start": 818000000.0},
+          {"record": {"position": [0.0, 0.0], "speed": 250.0, "altitude": 10000.0}, "accuracy": 5.0},
+          {"record": {"position": [0.01, 0.0], "speed": null, "altitude": null}, "accuracy": 5.0},
+          {"record": {"position": [0.02, 0.0], "speed": "nan", "altitude": "-inf"}, "accuracy": 5.0},
+          {"record": {"position": [0.03, 0.0], "speed": -0.0, "altitude": -0.0}, "accuracy": 5.0},
+          {"record": {"position": [0.04, 0.0], "speed": -1.0, "altitude": -430.0}, "accuracy": 5.0},
+          {"state": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          {
+            "state": "recording",
+            "startedAt": 818000000.0,
+            "revision": 5,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.0, 0.0], "speed": 250.0, "altitude": 10000.0},
+                {"position": [0.01, 0.0], "speed": null, "altitude": null},
+                {"position": [0.02, 0.0], "speed": "nan", "altitude": "-inf"},
+                {"position": [0.03, 0.0], "speed": -0.0, "altitude": -0.0},
+                {"position": [0.04, 0.0], "speed": -1.0, "altitude": -430.0}
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "the revision moves only when the path changes",
+      "call": "steps",
+      "input": {
+        "steps": [
+          {"start": 818000000.0},
+          {"record": {"position": [0.0, 0.0], "speed": 0.0, "altitude": 0.0}, "accuracy": 5.0},
+          {"state": true},
+          {"record": {"position": [0.0, 0.0], "speed": 0.0, "altitude": 0.0}, "accuracy": 5.0},
+          {"pause": true},
+          {"resume": true},
+          {"state": true},
+          {"record": {"position": [0.001, 0.0], "speed": 1.0, "altitude": 10.0}, "accuracy": 5.0},
+          {"state": true},
+          {"stop": true},
+          {"state": true},
+          {"stop": true},
+          {"state": true},
+          {"start": 818000060.0},
+          {"state": true},
+          {"pause": true},
+          {"stop": true},
+          {"state": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          {
+            "state": "recording",
+            "startedAt": 818000000.0,
+            "revision": 1,
+            "hasPath": false,
+            "segments": [[{"position": [0.0, 0.0], "speed": 0.0, "altitude": 0.0}]]
+          },
+          null,
+          null,
+          null,
+          {
+            "state": "recording",
+            "startedAt": 818000000.0,
+            "revision": 1,
+            "hasPath": false,
+            "segments": [[{"position": [0.0, 0.0], "speed": 0.0, "altitude": 0.0}], []]
+          },
+          null,
+          {
+            "state": "recording",
+            "startedAt": 818000000.0,
+            "revision": 2,
+            "hasPath": false,
+            "segments": [
+              [{"position": [0.0, 0.0], "speed": 0.0, "altitude": 0.0}],
+              [{"position": [0.001, 0.0], "speed": 1.0, "altitude": 10.0}]
+            ]
+          },
+          null,
+          {"state": "off", "startedAt": null, "revision": 3, "hasPath": false, "segments": []},
+          null,
+          {"state": "off", "startedAt": null, "revision": 3, "hasPath": false, "segments": []},
+          null,
+          {
+            "state": "recording",
+            "startedAt": 818000060.0,
+            "revision": 3,
+            "hasPath": false,
+            "segments": [[]]
+          },
+          null,
+          null,
+          {"state": "off", "startedAt": null, "revision": 4, "hasPath": false, "segments": []}
+        ]
+      }
+    },
+    {
+      "name": "start, pause, resume and stop act only in their state",
+      "call": "steps",
+      "input": {
+        "steps": [
+          {"pause": true},
+          {"resume": true},
+          {"stop": true},
+          {"state": true},
+          {"start": 818000000.0},
+          {"start": 818000050.0},
+          {"resume": true},
+          {"state": true},
+          {"record": {"position": [0.0, 0.0], "speed": 0.0, "altitude": 0.0}, "accuracy": 5.0},
+          {"pause": true},
+          {"pause": true},
+          {"start": 818000099.0},
+          {"state": true},
+          {"record": {"position": [0.001, 0.0], "speed": 1.0, "altitude": 10.0}, "accuracy": 5.0},
+          {"resume": true},
+          {"resume": true},
+          {"state": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          null,
+          {"state": "off", "startedAt": null, "revision": 0, "hasPath": false, "segments": []},
+          null,
+          null,
+          null,
+          {
+            "state": "recording",
+            "startedAt": 818000000.0,
+            "revision": 0,
+            "hasPath": false,
+            "segments": [[]]
+          },
+          null,
+          null,
+          null,
+          null,
+          {
+            "state": "paused",
+            "startedAt": 818000000.0,
+            "revision": 1,
+            "hasPath": false,
+            "segments": [[{"position": [0.0, 0.0], "speed": 0.0, "altitude": 0.0}]]
+          },
+          null,
+          null,
+          null,
+          {
+            "state": "recording",
+            "startedAt": 818000000.0,
+            "revision": 1,
+            "hasPath": false,
+            "segments": [[{"position": [0.0, 0.0], "speed": 0.0, "altitude": 0.0}], []]
+          }
+        ]
+      }
+    },
+    {
+      "name": "stop while paused removes the path",
+      "call": "steps",
+      "input": {
+        "steps": [
+          {"start": 818000000.0},
+          {"record": {"position": [0.0, 0.0], "speed": 0.0, "altitude": 0.0}, "accuracy": 5.0},
+          {"record": {"position": [0.001, 0.0], "speed": 1.0, "altitude": 10.0}, "accuracy": 5.0},
+          {"pause": true},
+          {"stop": true},
+          {"state": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          {"state": "off", "startedAt": null, "revision": 3, "hasPath": false, "segments": []}
+        ]
+      }
+    },
+    {
+      "name": "every pause after points starts a stretch of its own",
+      "call": "steps",
+      "input": {
+        "steps": [
+          {"start": 818000000.0},
+          {"record": {"position": [0.0, 0.0], "speed": 0.0, "altitude": 0.0}, "accuracy": 5.0},
+          {"record": {"position": [0.001, 0.0], "speed": 1.0, "altitude": 10.0}, "accuracy": 5.0},
+          {"pause": true},
+          {"resume": true},
+          {"record": {"position": [0.005, 0.0], "speed": 5.0, "altitude": 50.0}, "accuracy": 5.0},
+          {"pause": true},
+          {"resume": true},
+          {"record": {"position": [0.009, 0.0], "speed": 9.0, "altitude": 90.0}, "accuracy": 5.0},
+          {"record": {"position": [0.01, 0.0], "speed": 10.0, "altitude": 100.0}, "accuracy": 5.0},
+          {"pause": true},
+          {"resume": true},
+          {"state": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          {
+            "state": "recording",
+            "startedAt": 818000000.0,
+            "revision": 5,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.0, 0.0], "speed": 0.0, "altitude": 0.0},
+                {"position": [0.001, 0.0], "speed": 1.0, "altitude": 10.0}
+              ],
+              [{"position": [0.005, 0.0], "speed": 5.0, "altitude": 50.0}],
+              [
+                {"position": [0.009, 0.0], "speed": 9.0, "altitude": 90.0},
+                {"position": [0.01, 0.0], "speed": 10.0, "altitude": 100.0}
+              ],
+              []
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a pause right after another leaves one empty stretch",
+      "call": "steps",
+      "input": {
+        "steps": [
+          {"start": 818000000.0},
+          {"record": {"position": [0.0, 0.0], "speed": 0.0, "altitude": 0.0}, "accuracy": 5.0},
+          {"record": {"position": [0.001, 0.0], "speed": 1.0, "altitude": 10.0}, "accuracy": 5.0},
+          {"pause": true},
+          {"resume": true},
+          {"pause": true},
+          {"resume": true},
+          {"state": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          {
+            "state": "recording",
+            "startedAt": 818000000.0,
+            "revision": 2,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.0, 0.0], "speed": 0.0, "altitude": 0.0},
+                {"position": [0.001, 0.0], "speed": 1.0, "altitude": 10.0}
+              ],
+              []
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "single points in each stretch draw no line",
+      "call": "steps",
+      "input": {
+        "steps": [
+          {"start": 818000000.0},
+          {"record": {"position": [0.0, 0.0], "speed": 0.0, "altitude": 0.0}, "accuracy": 5.0},
+          {"pause": true},
+          {"resume": true},
+          {"record": {"position": [0.005, 0.0], "speed": 5.0, "altitude": 50.0}, "accuracy": 5.0},
+          {"state": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          {
+            "state": "recording",
+            "startedAt": 818000000.0,
+            "revision": 2,
+            "hasPath": false,
+            "segments": [
+              [{"position": [0.0, 0.0], "speed": 0.0, "altitude": 0.0}],
+              [{"position": [0.005, 0.0], "speed": 5.0, "altitude": 50.0}]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a fix that is not a number is kept, and so is the next, half the world away",
+      "call": "steps",
+      "input": {
+        "steps": [
+          {"start": 818000000.0},
+          {"record": {"position": ["nan", 0.0], "speed": null, "altitude": null}, "accuracy": 5.0},
+          {"record": {"position": [0.0, 0.0], "speed": null, "altitude": null}, "accuracy": 5.0},
+          {"record": {"position": [0.0, 0.0], "speed": null, "altitude": null}, "accuracy": 5.0},
+          {"record": {"position": [0.0, "inf"], "speed": null, "altitude": null}, "accuracy": 5.0},
+          {"record": {"position": [1e-05, "inf"], "speed": null, "altitude": null}, "accuracy": 5.0},
+          {"state": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          {
+            "state": "recording",
+            "startedAt": 818000000.0,
+            "revision": 4,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": ["nan", 0.0], "speed": null, "altitude": null},
+                {"position": [0.0, 0.0], "speed": null, "altitude": null},
+                {"position": [0.0, "inf"], "speed": null, "altitude": null},
+                {"position": [1e-05, "inf"], "speed": null, "altitude": null}
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a long path is thinned but keeps its ends",
+      "call": "steps",
+      "input": {
+        "steps": [
+          {"start": 818000000.0},
+          {"recordSteps": [0, 99]},
+          {"pause": true},
+          {"resume": true},
+          {"recordSteps": [200, 5100]},
+          {"runs": true},
+          {"recordSteps": [5101, 5102]},
+          {"runs": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          {"revision": 5001, "runs": [[[0, 2, 50], [99, 0, 1]], [[200, 2, 2451]]]},
+          null,
+          {"revision": 5003, "runs": [[[0, 2, 50], [99, 0, 1]], [[200, 2, 2451], [5101, 1, 2]]]}
+        ]
+      }
+    },
+    {
+      "name": "the limit itself is kept whole",
+      "call": "steps",
+      "input": {
+        "steps": [
+          {"start": 818000000.0},
+          {"recordSteps": [0, 4999]},
+          {"runs": true},
+          {"recordSteps": [5000, 5000]},
+          {"runs": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          {"revision": 5000, "runs": [[[0, 1, 5000]]]},
+          null,
+          {"revision": 5001, "runs": [[[0, 2, 2501]]]}
+        ]
+      }
+    },
+    {
+      "name": "thinning keeps stretches of one or two points whole",
+      "call": "steps",
+      "input": {
+        "steps": [
+          {"start": 818000000.0},
+          {"recordSteps": [0, 0]},
+          {"pause": true},
+          {"resume": true},
+          {"recordSteps": [10, 11]},
+          {"pause": true},
+          {"resume": true},
+          {"recordSteps": [20, 22]},
+          {"pause": true},
+          {"resume": true},
+          {"recordSteps": [30, 33]},
+          {"pause": true},
+          {"resume": true},
+          {"recordSteps": [100, 5090]},
+          {"runs": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          {
+            "revision": 5001,
+            "runs": [
+              [[0, 0, 1]],
+              [[10, 1, 2]],
+              [[20, 2, 2]],
+              [[30, 2, 2], [33, 0, 1]],
+              [[100, 2, 2496]]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "thinning again halves the older part again",
+      "call": "steps",
+      "input": {
+        "steps": [
+          {"start": 818000000.0},
+          {"recordSteps": [0, 5000]},
+          {"runs": true},
+          {"recordSteps": [5001, 7500]},
+          {"runs": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          {"revision": 5001, "runs": [[[0, 2, 2501]]]},
+          null,
+          {"revision": 7501, "runs": [[[0, 4, 1251], [5002, 2, 1250]]]}
+        ]
+      }
+    },
+    {
+      "name": "a finished path is drawn but not recorded",
+      "call": "steps",
+      "input": {
+        "finished": [
+          [
+            {"position": [0.0, 0.0], "speed": null, "altitude": null},
+            {"position": [0.001, 0.0], "speed": null, "altitude": null}
+          ],
+          [{"position": [0.005, 0.0], "speed": null, "altitude": null}]
+        ],
+        "steps": [
+          {"state": true},
+          {"record": {"position": [0.009, 0.0], "speed": 9.0, "altitude": 90.0}, "accuracy": 5.0},
+          {"pause": true},
+          {"resume": true},
+          {"stop": true},
+          {"state": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          {
+            "state": "off",
+            "startedAt": null,
+            "revision": 0,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.0, 0.0], "speed": null, "altitude": null},
+                {"position": [0.001, 0.0], "speed": null, "altitude": null}
+              ],
+              [{"position": [0.005, 0.0], "speed": null, "altitude": null}]
+            ]
+          },
+          null,
+          null,
+          null,
+          null,
+          {
+            "state": "off",
+            "startedAt": null,
+            "revision": 0,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.0, 0.0], "speed": null, "altitude": null},
+                {"position": [0.001, 0.0], "speed": null, "altitude": null}
+              ],
+              [{"position": [0.005, 0.0], "speed": null, "altitude": null}]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a finished path keeps its empty stretches",
+      "call": "steps",
+      "input": {
+        "finished": [
+          [],
+          [
+            {"position": [0.0, 0.0], "speed": null, "altitude": null},
+            {"position": [0.001, 0.0], "speed": null, "altitude": null}
+          ],
+          []
+        ],
+        "steps": [{"state": true}]
+      },
+      "output": {
+        "steps": [
+          {
+            "state": "off",
+            "startedAt": null,
+            "revision": 0,
+            "hasPath": true,
+            "segments": [
+              [],
+              [
+                {"position": [0.0, 0.0], "speed": null, "altitude": null},
+                {"position": [0.001, 0.0], "speed": null, "altitude": null}
+              ],
+              []
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "an empty finished path has no line",
+      "call": "steps",
+      "input": {"finished": [], "steps": [{"state": true}, {"start": 818000000.0}, {"state": true}]},
+      "output": {
+        "steps": [
+          {"state": "off", "startedAt": null, "revision": 0, "hasPath": false, "segments": []},
+          null,
+          {
+            "state": "recording",
+            "startedAt": 818000000.0,
+            "revision": 0,
+            "hasPath": false,
+            "segments": [[]]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a finished path that starts is replaced",
+      "call": "steps",
+      "input": {
+        "finished": [
+          [
+            {"position": [0.0, 0.0], "speed": null, "altitude": null},
+            {"position": [0.001, 0.0], "speed": null, "altitude": null}
+          ]
+        ],
+        "steps": [
+          {"start": 818000000.0},
+          {"state": true},
+          {"record": {"position": [0.005, 0.0], "speed": 5.0, "altitude": 50.0}, "accuracy": 5.0},
+          {"record": {"position": [0.006, 0.0], "speed": 6.0, "altitude": 60.0}, "accuracy": 5.0},
+          {"state": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          {
+            "state": "recording",
+            "startedAt": 818000000.0,
+            "revision": 0,
+            "hasPath": false,
+            "segments": [[]]
+          },
+          null,
+          null,
+          {
+            "state": "recording",
+            "startedAt": 818000000.0,
+            "revision": 2,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.005, 0.0], "speed": 5.0, "altitude": 50.0},
+                {"position": [0.006, 0.0], "speed": 6.0, "altitude": 60.0}
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a finished path counts towards the limit until the first thinning",
+      "call": "steps",
+      "input": {
+        "finishedSteps": [[0, 4997]],
+        "steps": [
+          {"runs": true},
+          {"start": 818000000.0},
+          {"recordSteps": [10000, 10002]},
+          {"state": true},
+          {"recordSteps": [10003, 10004]},
+          {"state": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          {"revision": 0, "runs": [[[0, 1, 4998]]]},
+          null,
+          null,
+          {
+            "state": "recording",
+            "startedAt": 818000000.0,
+            "revision": 3,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [10.0, 0.0], "speed": 10000.0, "altitude": 100000.0},
+                {"position": [10.002, 0.0], "speed": 10002.0, "altitude": 100020.0}
+              ]
+            ]
+          },
+          null,
+          {
+            "state": "recording",
+            "startedAt": 818000000.0,
+            "revision": 5,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [10.0, 0.0], "speed": 10000.0, "altitude": 100000.0},
+                {"position": [10.002, 0.0], "speed": 10002.0, "altitude": 100020.0},
+                {"position": [10.003, 0.0], "speed": 10003.0, "altitude": 100030.0},
+                {"position": [10.004, 0.0], "speed": 10004.0, "altitude": 100040.0}
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a start keeps the fraction of its time",
+      "call": "steps",
+      "input": {
+        "steps": [{"start": 818000000.123}, {"state": true}, {"stop": true}, {"state": true}]
+      },
+      "output": {
+        "steps": [
+          null,
+          {
+            "state": "recording",
+            "startedAt": 818000000.123,
+            "revision": 0,
+            "hasPath": false,
+            "segments": [[]]
+          },
+          null,
+          {"state": "off", "startedAt": null, "revision": 1, "hasPath": false, "segments": []}
+        ]
+      }
+    },
+    {
+      "name": "points are equal when their fields are, as numbers",
+      "call": "equality",
+      "input": {
+        "pairs": [
+          [
+            {"position": [1.0, 2.0], "speed": 3.0, "altitude": 4.0},
+            {"position": [1.0, 2.0], "speed": 3.0, "altitude": 4.0}
+          ],
+          [
+            {"position": [-0.0, 0.0], "speed": 0.0, "altitude": -0.0},
+            {"position": [0.0, -0.0], "speed": -0.0, "altitude": 0.0}
+          ],
+          [
+            {"position": [1.0, 2.0], "speed": null, "altitude": null},
+            {"position": [1.0, 2.0], "speed": null, "altitude": null}
+          ],
+          [
+            {"position": [1.0, 2.0], "speed": null, "altitude": null},
+            {"position": [1.0, 2.0], "speed": 0.0, "altitude": null}
+          ],
+          [
+            {"position": [1.0, 2.0], "speed": null, "altitude": 0.0},
+            {"position": [1.0, 2.0], "speed": null, "altitude": null}
+          ],
+          [
+            {"position": [1.0, 2.0], "speed": "nan", "altitude": null},
+            {"position": [1.0, 2.0], "speed": "nan", "altitude": null}
+          ],
+          [
+            {"position": ["nan", 2.0], "speed": null, "altitude": null},
+            {"position": ["nan", 2.0], "speed": null, "altitude": null}
+          ],
+          [
+            {"position": [1.0, 2.0], "speed": null, "altitude": "inf"},
+            {"position": [1.0, 2.0], "speed": null, "altitude": "inf"}
+          ],
+          [
+            {"position": [1.0, 2.0], "speed": 3.0, "altitude": null},
+            {"position": [1.0, 2.0], "speed": 4.0, "altitude": null}
+          ],
+          [
+            {"position": [1.0, 2.0], "speed": null, "altitude": null},
+            {"position": [1.0, 3.0], "speed": null, "altitude": null}
+          ]
+        ]
+      },
+      "output": {"equal": [true, true, true, false, false, false, false, true, false, false]}
+    }
+  ]
+}

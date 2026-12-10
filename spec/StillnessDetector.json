@@ -1,0 +1,148 @@
+{
+  "about": "Golden vectors of App/StillnessDetector.swift, written by Tests/StillnessDetectorVectorTests.swift and checked by it and by android/logic. Not to be edited: WRITE_SPEC=1 ci/local-check.sh writes them again.",
+  "cases": [
+    {
+      "name": "the constants",
+      "call": "constants",
+      "input": {},
+      "output": {"threshold": 0.03, "holdTime": 2.0}
+    },
+    {
+      "name": "nothing recorded is not still",
+      "call": "steps",
+      "input": {"steps": [{"isStill": 1000.0}]},
+      "output": {"steps": [false]}
+    },
+    {
+      "name": "still only after the hold time",
+      "call": "steps",
+      "input": {
+        "steps": [
+          {"record": [0.0, 0.0, 0.0], "at": 1000.0},
+          {"record": [0.01, 0.0, 0.0], "at": 1001.0},
+          {"isStill": 1001.9},
+          {"isStill": 1002.0}
+        ]
+      },
+      "output": {"steps": [null, null, false, true]}
+    },
+    {
+      "name": "movement restarts the hold time",
+      "call": "steps",
+      "input": {
+        "steps": [
+          {"record": [0.0, 0.0, 0.0], "at": 1000.0},
+          {"record": [0.0, 0.5, 0.0], "at": 1001.0},
+          {"record": [0.0, 0.0, 0.0], "at": 1001.1},
+          {"isStill": 1002.5},
+          {"isStill": 1003.1}
+        ]
+      },
+      "output": {"steps": [null, null, null, false, true]}
+    },
+    {
+      "name": "movement counts across all three axes",
+      "call": "steps",
+      "input": {
+        "steps": [
+          {"record": [0.0, 0.0, 0.0], "at": 1000.0},
+          {"record": [0.02, 0.02, 0.02], "at": 1001.0},
+          {"isStill": 1002.5}
+        ]
+      },
+      "output": {"steps": [null, null, false]}
+    },
+    {
+      "name": "movement against the axes counts too",
+      "call": "steps",
+      "input": {
+        "steps": [
+          {"record": [0.0, 0.0, 0.0], "at": 1000.0},
+          {"record": [-0.02, -0.02, -0.02], "at": 1001.0},
+          {"isStill": 1002.5}
+        ]
+      },
+      "output": {"steps": [null, null, false]}
+    },
+    {
+      "name": "exactly the threshold is movement",
+      "call": "steps",
+      "input": {
+        "steps": [
+          {"record": [0.0, 0.0, 0.0], "at": 1000.0},
+          {"record": [0.0, 0.0, 0.03], "at": 1001.0},
+          {"isStill": 1002.5},
+          {"record": [0.0, 0.0, 0.0], "at": 1003.0},
+          {"isStill": 1005.0}
+        ]
+      },
+      "output": {"steps": [null, null, false, null, true]}
+    },
+    {
+      "name": "just under the threshold is quiet",
+      "call": "steps",
+      "input": {
+        "steps": [
+          {"record": [0.0299, 0.0, 0.0], "at": 1000.0},
+          {"isStill": 1001.999},
+          {"isStill": 1002.0}
+        ]
+      },
+      "output": {"steps": [null, false, true]}
+    },
+    {
+      "name": "later quiet samples keep the first quiet time",
+      "call": "steps",
+      "input": {
+        "steps": [
+          {"record": [0.0, 0.0, 0.0], "at": 1000.0},
+          {"record": [0.01, 0.0, 0.0], "at": 1001.5},
+          {"isStill": 1002.0}
+        ]
+      },
+      "output": {"steps": [null, null, true]}
+    },
+    {
+      "name": "a time before the quiet began is not still",
+      "call": "steps",
+      "input": {
+        "steps": [
+          {"record": [0.0, 0.0, 0.0], "at": 1005.0},
+          {"isStill": 1000.0},
+          {"isStill": 1005.0}
+        ]
+      },
+      "output": {"steps": [null, false, false]}
+    },
+    {
+      "name": "a sample that is not a number counts as quiet",
+      "call": "steps",
+      "input": {"steps": [{"record": ["nan", 0.0, 0.0], "at": 1000.0}, {"isStill": 1002.0}]},
+      "output": {"steps": [null, true]}
+    },
+    {
+      "name": "an infinite sample is movement",
+      "call": "steps",
+      "input": {
+        "steps": [
+          {"record": [0.0, 0.0, 0.0], "at": 1000.0},
+          {"record": [0.0, "inf", 0.0], "at": 1001.0},
+          {"isStill": 1003.0}
+        ]
+      },
+      "output": {"steps": [null, null, false]}
+    },
+    {
+      "name": "times in 2026 round as in Swift",
+      "call": "steps",
+      "input": {
+        "steps": [
+          {"record": [0.0, 0.0, 0.0], "at": 818000000.3},
+          {"isStill": 818000002.2999},
+          {"isStill": 818000002.3}
+        ]
+      },
+      "output": {"steps": [null, false, true]}
+    }
+  ]
+}

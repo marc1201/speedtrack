@@ -1,0 +1,1601 @@
+{
+  "about": "Golden vectors of App/CountryMap.swift, written by Tests/CountryMapVectorTests.swift and checked by it and by android/logic. Not to be edited: WRITE_SPEC=1 ci/local-check.sh writes them again.",
+  "cases": [
+    {
+      "name": "the constants",
+      "call": "constants",
+      "input": {},
+      "output": {"server": "https://maps.1201.de/"}
+    },
+    {
+      "name": "reads the list and passes over keys it does not know",
+      "call": "list",
+      "input": {
+        "texts": [
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}"
+        ]
+      },
+      "output": {
+        "lists": [
+          {
+            "maps": [
+              {
+                "name": "pt-z12-20261110.pmtiles",
+                "bytes": 90611760,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Portugal",
+                "id": "pt-z12-20261110.pmtiles",
+                "url": "https://maps.1201.de/pt-z12-20261110.pmtiles"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "reads the maps in their order, each with its id and URL",
+      "call": "list",
+      "input": {
+        "texts": [
+          "{\"files\": [{\"name\": \"jp-z12-20261110.pmtiles\", \"bytes\": 269221607, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Japan\", \"note\": \"ignored\"}, {\"name\": \"kr-z12-20261110.pmtiles\", \"bytes\": 99260295, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"South Korea\", \"note\": \"ignored\"}, {\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}"
+        ]
+      },
+      "output": {
+        "lists": [
+          {
+            "maps": [
+              {
+                "name": "jp-z12-20261110.pmtiles",
+                "bytes": 269221607,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Japan",
+                "id": "jp-z12-20261110.pmtiles",
+                "url": "https://maps.1201.de/jp-z12-20261110.pmtiles"
+              },
+              {
+                "name": "kr-z12-20261110.pmtiles",
+                "bytes": 99260295,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "South Korea",
+                "id": "kr-z12-20261110.pmtiles",
+                "url": "https://maps.1201.de/kr-z12-20261110.pmtiles"
+              },
+              {
+                "name": "pt-z12-20261110.pmtiles",
+                "bytes": 90611760,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Portugal",
+                "id": "pt-z12-20261110.pmtiles",
+                "url": "https://maps.1201.de/pt-z12-20261110.pmtiles"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "an empty list offers no maps",
+      "call": "list",
+      "input": {"texts": ["{\"files\": []}", " {\"files\":[], \"version\": 2} "]},
+      "output": {"lists": [{"maps": []}, {"maps": []}]}
+    },
+    {
+      "name": "reads the hash of a download",
+      "call": "list",
+      "input": {
+        "texts": [
+          "{\"files\": [{\"name\": \"test-z0-00000000.pmtiles\", \"bytes\": 3, \"title\": \"Test\",\n \"sha256\": \"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\"}]}"
+        ]
+      },
+      "output": {
+        "lists": [
+          {
+            "maps": [
+              {
+                "name": "test-z0-00000000.pmtiles",
+                "bytes": 3,
+                "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+                "title": "Test",
+                "id": "test-z0-00000000.pmtiles",
+                "url": "https://maps.1201.de/test-z0-00000000.pmtiles"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "refuses a name that could leave the maps directory",
+      "call": "list",
+      "input": {
+        "texts": [
+          "{\"files\": [{\"name\": \"../pt.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"maps/pt.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt.zip\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"-pt.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"PT.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \".pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}"
+        ]
+      },
+      "output": {
+        "lists": [
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"}
+        ]
+      }
+    },
+    {
+      "name": "a name is a lowercase letter or digit, then letters, digits or dashes, then .pmtiles",
+      "call": "list",
+      "input": {
+        "texts": [
+          "{\"files\": [{\"name\": \"0.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"a-.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"a--b.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"test-z0-00000000.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"a.PMTILES\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"a.pmtile\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"a.pmtilesx\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"a.b.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"a_b.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"a b.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"é.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt.pmtiles \", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"\\npt.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt.pmtiles\\t\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt.pmtiles\\u0000\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}"
+        ]
+      },
+      "output": {
+        "lists": [
+          {
+            "maps": [
+              {
+                "name": "0.pmtiles",
+                "bytes": 90611760,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Portugal",
+                "id": "0.pmtiles",
+                "url": "https://maps.1201.de/0.pmtiles"
+              }
+            ]
+          },
+          {
+            "maps": [
+              {
+                "name": "a-.pmtiles",
+                "bytes": 90611760,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Portugal",
+                "id": "a-.pmtiles",
+                "url": "https://maps.1201.de/a-.pmtiles"
+              }
+            ]
+          },
+          {
+            "maps": [
+              {
+                "name": "a--b.pmtiles",
+                "bytes": 90611760,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Portugal",
+                "id": "a--b.pmtiles",
+                "url": "https://maps.1201.de/a--b.pmtiles"
+              }
+            ]
+          },
+          {
+            "maps": [
+              {
+                "name": "test-z0-00000000.pmtiles",
+                "bytes": 90611760,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Portugal",
+                "id": "test-z0-00000000.pmtiles",
+                "url": "https://maps.1201.de/test-z0-00000000.pmtiles"
+              }
+            ]
+          },
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"}
+        ]
+      }
+    },
+    {
+      "name": "a name may end in one line break",
+      "call": "list",
+      "input": {
+        "texts": [
+          "{\"files\": [{\"name\": \"pt.pmtiles\\n\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt.pmtiles\\r\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt.pmtiles\\r\\n\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt.pmtiles\\u000b\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt.pmtiles\\u000c\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt.pmtiles\\u0085\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt.pmtiles\\u2028\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt.pmtiles\\u2029\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt.pmtiles\\n\\n\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt.pmtiles\\n\\r\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt.pmtiles\\r\\r\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}"
+        ]
+      },
+      "output": {
+        "lists": [
+          {
+            "maps": [
+              {
+                "name": "pt.pmtiles\n",
+                "bytes": 90611760,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Portugal",
+                "id": "pt.pmtiles\n",
+                "url": "https://maps.1201.de/pt.pmtiles%0A"
+              }
+            ]
+          },
+          {
+            "maps": [
+              {
+                "name": "pt.pmtiles\r",
+                "bytes": 90611760,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Portugal",
+                "id": "pt.pmtiles\r",
+                "url": "https://maps.1201.de/pt.pmtiles%0D"
+              }
+            ]
+          },
+          {
+            "maps": [
+              {
+                "name": "pt.pmtiles\r\n",
+                "bytes": 90611760,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Portugal",
+                "id": "pt.pmtiles\r\n",
+                "url": "https://maps.1201.de/pt.pmtiles%0D%0A"
+              }
+            ]
+          },
+          {
+            "maps": [
+              {
+                "name": "pt.pmtiles\u000b",
+                "bytes": 90611760,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Portugal",
+                "id": "pt.pmtiles\u000b",
+                "url": "https://maps.1201.de/pt.pmtiles%0B"
+              }
+            ]
+          },
+          {
+            "maps": [
+              {
+                "name": "pt.pmtiles\u000c",
+                "bytes": 90611760,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Portugal",
+                "id": "pt.pmtiles\u000c",
+                "url": "https://maps.1201.de/pt.pmtiles%0C"
+              }
+            ]
+          },
+          {
+            "maps": [
+              {
+                "name": "pt.pmtiles",
+                "bytes": 90611760,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Portugal",
+                "id": "pt.pmtiles",
+                "url": "https://maps.1201.de/pt.pmtiles%C2%85"
+              }
+            ]
+          },
+          {
+            "maps": [
+              {
+                "name": "pt.pmtiles ",
+                "bytes": 90611760,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Portugal",
+                "id": "pt.pmtiles ",
+                "url": "https://maps.1201.de/pt.pmtiles%E2%80%A8"
+              }
+            ]
+          },
+          {
+            "maps": [
+              {
+                "name": "pt.pmtiles ",
+                "bytes": 90611760,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Portugal",
+                "id": "pt.pmtiles ",
+                "url": "https://maps.1201.de/pt.pmtiles%E2%80%A9"
+              }
+            ]
+          },
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"}
+        ]
+      }
+    },
+    {
+      "name": "escapes are read before the checks",
+      "call": "list",
+      "input": {
+        "texts": [
+          "{\"files\": [{\"name\": \"pt\\u002dz12.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt\\u002Epmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt\\/x.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"fil\\u0065s\": []}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"\\ud83d\\ude00\", \"note\": \"ignored\"}]}"
+        ]
+      },
+      "output": {
+        "lists": [
+          {
+            "maps": [
+              {
+                "name": "pt-z12.pmtiles",
+                "bytes": 90611760,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Portugal",
+                "id": "pt-z12.pmtiles",
+                "url": "https://maps.1201.de/pt-z12.pmtiles"
+              }
+            ]
+          },
+          {
+            "maps": [
+              {
+                "name": "pt.pmtiles",
+                "bytes": 90611760,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Portugal",
+                "id": "pt.pmtiles",
+                "url": "https://maps.1201.de/pt.pmtiles"
+              }
+            ]
+          },
+          {"error": "FormatError"},
+          {"maps": []},
+          {
+            "maps": [
+              {
+                "name": "pt-z12-20261110.pmtiles",
+                "bytes": 90611760,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "😀",
+                "id": "pt-z12-20261110.pmtiles",
+                "url": "https://maps.1201.de/pt-z12-20261110.pmtiles"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "reads a size beyond 32 bits",
+      "call": "list",
+      "input": {
+        "texts": [
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 2147483648, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 5000000000, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 9223372036854775807, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}"
+        ]
+      },
+      "output": {
+        "lists": [
+          {
+            "maps": [
+              {
+                "name": "pt-z12-20261110.pmtiles",
+                "bytes": 2147483648,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Portugal",
+                "id": "pt-z12-20261110.pmtiles",
+                "url": "https://maps.1201.de/pt-z12-20261110.pmtiles"
+              }
+            ]
+          },
+          {
+            "maps": [
+              {
+                "name": "pt-z12-20261110.pmtiles",
+                "bytes": 5000000000,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Portugal",
+                "id": "pt-z12-20261110.pmtiles",
+                "url": "https://maps.1201.de/pt-z12-20261110.pmtiles"
+              }
+            ]
+          },
+          {
+            "maps": [
+              {
+                "name": "pt-z12-20261110.pmtiles",
+                "bytes": 9223372036854775807,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Portugal",
+                "id": "pt-z12-20261110.pmtiles",
+                "url": "https://maps.1201.de/pt-z12-20261110.pmtiles"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "refuses a size of zero or below",
+      "call": "list",
+      "input": {
+        "texts": [
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 0, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": -0, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": -1, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 0.0, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": -0.0, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 1e-400, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": -9223372036854775808, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}"
+        ]
+      },
+      "output": {
+        "lists": [
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"}
+        ]
+      }
+    },
+    {
+      "name": "reads a whole size written with a fraction or an exponent",
+      "call": "list",
+      "input": {
+        "texts": [
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 1.0, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 1e3, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 1E+2, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 100e-2, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 0.5e1, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 1e18, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 9.2e18, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 9007199254740992.0, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}"
+        ]
+      },
+      "output": {
+        "lists": [
+          {
+            "maps": [
+              {
+                "name": "pt-z12-20261110.pmtiles",
+                "bytes": 1,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Portugal",
+                "id": "pt-z12-20261110.pmtiles",
+                "url": "https://maps.1201.de/pt-z12-20261110.pmtiles"
+              }
+            ]
+          },
+          {
+            "maps": [
+              {
+                "name": "pt-z12-20261110.pmtiles",
+                "bytes": 1000,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Portugal",
+                "id": "pt-z12-20261110.pmtiles",
+                "url": "https://maps.1201.de/pt-z12-20261110.pmtiles"
+              }
+            ]
+          },
+          {
+            "maps": [
+              {
+                "name": "pt-z12-20261110.pmtiles",
+                "bytes": 100,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Portugal",
+                "id": "pt-z12-20261110.pmtiles",
+                "url": "https://maps.1201.de/pt-z12-20261110.pmtiles"
+              }
+            ]
+          },
+          {
+            "maps": [
+              {
+                "name": "pt-z12-20261110.pmtiles",
+                "bytes": 1,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Portugal",
+                "id": "pt-z12-20261110.pmtiles",
+                "url": "https://maps.1201.de/pt-z12-20261110.pmtiles"
+              }
+            ]
+          },
+          {
+            "maps": [
+              {
+                "name": "pt-z12-20261110.pmtiles",
+                "bytes": 5,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Portugal",
+                "id": "pt-z12-20261110.pmtiles",
+                "url": "https://maps.1201.de/pt-z12-20261110.pmtiles"
+              }
+            ]
+          },
+          {
+            "maps": [
+              {
+                "name": "pt-z12-20261110.pmtiles",
+                "bytes": 1000000000000000000,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Portugal",
+                "id": "pt-z12-20261110.pmtiles",
+                "url": "https://maps.1201.de/pt-z12-20261110.pmtiles"
+              }
+            ]
+          },
+          {
+            "maps": [
+              {
+                "name": "pt-z12-20261110.pmtiles",
+                "bytes": 9200000000000000000,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Portugal",
+                "id": "pt-z12-20261110.pmtiles",
+                "url": "https://maps.1201.de/pt-z12-20261110.pmtiles"
+              }
+            ]
+          },
+          {
+            "maps": [
+              {
+                "name": "pt-z12-20261110.pmtiles",
+                "bytes": 9007199254740992,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Portugal",
+                "id": "pt-z12-20261110.pmtiles",
+                "url": "https://maps.1201.de/pt-z12-20261110.pmtiles"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "cannot decode a size that is not whole or beyond 64 bits",
+      "call": "list",
+      "input": {
+        "texts": [
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 1.5, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 0.1, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 4.9e-324, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 9223372036854775808, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": -9223372036854775809, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 123456789012345678901234567890, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 9.3e18, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 9223372036854775807.0, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": -9223372036854775808.0, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 1e400, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": -1e400, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}"
+        ]
+      },
+      "output": {
+        "lists": [
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"}
+        ]
+      }
+    },
+    {
+      "name": "cannot decode a size that is not a number",
+      "call": "list",
+      "input": {
+        "texts": [
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": \"5\", \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": true, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": null, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": [], \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": {}, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt.pmtiles\", \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\"}]}"
+        ]
+      },
+      "output": {
+        "lists": [
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"}
+        ]
+      }
+    },
+    {
+      "name": "cannot decode a size that is not JSON",
+      "call": "list",
+      "input": {
+        "texts": [
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 01, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": +1, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": .5, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 1., \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": -, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 1e, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": NaN, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": Infinity, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 0x10, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}"
+        ]
+      },
+      "output": {
+        "lists": [
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"}
+        ]
+      }
+    },
+    {
+      "name": "refuses a hash that cannot be right",
+      "call": "list",
+      "input": {
+        "texts": [
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababa\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"ababababababababababababababababababababababababababababababababa\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"gbababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \" abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab \", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababab bababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}"
+        ]
+      },
+      "output": {
+        "lists": [
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"}
+        ]
+      }
+    },
+    {
+      "name": "reads a hash of 64 lowercase hex digits",
+      "call": "list",
+      "input": {
+        "texts": [
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}"
+        ]
+      },
+      "output": {
+        "lists": [
+          {
+            "maps": [
+              {
+                "name": "pt-z12-20261110.pmtiles",
+                "bytes": 90611760,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Portugal",
+                "id": "pt-z12-20261110.pmtiles",
+                "url": "https://maps.1201.de/pt-z12-20261110.pmtiles"
+              }
+            ]
+          },
+          {
+            "maps": [
+              {
+                "name": "pt-z12-20261110.pmtiles",
+                "bytes": 90611760,
+                "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                "title": "Portugal",
+                "id": "pt-z12-20261110.pmtiles",
+                "url": "https://maps.1201.de/pt-z12-20261110.pmtiles"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a hash may end in one line break",
+      "call": "list",
+      "input": {
+        "texts": [
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\\n\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\\r\\n\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\\u2029\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\\n\\n\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}"
+        ]
+      },
+      "output": {
+        "lists": [
+          {
+            "maps": [
+              {
+                "name": "pt-z12-20261110.pmtiles",
+                "bytes": 90611760,
+                "sha256": "abababababababababababababababababababababababababababababababab\n",
+                "title": "Portugal",
+                "id": "pt-z12-20261110.pmtiles",
+                "url": "https://maps.1201.de/pt-z12-20261110.pmtiles"
+              }
+            ]
+          },
+          {
+            "maps": [
+              {
+                "name": "pt-z12-20261110.pmtiles",
+                "bytes": 90611760,
+                "sha256": "abababababababababababababababababababababababababababababababab\r\n",
+                "title": "Portugal",
+                "id": "pt-z12-20261110.pmtiles",
+                "url": "https://maps.1201.de/pt-z12-20261110.pmtiles"
+              }
+            ]
+          },
+          {
+            "maps": [
+              {
+                "name": "pt-z12-20261110.pmtiles",
+                "bytes": 90611760,
+                "sha256": "abababababababababababababababababababababababababababababababab ",
+                "title": "Portugal",
+                "id": "pt-z12-20261110.pmtiles",
+                "url": "https://maps.1201.de/pt-z12-20261110.pmtiles"
+              }
+            ]
+          },
+          {"error": "FormatError"}
+        ]
+      }
+    },
+    {
+      "name": "refuses an empty title",
+      "call": "list",
+      "input": {
+        "texts": [
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"\", \"note\": \"ignored\"}]}"
+        ]
+      },
+      "output": {"lists": [{"error": "FormatError"}]}
+    },
+    {
+      "name": "reads any other title as it is",
+      "call": "list",
+      "input": {
+        "texts": [
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \" \", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"\\u0000\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"França 😀 e\\u0301\", \"note\": \"ignored\"}]}"
+        ]
+      },
+      "output": {
+        "lists": [
+          {
+            "maps": [
+              {
+                "name": "pt-z12-20261110.pmtiles",
+                "bytes": 90611760,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": " ",
+                "id": "pt-z12-20261110.pmtiles",
+                "url": "https://maps.1201.de/pt-z12-20261110.pmtiles"
+              }
+            ]
+          },
+          {
+            "maps": [
+              {
+                "name": "pt-z12-20261110.pmtiles",
+                "bytes": 90611760,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "\u0000",
+                "id": "pt-z12-20261110.pmtiles",
+                "url": "https://maps.1201.de/pt-z12-20261110.pmtiles"
+              }
+            ]
+          },
+          {
+            "maps": [
+              {
+                "name": "pt-z12-20261110.pmtiles",
+                "bytes": 90611760,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "França 😀 é",
+                "id": "pt-z12-20261110.pmtiles",
+                "url": "https://maps.1201.de/pt-z12-20261110.pmtiles"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "cannot decode a value of the wrong type",
+      "call": "list",
+      "input": {
+        "texts": [
+          "{\"files\": [{\"name\": 5, \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": null, \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": [], \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": null, \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt.pmtiles\", \"bytes\": 1, \"sha256\": \"abababababababababababababababababababababababababababababababab\"}]}"
+        ]
+      },
+      "output": {
+        "lists": [
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"}
+        ]
+      }
+    },
+    {
+      "name": "refuses a name that comes twice",
+      "call": "list",
+      "input": {
+        "texts": [
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}, {\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}, {\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 1, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Elsewhere\", \"note\": \"ignored\"}]}"
+        ]
+      },
+      "output": {"lists": [{"error": "FormatError"}, {"error": "FormatError"}]}
+    },
+    {
+      "name": "names that differ in a final line break are two maps",
+      "call": "list",
+      "input": {
+        "texts": [
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}, {\"name\": \"pt-z12-20261110.pmtiles\\n\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}"
+        ]
+      },
+      "output": {
+        "lists": [
+          {
+            "maps": [
+              {
+                "name": "pt-z12-20261110.pmtiles",
+                "bytes": 90611760,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Portugal",
+                "id": "pt-z12-20261110.pmtiles",
+                "url": "https://maps.1201.de/pt-z12-20261110.pmtiles"
+              },
+              {
+                "name": "pt-z12-20261110.pmtiles\n",
+                "bytes": 90611760,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Portugal",
+                "id": "pt-z12-20261110.pmtiles\n",
+                "url": "https://maps.1201.de/pt-z12-20261110.pmtiles%0A"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "one wrong entry refuses the whole list",
+      "call": "list",
+      "input": {
+        "texts": [
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}, {\"name\": \"x.zip\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}"
+        ]
+      },
+      "output": {"lists": [{"error": "FormatError"}]}
+    },
+    {
+      "name": "every entry is decoded before any is checked",
+      "call": "list",
+      "input": {
+        "texts": [
+          "{\"files\": [{\"name\": \"PT.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}, {\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": \"x\", \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}, {\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}, 5]}"
+        ]
+      },
+      "output": {"lists": [{"error": "DecodingError"}, {"error": "DecodingError"}]}
+    },
+    {
+      "name": "cannot decode what is not a list of objects",
+      "call": "list",
+      "input": {
+        "texts": [
+          "{}",
+          "{\"files\": null}",
+          "{\"files\": {}}",
+          "{\"files\": \"x\"}",
+          "[]",
+          "5",
+          "null",
+          "\"files\"",
+          "{\"files\": [null]}",
+          "{\"files\": [5]}",
+          "{\"files\": [[]]}"
+        ]
+      },
+      "output": {
+        "lists": [
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"}
+        ]
+      }
+    },
+    {
+      "name": "cannot decode text that is not JSON",
+      "call": "list",
+      "input": {
+        "texts": [
+          "",
+          " ",
+          "{\"files\": []} x",
+          "{\"files\": [], \"x\": NaN}",
+          "{\"files\": []}\u0000",
+          "{'files': []}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"a\u0001b\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"\\ud800\", \"note\": \"ignored\"}]}",
+          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"\\x\", \"note\": \"ignored\"}]}"
+        ]
+      },
+      "output": {
+        "lists": [
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"}
+        ]
+      }
+    },
+    {
+      "name": "only JSON's whitespace is passed over",
+      "call": "list",
+      "input": {
+        "texts": [
+          " \t\n\r{\"files\": []}\r\n",
+          " {\"files\": []}",
+          "{\u000b\"files\": []}",
+          "{\u000c\"files\": []}"
+        ]
+      },
+      "output": {
+        "lists": [
+          {"maps": []},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"}
+        ]
+      }
+    },
+    {
+      "name": "a byte order mark is passed over only at the start",
+      "call": "list",
+      "input": {
+        "texts": [
+          "﻿{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "{﻿\"files\": []}",
+          "﻿﻿{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}",
+          "﻿"
+        ]
+      },
+      "output": {
+        "lists": [
+          {
+            "maps": [
+              {
+                "name": "pt-z12-20261110.pmtiles",
+                "bytes": 90611760,
+                "sha256": "abababababababababababababababababababababababababababababababab",
+                "title": "Portugal",
+                "id": "pt-z12-20261110.pmtiles",
+                "url": "https://maps.1201.de/pt-z12-20261110.pmtiles"
+              }
+            ]
+          },
+          {"error": "DecodingError"},
+          {"error": "DecodingError"},
+          {"error": "DecodingError"}
+        ]
+      }
+    },
+    {
+      "name": "the list in App/ is accepted",
+      "call": "bundled",
+      "input": {"file": "App/CountryMaps.json"},
+      "output": {"accepted": true}
+    },
+    {
+      "name": "the server's answer decides what happens to the partial file",
+      "call": "answer",
+      "input": {
+        "bytes": 90611760,
+        "now": -978306200.0,
+        "requests": [
+          {"status": 200, "contentRange": null, "retryAfter": null, "offset": 0},
+          {"status": 200, "contentRange": null, "retryAfter": null, "offset": 500},
+          {
+            "status": 206,
+            "contentRange": "bytes 500-90611759/90611760",
+            "retryAfter": null,
+            "offset": 500
+          },
+          {
+            "status": 206,
+            "contentRange": "bytes 0-90611759/90611760",
+            "retryAfter": null,
+            "offset": 500
+          },
+          {"status": 416, "contentRange": null, "retryAfter": null, "offset": 90611760},
+          {"status": 416, "contentRange": null, "retryAfter": null, "offset": 90611761},
+          {"status": 503, "contentRange": null, "retryAfter": "60", "offset": 0},
+          {"status": 503, "contentRange": null, "retryAfter": null, "offset": 0},
+          {"status": 404, "contentRange": null, "retryAfter": null, "offset": 0},
+          {"status": 500, "contentRange": null, "retryAfter": null, "offset": 500}
+        ]
+      },
+      "output": {
+        "answers": [
+          {"case": "restart"},
+          {"case": "restart"},
+          {"case": "append"},
+          {
+            "case": "refused",
+            "message": "The map server sent the wrong part. Try again later.",
+            "discardPart": false
+          },
+          {"case": "complete"},
+          {
+            "case": "refused",
+            "message": "The download did not fit the map. Download again.",
+            "discardPart": true
+          },
+          {"case": "paused", "until": -978306140.0},
+          {
+            "case": "refused",
+            "message": "The map server is busy. Try again later.",
+            "discardPart": false
+          },
+          {
+            "case": "refused",
+            "message": "This map is not on the map server yet.",
+            "discardPart": false
+          },
+          {"case": "refused", "message": "The map server answered 500.", "discardPart": false}
+        ]
+      }
+    },
+    {
+      "name": "a part is appended only from the offset asked for",
+      "call": "answer",
+      "input": {
+        "bytes": 90611760,
+        "now": -978306200.0,
+        "requests": [
+          {
+            "status": 206,
+            "contentRange": "bytes 0-90611759/90611760",
+            "retryAfter": null,
+            "offset": 0
+          },
+          {"status": 206, "contentRange": null, "retryAfter": null, "offset": 500},
+          {"status": 206, "contentRange": "", "retryAfter": null, "offset": 500},
+          {"status": 206, "contentRange": "bytes 500-", "retryAfter": null, "offset": 500},
+          {
+            "status": 206,
+            "contentRange": "bytes 500-499/90611760",
+            "retryAfter": null,
+            "offset": 500
+          },
+          {
+            "status": 206,
+            "contentRange": "bytes 5000-90611759/90611760",
+            "retryAfter": null,
+            "offset": 500
+          },
+          {
+            "status": 206,
+            "contentRange": "bytes 500-90611759/90611760",
+            "retryAfter": null,
+            "offset": 50
+          },
+          {
+            "status": 206,
+            "contentRange": "Bytes 500-90611759/90611760",
+            "retryAfter": null,
+            "offset": 500
+          },
+          {
+            "status": 206,
+            "contentRange": " bytes 500-90611759/90611760",
+            "retryAfter": null,
+            "offset": 500
+          },
+          {
+            "status": 206,
+            "contentRange": "bytes  500-90611759/90611760",
+            "retryAfter": null,
+            "offset": 500
+          },
+          {
+            "status": 206,
+            "contentRange": "bytes 500-90611759/90611760",
+            "retryAfter": null,
+            "offset": 500
+          },
+          {"status": 206, "contentRange": "bytes -5-", "retryAfter": null, "offset": -5},
+          {"status": 206, "contentRange": "bytes 500-\r\n", "retryAfter": null, "offset": 500}
+        ]
+      },
+      "output": {
+        "answers": [
+          {
+            "case": "refused",
+            "message": "The map server sent the wrong part. Try again later.",
+            "discardPart": false
+          },
+          {
+            "case": "refused",
+            "message": "The map server sent the wrong part. Try again later.",
+            "discardPart": false
+          },
+          {
+            "case": "refused",
+            "message": "The map server sent the wrong part. Try again later.",
+            "discardPart": false
+          },
+          {"case": "append"},
+          {"case": "append"},
+          {
+            "case": "refused",
+            "message": "The map server sent the wrong part. Try again later.",
+            "discardPart": false
+          },
+          {
+            "case": "refused",
+            "message": "The map server sent the wrong part. Try again later.",
+            "discardPart": false
+          },
+          {
+            "case": "refused",
+            "message": "The map server sent the wrong part. Try again later.",
+            "discardPart": false
+          },
+          {
+            "case": "refused",
+            "message": "The map server sent the wrong part. Try again later.",
+            "discardPart": false
+          },
+          {
+            "case": "refused",
+            "message": "The map server sent the wrong part. Try again later.",
+            "discardPart": false
+          },
+          {
+            "case": "refused",
+            "message": "The map server sent the wrong part. Try again later.",
+            "discardPart": false
+          },
+          {
+            "case": "refused",
+            "message": "The map server sent the wrong part. Try again later.",
+            "discardPart": false
+          },
+          {"case": "append"}
+        ]
+      }
+    },
+    {
+      "name": "a mark that joins the dash makes the part another",
+      "call": "answer",
+      "input": {
+        "bytes": 90611760,
+        "now": -978306200.0,
+        "requests": [
+          {
+            "status": 206,
+            "contentRange": "bytes 500-́90611759/90611760",
+            "retryAfter": null,
+            "offset": 500
+          },
+          {
+            "status": 206,
+            "contentRange": "bytes 500-‍90611759/90611760",
+            "retryAfter": null,
+            "offset": 500
+          },
+          {
+            "status": 206,
+            "contentRange": "bytes 500-ः90611759/90611760",
+            "retryAfter": null,
+            "offset": 500
+          },
+          {
+            "status": 206,
+            "contentRange": "bytes 500́-90611759/90611760",
+            "retryAfter": null,
+            "offset": 500
+          },
+          {
+            "status": 206,
+            "contentRange": "bytes 500-؀90611759/90611760",
+            "retryAfter": null,
+            "offset": 500
+          }
+        ]
+      },
+      "output": {
+        "answers": [
+          {
+            "case": "refused",
+            "message": "The map server sent the wrong part. Try again later.",
+            "discardPart": false
+          },
+          {
+            "case": "refused",
+            "message": "The map server sent the wrong part. Try again later.",
+            "discardPart": false
+          },
+          {
+            "case": "refused",
+            "message": "The map server sent the wrong part. Try again later.",
+            "discardPart": false
+          },
+          {
+            "case": "refused",
+            "message": "The map server sent the wrong part. Try again later.",
+            "discardPart": false
+          },
+          {"case": "append"}
+        ]
+      }
+    },
+    {
+      "name": "a 416 means a whole file only at the map's size",
+      "call": "answer",
+      "input": {
+        "bytes": 90611760,
+        "now": -978306200.0,
+        "requests": [
+          {"status": 416, "contentRange": null, "retryAfter": null, "offset": 0},
+          {"status": 416, "contentRange": null, "retryAfter": null, "offset": 90611759},
+          {"status": 416, "contentRange": null, "retryAfter": null, "offset": 90611760},
+          {"status": 416, "contentRange": null, "retryAfter": null, "offset": 90611761}
+        ]
+      },
+      "output": {
+        "answers": [
+          {
+            "case": "refused",
+            "message": "The download did not fit the map. Download again.",
+            "discardPart": true
+          },
+          {
+            "case": "refused",
+            "message": "The download did not fit the map. Download again.",
+            "discardPart": true
+          },
+          {"case": "complete"},
+          {
+            "case": "refused",
+            "message": "The download did not fit the map. Download again.",
+            "discardPart": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "sizes beyond 32 bits",
+      "call": "answer",
+      "input": {
+        "bytes": 9000000000,
+        "now": -978306200.0,
+        "requests": [
+          {
+            "status": 206,
+            "contentRange": "bytes 5000000000-8999999999/9000000000",
+            "retryAfter": null,
+            "offset": 5000000000
+          },
+          {
+            "status": 206,
+            "contentRange": "bytes 705032704-8999999999/9000000000",
+            "retryAfter": null,
+            "offset": 5000000000
+          },
+          {"status": 416, "contentRange": null, "retryAfter": null, "offset": 9000000000},
+          {"status": 416, "contentRange": null, "retryAfter": null, "offset": 410065408}
+        ]
+      },
+      "output": {
+        "answers": [
+          {"case": "append"},
+          {
+            "case": "refused",
+            "message": "The map server sent the wrong part. Try again later.",
+            "discardPart": false
+          },
+          {"case": "complete"},
+          {
+            "case": "refused",
+            "message": "The download did not fit the map. Download again.",
+            "discardPart": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a 503 pauses only until a time the server gives",
+      "call": "answer",
+      "input": {
+        "bytes": 90611760,
+        "now": -978306200.0,
+        "requests": [
+          {"status": 503, "contentRange": null, "retryAfter": "60", "offset": 0},
+          {"status": 503, "contentRange": null, "retryAfter": " 30 ", "offset": 0},
+          {"status": 503, "contentRange": null, "retryAfter": "0", "offset": 0},
+          {"status": 503, "contentRange": null, "retryAfter": "-5", "offset": 0},
+          {
+            "status": 503,
+            "contentRange": null,
+            "retryAfter": "Wed, 12 Nov 2026 00:00:00 GMT",
+            "offset": 0
+          },
+          {"status": 503, "contentRange": null, "retryAfter": "", "offset": 0}
+        ]
+      },
+      "output": {
+        "answers": [
+          {"case": "paused", "until": -978306140.0},
+          {"case": "paused", "until": -978306170.0},
+          {"case": "paused", "until": -978306200.0},
+          {
+            "case": "refused",
+            "message": "The map server is busy. Try again later.",
+            "discardPart": false
+          },
+          {
+            "case": "refused",
+            "message": "The map server is busy. Try again later.",
+            "discardPart": false
+          },
+          {
+            "case": "refused",
+            "message": "The map server is busy. Try again later.",
+            "discardPart": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "any other status is refused with its number",
+      "call": "answer",
+      "input": {
+        "bytes": 90611760,
+        "now": -978306200.0,
+        "requests": [
+          {"status": 0, "contentRange": null, "retryAfter": null, "offset": 500},
+          {"status": -1, "contentRange": null, "retryAfter": null, "offset": 500},
+          {"status": 100, "contentRange": null, "retryAfter": null, "offset": 500},
+          {"status": 201, "contentRange": null, "retryAfter": null, "offset": 500},
+          {"status": 204, "contentRange": null, "retryAfter": null, "offset": 500},
+          {"status": 301, "contentRange": null, "retryAfter": null, "offset": 500},
+          {"status": 302, "contentRange": null, "retryAfter": null, "offset": 500},
+          {"status": 304, "contentRange": null, "retryAfter": null, "offset": 500},
+          {"status": 400, "contentRange": null, "retryAfter": null, "offset": 500},
+          {"status": 403, "contentRange": null, "retryAfter": null, "offset": 500},
+          {"status": 410, "contentRange": null, "retryAfter": null, "offset": 500},
+          {"status": 429, "contentRange": null, "retryAfter": null, "offset": 500},
+          {"status": 500, "contentRange": null, "retryAfter": null, "offset": 500},
+          {"status": 502, "contentRange": null, "retryAfter": null, "offset": 500},
+          {"status": 504, "contentRange": null, "retryAfter": null, "offset": 500},
+          {"status": 999, "contentRange": null, "retryAfter": null, "offset": 500},
+          {"status": 2147483647, "contentRange": null, "retryAfter": null, "offset": 500},
+          {"status": -2147483648, "contentRange": null, "retryAfter": null, "offset": 500}
+        ]
+      },
+      "output": {
+        "answers": [
+          {"case": "refused", "message": "The map server answered 0.", "discardPart": false},
+          {"case": "refused", "message": "The map server answered -1.", "discardPart": false},
+          {"case": "refused", "message": "The map server answered 100.", "discardPart": false},
+          {"case": "refused", "message": "The map server answered 201.", "discardPart": false},
+          {"case": "refused", "message": "The map server answered 204.", "discardPart": false},
+          {"case": "refused", "message": "The map server answered 301.", "discardPart": false},
+          {"case": "refused", "message": "The map server answered 302.", "discardPart": false},
+          {"case": "refused", "message": "The map server answered 304.", "discardPart": false},
+          {"case": "refused", "message": "The map server answered 400.", "discardPart": false},
+          {"case": "refused", "message": "The map server answered 403.", "discardPart": false},
+          {"case": "refused", "message": "The map server answered 410.", "discardPart": false},
+          {"case": "refused", "message": "The map server answered 429.", "discardPart": false},
+          {"case": "refused", "message": "The map server answered 500.", "discardPart": false},
+          {"case": "refused", "message": "The map server answered 502.", "discardPart": false},
+          {"case": "refused", "message": "The map server answered 504.", "discardPart": false},
+          {"case": "refused", "message": "The map server answered 999.", "discardPart": false},
+          {
+            "case": "refused",
+            "message": "The map server answered 2147483647.",
+            "discardPart": false
+          },
+          {
+            "case": "refused",
+            "message": "The map server answered -2147483648.",
+            "discardPart": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "a paused server says in how many seconds it resumes",
+      "call": "resumption",
+      "input": {
+        "now": -978306200.0,
+        "retryAfters": ["3600", " 30 ", null, "Wed, 12 Nov 2026 00:00:00 GMT", "-5"]
+      },
+      "output": {"dates": [-978302600.0, -978306170.0, null, null, null]}
+    },
+    {
+      "name": "seconds may have a plus or leading zeros, and a minus only on zero",
+      "call": "resumption",
+      "input": {"now": -978306200.0, "retryAfters": ["+30", "030", "00", "0", "+0", "-0", "-1"]},
+      "output": {
+        "dates": [
+          -978306170.0,
+          -978306170.0,
+          -978306200.0,
+          -978306200.0,
+          -978306200.0,
+          -978306200.0,
+          null
+        ]
+      }
+    },
+    {
+      "name": "Swift's whitespace is trimmed at either end",
+      "call": "resumption",
+      "input": {
+        "now": -978306200.0,
+        "retryAfters": ["\t30\t", " 30　", " 30", " 30 ", "​30", "30 ", " 30"]
+      },
+      "output": {
+        "dates": [
+          -978306170.0,
+          -978306170.0,
+          -978306170.0,
+          -978306170.0,
+          -978306170.0,
+          -978306170.0,
+          -978306170.0
+        ]
+      }
+    },
+    {
+      "name": "line breaks and other spaces stay",
+      "call": "resumption",
+      "input": {
+        "now": -978306200.0,
+        "retryAfters": [
+          "30\n",
+          "\n30",
+          "\r30",
+          "\u000b30",
+          "\u000c30",
+          "\u001c30",
+          "30",
+          " 30",
+          "﻿30",
+          "᠎30",
+          " ́30",
+          "30 ́",
+          " "
+        ]
+      },
+      "output": {
+        "dates": [null, null, null, null, null, null, null, null, null, null, null, null, null]
+      }
+    },
+    {
+      "name": "only ASCII digits are seconds",
+      "call": "resumption",
+      "input": {
+        "now": -978306200.0,
+        "retryAfters": [
+          "1.5",
+          "1e3",
+          "3 0",
+          "30s",
+          "",
+          "+",
+          "-",
+          "++30",
+          "+-30",
+          "0x10",
+          "3_0",
+          "٣٠",
+          "３０"
+        ]
+      },
+      "output": {
+        "dates": [null, null, null, null, null, null, null, null, null, null, null, null, null]
+      }
+    },
+    {
+      "name": "the limits of 64 bits, added to a time in 2026",
+      "call": "resumption",
+      "input": {
+        "now": 818000000.25,
+        "retryAfters": [
+          "1",
+          "86400",
+          "9223372036854775807",
+          "9223372036854775808",
+          "-9223372036854775808"
+        ]
+      },
+      "output": {"dates": [818000001.25, 818086400.25, 9.223372037672776e+18, null, null]}
+    },
+    {
+      "name": "at the end of time",
+      "call": "resumption",
+      "input": {"now": 63113904000.0, "retryAfters": ["1"]},
+      "output": {"dates": [63113904001.0]}
+    }
+  ]
+}

@@ -1,0 +1,2698 @@
+{
+  "about": "Golden vectors of App/SpeedReading.swift, written by Tests/SpeedReadingVectorTests.swift and checked by it and by android/logic. Not to be edited: WRITE_SPEC=1 ci/local-check.sh writes them again.",
+  "cases": [
+    {
+      "name": "the constants",
+      "call": "constants",
+      "input": {},
+      "output": {
+        "unknownLabel": "--",
+        "unknown": {"metersPerSecond": null, "measuredAt": -63114076800.0},
+        "maximumAge": 5.0,
+        "locationMaximumAge": 30.0,
+        "standstillSpeed": 1.0,
+        "speedKey": "topSpeedMetersPerSecond",
+        "timeKey": "topSpeedMeasuredAt"
+      }
+    },
+    {
+      "name": "every unit with its raw value, title and rate unit, in Swift's order",
+      "call": "units",
+      "input": {},
+      "output": {
+        "units": [
+          {"rawValue": "kilometersPerHour", "title": "km/h", "rateUnit": "kilometersPerHour"},
+          {"rawValue": "metersPerSecond", "title": "m/s", "rateUnit": "metersPerSecond"},
+          {"rawValue": "milesPerHour", "title": "mph", "rateUnit": "milesPerHour"},
+          {"rawValue": "minutesPerKilometer", "title": "min/km", "rateUnit": "kilometersPerHour"},
+          {"rawValue": "minutesPerMile", "title": "min/mi", "rateUnit": "milesPerHour"}
+        ]
+      }
+    },
+    {
+      "name": "a raw value gives its unit, and anything else none",
+      "call": "rawValue",
+      "input": {
+        "rawValues": [
+          "kilometersPerHour",
+          "metersPerSecond",
+          "milesPerHour",
+          "minutesPerKilometer",
+          "minutesPerMile",
+          "",
+          "kmh",
+          "km/h",
+          "KilometersPerHour",
+          "milesPerHour "
+        ]
+      },
+      "output": {
+        "units": [
+          "kilometersPerHour",
+          "metersPerSecond",
+          "milesPerHour",
+          "minutesPerKilometer",
+          "minutesPerMile",
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      }
+    },
+    {
+      "name": "the default unit is mph where the locale measures in miles",
+      "call": "default",
+      "input": {
+        "locales": [
+          {"locale": "en_US", "measurementSystem": "ussystem"},
+          {"locale": "es_US", "measurementSystem": "ussystem"},
+          {"locale": "en_GB", "measurementSystem": "uksystem"},
+          {"locale": "de_DE", "measurementSystem": "metric"},
+          {"locale": "pt_PT", "measurementSystem": "metric"},
+          {"locale": "fr_FR", "measurementSystem": "metric"},
+          {"locale": "en_IE", "measurementSystem": "metric"},
+          {"locale": "en_CA", "measurementSystem": "metric"},
+          {"locale": "en_DE", "measurementSystem": "metric"},
+          {"locale": "ja_JP", "measurementSystem": "metric"}
+        ]
+      },
+      "output": {
+        "units": [
+          "milesPerHour",
+          "milesPerHour",
+          "milesPerHour",
+          "kilometersPerHour",
+          "kilometersPerHour",
+          "kilometersPerHour",
+          "kilometersPerHour",
+          "kilometersPerHour",
+          "kilometersPerHour",
+          "kilometersPerHour"
+        ]
+      }
+    },
+    {
+      "name": "a speed rounds its exact value, a tie to even, and keeps a minus",
+      "call": "label",
+      "input": {
+        "units": ["kilometersPerHour", "metersPerSecond", "milesPerHour"],
+        "values": [
+          0.0,
+          -0.0,
+          0.25,
+          0.35,
+          0.45,
+          0.6,
+          1.25,
+          2.5,
+          10.0,
+          26.8224,
+          30.0,
+          2.7800945232137892,
+          241.66666666666666,
+          340.29,
+          -10.0,
+          "nan",
+          "inf",
+          "-inf"
+        ]
+      },
+      "output": {
+        "labels": {
+          "kilometersPerHour": [
+            "0",
+            "-0",
+            "1",
+            "1",
+            "2",
+            "2",
+            "4",
+            "9",
+            "36",
+            "97",
+            "108",
+            "10",
+            "870",
+            "1225",
+            "-36",
+            "nan",
+            "inf",
+            "-inf"
+          ],
+          "metersPerSecond": [
+            "0.0",
+            "-0.0",
+            "0.2",
+            "0.3",
+            "0.5",
+            "0.6",
+            "1.2",
+            "2.5",
+            "10.0",
+            "26.8",
+            "30.0",
+            "2.8",
+            "241.7",
+            "340.3",
+            "-10.0",
+            "nan",
+            "inf",
+            "-inf"
+          ],
+          "milesPerHour": [
+            "0",
+            "-0",
+            "1",
+            "1",
+            "1",
+            "1",
+            "3",
+            "6",
+            "22",
+            "60",
+            "67",
+            "6",
+            "541",
+            "761",
+            "-22",
+            "nan",
+            "inf",
+            "-inf"
+          ]
+        }
+      }
+    },
+    {
+      "name": "a pace rounds before it splits, and none is slower than 100 minutes",
+      "call": "label",
+      "input": {
+        "units": ["minutesPerKilometer", "minutesPerMile"],
+        "values": [
+          0.0,
+          0.1,
+          0.16666666666666666,
+          0.16667,
+          0.1667,
+          0.2,
+          1.0,
+          2.7800945232137892,
+          2.7816411682892905,
+          2.5,
+          4.02336,
+          16.80672268907563,
+          3.0,
+          10.0,
+          26.8224,
+          1e+300,
+          "nan",
+          "inf",
+          "-inf",
+          -2.5,
+          -2.73972602739726
+        ]
+      },
+      "output": {
+        "labels": {
+          "minutesPerKilometer": [
+            "--",
+            "--",
+            "--",
+            "--",
+            "99:59",
+            "83:20",
+            "16:40",
+            "6:00",
+            "6:00",
+            "6:40",
+            "4:09",
+            "1:00",
+            "5:33",
+            "1:40",
+            "0:37",
+            "0:00",
+            "--",
+            "0:00",
+            "0:00",
+            "-6:-40",
+            "-6:-5"
+          ],
+          "minutesPerMile": [
+            "--",
+            "--",
+            "--",
+            "--",
+            "--",
+            "--",
+            "26:49",
+            "9:39",
+            "9:39",
+            "10:44",
+            "6:40",
+            "1:36",
+            "8:56",
+            "2:41",
+            "1:00",
+            "0:00",
+            "--",
+            "0:00",
+            "0:00",
+            "-10:-44",
+            "-9:-47"
+          ]
+        }
+      }
+    },
+    {
+      "name": "a rate shows a pace as its system's speed",
+      "call": "rateLabel",
+      "input": {
+        "units": [
+          "kilometersPerHour",
+          "metersPerSecond",
+          "milesPerHour",
+          "minutesPerKilometer",
+          "minutesPerMile"
+        ],
+        "values": [0.0, 1.25, 2.5, 5.0, 26.8224, 241.66666666666666, 2.7800945232137892]
+      },
+      "output": {
+        "labels": {
+          "kilometersPerHour": [
+            "0 km/h",
+            "4 km/h",
+            "9 km/h",
+            "18 km/h",
+            "97 km/h",
+            "870 km/h",
+            "10 km/h"
+          ],
+          "metersPerSecond": [
+            "0.0 m/s",
+            "1.2 m/s",
+            "2.5 m/s",
+            "5.0 m/s",
+            "26.8 m/s",
+            "241.7 m/s",
+            "2.8 m/s"
+          ],
+          "milesPerHour": ["0 mph", "3 mph", "6 mph", "11 mph", "60 mph", "541 mph", "6 mph"],
+          "minutesPerKilometer": [
+            "0 km/h",
+            "4 km/h",
+            "9 km/h",
+            "18 km/h",
+            "97 km/h",
+            "870 km/h",
+            "10 km/h"
+          ],
+          "minutesPerMile": ["0 mph", "3 mph", "6 mph", "11 mph", "60 mph", "541 mph", "6 mph"]
+        }
+      }
+    },
+    {
+      "name": "altitudeLabel in en_US",
+      "call": "altitudeLabel",
+      "input": {
+        "locale": "en_US",
+        "values": [0.0, 0.4, 12.4, 12.5, 99.5, 1000.0, 3048.0, 10970.0, 10972.8, 12496.8, 123456.7]
+      },
+      "output": {
+        "labels": {
+          "kilometersPerHour": [
+            "0 m",
+            "0 m",
+            "12 m",
+            "13 m",
+            "100 m",
+            "1,000 m",
+            "3,048 m",
+            "10,970 m",
+            "10,973 m",
+            "12,497 m",
+            "123,457 m"
+          ],
+          "metersPerSecond": [
+            "0 m",
+            "0 m",
+            "12 m",
+            "13 m",
+            "100 m",
+            "1,000 m",
+            "3,048 m",
+            "10,970 m",
+            "10,973 m",
+            "12,497 m",
+            "123,457 m"
+          ],
+          "milesPerHour": [
+            "0 ft",
+            "1 ft",
+            "41 ft",
+            "41 ft",
+            "326 ft",
+            "3,281 ft",
+            "10,000 ft",
+            "35,991 ft",
+            "36,000 ft",
+            "41,000 ft",
+            "405,042 ft"
+          ],
+          "minutesPerKilometer": [
+            "0 m",
+            "0 m",
+            "12 m",
+            "13 m",
+            "100 m",
+            "1,000 m",
+            "3,048 m",
+            "10,970 m",
+            "10,973 m",
+            "12,497 m",
+            "123,457 m"
+          ],
+          "minutesPerMile": [
+            "0 ft",
+            "1 ft",
+            "41 ft",
+            "41 ft",
+            "326 ft",
+            "3,281 ft",
+            "10,000 ft",
+            "35,991 ft",
+            "36,000 ft",
+            "41,000 ft",
+            "405,042 ft"
+          ]
+        }
+      }
+    },
+    {
+      "name": "climbLabel in en_US",
+      "call": "climbLabel",
+      "input": {
+        "locale": "en_US",
+        "values": [0.0, 0.2, 0.254, 0.5, 2.4, 2.5, 5.08, 10.0, 30.0, 76.2]
+      },
+      "output": {
+        "labels": {
+          "kilometersPerHour": [
+            "0 m/s",
+            "0 m/s",
+            "0 m/s",
+            "1 m/s",
+            "2 m/s",
+            "3 m/s",
+            "5 m/s",
+            "10 m/s",
+            "30 m/s",
+            "76 m/s"
+          ],
+          "metersPerSecond": [
+            "0 m/s",
+            "0 m/s",
+            "0 m/s",
+            "1 m/s",
+            "2 m/s",
+            "3 m/s",
+            "5 m/s",
+            "10 m/s",
+            "30 m/s",
+            "76 m/s"
+          ],
+          "milesPerHour": [
+            "0 ft/min",
+            "0 ft/min",
+            "100 ft/min",
+            "100 ft/min",
+            "500 ft/min",
+            "500 ft/min",
+            "1,000 ft/min",
+            "2,000 ft/min",
+            "5,900 ft/min",
+            "15,000 ft/min"
+          ],
+          "minutesPerKilometer": [
+            "0 m/s",
+            "0 m/s",
+            "0 m/s",
+            "1 m/s",
+            "2 m/s",
+            "3 m/s",
+            "5 m/s",
+            "10 m/s",
+            "30 m/s",
+            "76 m/s"
+          ],
+          "minutesPerMile": [
+            "0 ft/min",
+            "0 ft/min",
+            "100 ft/min",
+            "100 ft/min",
+            "500 ft/min",
+            "500 ft/min",
+            "1,000 ft/min",
+            "2,000 ft/min",
+            "5,900 ft/min",
+            "15,000 ft/min"
+          ]
+        }
+      }
+    },
+    {
+      "name": "distanceLabel in en_US",
+      "call": "distanceLabel",
+      "input": {
+        "locale": "en_US",
+        "values": [
+          0.0,
+          40.0,
+          60.0,
+          1234.0,
+          12345.6,
+          99940.0,
+          99960.0,
+          100000.0,
+          100400.0,
+          100600.0,
+          160900.0,
+          160934.4,
+          1000000.0,
+          1234567.0,
+          123456789.0
+        ]
+      },
+      "output": {
+        "labels": {
+          "kilometersPerHour": [
+            "0.0 km",
+            "0.0 km",
+            "0.1 km",
+            "1.2 km",
+            "12.3 km",
+            "99.9 km",
+            "100.0 km",
+            "100 km",
+            "100 km",
+            "101 km",
+            "161 km",
+            "161 km",
+            "1,000 km",
+            "1,235 km",
+            "123,457 km"
+          ],
+          "metersPerSecond": [
+            "0.0 km",
+            "0.0 km",
+            "0.1 km",
+            "1.2 km",
+            "12.3 km",
+            "99.9 km",
+            "100.0 km",
+            "100 km",
+            "100 km",
+            "101 km",
+            "161 km",
+            "161 km",
+            "1,000 km",
+            "1,235 km",
+            "123,457 km"
+          ],
+          "milesPerHour": [
+            "0.0 mi",
+            "0.0 mi",
+            "0.0 mi",
+            "0.8 mi",
+            "7.7 mi",
+            "62.1 mi",
+            "62.1 mi",
+            "62.1 mi",
+            "62.4 mi",
+            "62.5 mi",
+            "100.0 mi",
+            "100 mi",
+            "621 mi",
+            "767 mi",
+            "76,712 mi"
+          ],
+          "minutesPerKilometer": [
+            "0.0 km",
+            "0.0 km",
+            "0.1 km",
+            "1.2 km",
+            "12.3 km",
+            "99.9 km",
+            "100.0 km",
+            "100 km",
+            "100 km",
+            "101 km",
+            "161 km",
+            "161 km",
+            "1,000 km",
+            "1,235 km",
+            "123,457 km"
+          ],
+          "minutesPerMile": [
+            "0.0 mi",
+            "0.0 mi",
+            "0.0 mi",
+            "0.8 mi",
+            "7.7 mi",
+            "62.1 mi",
+            "62.1 mi",
+            "62.1 mi",
+            "62.4 mi",
+            "62.5 mi",
+            "100.0 mi",
+            "100 mi",
+            "621 mi",
+            "767 mi",
+            "76,712 mi"
+          ]
+        }
+      }
+    },
+    {
+      "name": "altitudeLabel in en_GB",
+      "call": "altitudeLabel",
+      "input": {
+        "locale": "en_GB",
+        "values": [0.0, 0.4, 12.4, 12.5, 99.5, 1000.0, 3048.0, 10970.0, 10972.8, 12496.8, 123456.7]
+      },
+      "output": {
+        "labels": {
+          "kilometersPerHour": [
+            "0 m",
+            "0 m",
+            "12 m",
+            "13 m",
+            "100 m",
+            "1,000 m",
+            "3,048 m",
+            "10,970 m",
+            "10,973 m",
+            "12,497 m",
+            "123,457 m"
+          ],
+          "metersPerSecond": [
+            "0 m",
+            "0 m",
+            "12 m",
+            "13 m",
+            "100 m",
+            "1,000 m",
+            "3,048 m",
+            "10,970 m",
+            "10,973 m",
+            "12,497 m",
+            "123,457 m"
+          ],
+          "milesPerHour": [
+            "0 ft",
+            "1 ft",
+            "41 ft",
+            "41 ft",
+            "326 ft",
+            "3,281 ft",
+            "10,000 ft",
+            "35,991 ft",
+            "36,000 ft",
+            "41,000 ft",
+            "405,042 ft"
+          ],
+          "minutesPerKilometer": [
+            "0 m",
+            "0 m",
+            "12 m",
+            "13 m",
+            "100 m",
+            "1,000 m",
+            "3,048 m",
+            "10,970 m",
+            "10,973 m",
+            "12,497 m",
+            "123,457 m"
+          ],
+          "minutesPerMile": [
+            "0 ft",
+            "1 ft",
+            "41 ft",
+            "41 ft",
+            "326 ft",
+            "3,281 ft",
+            "10,000 ft",
+            "35,991 ft",
+            "36,000 ft",
+            "41,000 ft",
+            "405,042 ft"
+          ]
+        }
+      }
+    },
+    {
+      "name": "climbLabel in en_GB",
+      "call": "climbLabel",
+      "input": {
+        "locale": "en_GB",
+        "values": [0.0, 0.2, 0.254, 0.5, 2.4, 2.5, 5.08, 10.0, 30.0, 76.2]
+      },
+      "output": {
+        "labels": {
+          "kilometersPerHour": [
+            "0 m/s",
+            "0 m/s",
+            "0 m/s",
+            "1 m/s",
+            "2 m/s",
+            "3 m/s",
+            "5 m/s",
+            "10 m/s",
+            "30 m/s",
+            "76 m/s"
+          ],
+          "metersPerSecond": [
+            "0 m/s",
+            "0 m/s",
+            "0 m/s",
+            "1 m/s",
+            "2 m/s",
+            "3 m/s",
+            "5 m/s",
+            "10 m/s",
+            "30 m/s",
+            "76 m/s"
+          ],
+          "milesPerHour": [
+            "0 ft/min",
+            "0 ft/min",
+            "100 ft/min",
+            "100 ft/min",
+            "500 ft/min",
+            "500 ft/min",
+            "1,000 ft/min",
+            "2,000 ft/min",
+            "5,900 ft/min",
+            "15,000 ft/min"
+          ],
+          "minutesPerKilometer": [
+            "0 m/s",
+            "0 m/s",
+            "0 m/s",
+            "1 m/s",
+            "2 m/s",
+            "3 m/s",
+            "5 m/s",
+            "10 m/s",
+            "30 m/s",
+            "76 m/s"
+          ],
+          "minutesPerMile": [
+            "0 ft/min",
+            "0 ft/min",
+            "100 ft/min",
+            "100 ft/min",
+            "500 ft/min",
+            "500 ft/min",
+            "1,000 ft/min",
+            "2,000 ft/min",
+            "5,900 ft/min",
+            "15,000 ft/min"
+          ]
+        }
+      }
+    },
+    {
+      "name": "distanceLabel in en_GB",
+      "call": "distanceLabel",
+      "input": {
+        "locale": "en_GB",
+        "values": [
+          0.0,
+          40.0,
+          60.0,
+          1234.0,
+          12345.6,
+          99940.0,
+          99960.0,
+          100000.0,
+          100400.0,
+          100600.0,
+          160900.0,
+          160934.4,
+          1000000.0,
+          1234567.0,
+          123456789.0
+        ]
+      },
+      "output": {
+        "labels": {
+          "kilometersPerHour": [
+            "0.0 km",
+            "0.0 km",
+            "0.1 km",
+            "1.2 km",
+            "12.3 km",
+            "99.9 km",
+            "100.0 km",
+            "100 km",
+            "100 km",
+            "101 km",
+            "161 km",
+            "161 km",
+            "1,000 km",
+            "1,235 km",
+            "123,457 km"
+          ],
+          "metersPerSecond": [
+            "0.0 km",
+            "0.0 km",
+            "0.1 km",
+            "1.2 km",
+            "12.3 km",
+            "99.9 km",
+            "100.0 km",
+            "100 km",
+            "100 km",
+            "101 km",
+            "161 km",
+            "161 km",
+            "1,000 km",
+            "1,235 km",
+            "123,457 km"
+          ],
+          "milesPerHour": [
+            "0.0 mi",
+            "0.0 mi",
+            "0.0 mi",
+            "0.8 mi",
+            "7.7 mi",
+            "62.1 mi",
+            "62.1 mi",
+            "62.1 mi",
+            "62.4 mi",
+            "62.5 mi",
+            "100.0 mi",
+            "100 mi",
+            "621 mi",
+            "767 mi",
+            "76,712 mi"
+          ],
+          "minutesPerKilometer": [
+            "0.0 km",
+            "0.0 km",
+            "0.1 km",
+            "1.2 km",
+            "12.3 km",
+            "99.9 km",
+            "100.0 km",
+            "100 km",
+            "100 km",
+            "101 km",
+            "161 km",
+            "161 km",
+            "1,000 km",
+            "1,235 km",
+            "123,457 km"
+          ],
+          "minutesPerMile": [
+            "0.0 mi",
+            "0.0 mi",
+            "0.0 mi",
+            "0.8 mi",
+            "7.7 mi",
+            "62.1 mi",
+            "62.1 mi",
+            "62.1 mi",
+            "62.4 mi",
+            "62.5 mi",
+            "100.0 mi",
+            "100 mi",
+            "621 mi",
+            "767 mi",
+            "76,712 mi"
+          ]
+        }
+      }
+    },
+    {
+      "name": "altitudeLabel in de_DE",
+      "call": "altitudeLabel",
+      "input": {
+        "locale": "de_DE",
+        "values": [0.0, 0.4, 12.4, 12.5, 99.5, 1000.0, 3048.0, 10970.0, 10972.8, 12496.8, 123456.7]
+      },
+      "output": {
+        "labels": {
+          "kilometersPerHour": [
+            "0 m",
+            "0 m",
+            "12 m",
+            "13 m",
+            "100 m",
+            "1.000 m",
+            "3.048 m",
+            "10.970 m",
+            "10.973 m",
+            "12.497 m",
+            "123.457 m"
+          ],
+          "metersPerSecond": [
+            "0 m",
+            "0 m",
+            "12 m",
+            "13 m",
+            "100 m",
+            "1.000 m",
+            "3.048 m",
+            "10.970 m",
+            "10.973 m",
+            "12.497 m",
+            "123.457 m"
+          ],
+          "milesPerHour": [
+            "0 ft",
+            "1 ft",
+            "41 ft",
+            "41 ft",
+            "326 ft",
+            "3.281 ft",
+            "10.000 ft",
+            "35.991 ft",
+            "36.000 ft",
+            "41.000 ft",
+            "405.042 ft"
+          ],
+          "minutesPerKilometer": [
+            "0 m",
+            "0 m",
+            "12 m",
+            "13 m",
+            "100 m",
+            "1.000 m",
+            "3.048 m",
+            "10.970 m",
+            "10.973 m",
+            "12.497 m",
+            "123.457 m"
+          ],
+          "minutesPerMile": [
+            "0 ft",
+            "1 ft",
+            "41 ft",
+            "41 ft",
+            "326 ft",
+            "3.281 ft",
+            "10.000 ft",
+            "35.991 ft",
+            "36.000 ft",
+            "41.000 ft",
+            "405.042 ft"
+          ]
+        }
+      }
+    },
+    {
+      "name": "climbLabel in de_DE",
+      "call": "climbLabel",
+      "input": {
+        "locale": "de_DE",
+        "values": [0.0, 0.2, 0.254, 0.5, 2.4, 2.5, 5.08, 10.0, 30.0, 76.2]
+      },
+      "output": {
+        "labels": {
+          "kilometersPerHour": [
+            "0 m/s",
+            "0 m/s",
+            "0 m/s",
+            "1 m/s",
+            "2 m/s",
+            "3 m/s",
+            "5 m/s",
+            "10 m/s",
+            "30 m/s",
+            "76 m/s"
+          ],
+          "metersPerSecond": [
+            "0 m/s",
+            "0 m/s",
+            "0 m/s",
+            "1 m/s",
+            "2 m/s",
+            "3 m/s",
+            "5 m/s",
+            "10 m/s",
+            "30 m/s",
+            "76 m/s"
+          ],
+          "milesPerHour": [
+            "0 ft/min",
+            "0 ft/min",
+            "100 ft/min",
+            "100 ft/min",
+            "500 ft/min",
+            "500 ft/min",
+            "1.000 ft/min",
+            "2.000 ft/min",
+            "5.900 ft/min",
+            "15.000 ft/min"
+          ],
+          "minutesPerKilometer": [
+            "0 m/s",
+            "0 m/s",
+            "0 m/s",
+            "1 m/s",
+            "2 m/s",
+            "3 m/s",
+            "5 m/s",
+            "10 m/s",
+            "30 m/s",
+            "76 m/s"
+          ],
+          "minutesPerMile": [
+            "0 ft/min",
+            "0 ft/min",
+            "100 ft/min",
+            "100 ft/min",
+            "500 ft/min",
+            "500 ft/min",
+            "1.000 ft/min",
+            "2.000 ft/min",
+            "5.900 ft/min",
+            "15.000 ft/min"
+          ]
+        }
+      }
+    },
+    {
+      "name": "distanceLabel in de_DE",
+      "call": "distanceLabel",
+      "input": {
+        "locale": "de_DE",
+        "values": [
+          0.0,
+          40.0,
+          60.0,
+          1234.0,
+          12345.6,
+          99940.0,
+          99960.0,
+          100000.0,
+          100400.0,
+          100600.0,
+          160900.0,
+          160934.4,
+          1000000.0,
+          1234567.0,
+          123456789.0
+        ]
+      },
+      "output": {
+        "labels": {
+          "kilometersPerHour": [
+            "0,0 km",
+            "0,0 km",
+            "0,1 km",
+            "1,2 km",
+            "12,3 km",
+            "99,9 km",
+            "100,0 km",
+            "100 km",
+            "100 km",
+            "101 km",
+            "161 km",
+            "161 km",
+            "1.000 km",
+            "1.235 km",
+            "123.457 km"
+          ],
+          "metersPerSecond": [
+            "0,0 km",
+            "0,0 km",
+            "0,1 km",
+            "1,2 km",
+            "12,3 km",
+            "99,9 km",
+            "100,0 km",
+            "100 km",
+            "100 km",
+            "101 km",
+            "161 km",
+            "161 km",
+            "1.000 km",
+            "1.235 km",
+            "123.457 km"
+          ],
+          "milesPerHour": [
+            "0,0 mi",
+            "0,0 mi",
+            "0,0 mi",
+            "0,8 mi",
+            "7,7 mi",
+            "62,1 mi",
+            "62,1 mi",
+            "62,1 mi",
+            "62,4 mi",
+            "62,5 mi",
+            "100,0 mi",
+            "100 mi",
+            "621 mi",
+            "767 mi",
+            "76.712 mi"
+          ],
+          "minutesPerKilometer": [
+            "0,0 km",
+            "0,0 km",
+            "0,1 km",
+            "1,2 km",
+            "12,3 km",
+            "99,9 km",
+            "100,0 km",
+            "100 km",
+            "100 km",
+            "101 km",
+            "161 km",
+            "161 km",
+            "1.000 km",
+            "1.235 km",
+            "123.457 km"
+          ],
+          "minutesPerMile": [
+            "0,0 mi",
+            "0,0 mi",
+            "0,0 mi",
+            "0,8 mi",
+            "7,7 mi",
+            "62,1 mi",
+            "62,1 mi",
+            "62,1 mi",
+            "62,4 mi",
+            "62,5 mi",
+            "100,0 mi",
+            "100 mi",
+            "621 mi",
+            "767 mi",
+            "76.712 mi"
+          ]
+        }
+      }
+    },
+    {
+      "name": "altitudeLabel in fr_FR",
+      "call": "altitudeLabel",
+      "input": {
+        "locale": "fr_FR",
+        "values": [0.0, 0.4, 12.4, 12.5, 99.5, 1000.0, 3048.0, 10970.0, 10972.8, 12496.8, 123456.7]
+      },
+      "output": {
+        "labels": {
+          "kilometersPerHour": [
+            "0 m",
+            "0 m",
+            "12 m",
+            "13 m",
+            "100 m",
+            "1 000 m",
+            "3 048 m",
+            "10 970 m",
+            "10 973 m",
+            "12 497 m",
+            "123 457 m"
+          ],
+          "metersPerSecond": [
+            "0 m",
+            "0 m",
+            "12 m",
+            "13 m",
+            "100 m",
+            "1 000 m",
+            "3 048 m",
+            "10 970 m",
+            "10 973 m",
+            "12 497 m",
+            "123 457 m"
+          ],
+          "milesPerHour": [
+            "0 ft",
+            "1 ft",
+            "41 ft",
+            "41 ft",
+            "326 ft",
+            "3 281 ft",
+            "10 000 ft",
+            "35 991 ft",
+            "36 000 ft",
+            "41 000 ft",
+            "405 042 ft"
+          ],
+          "minutesPerKilometer": [
+            "0 m",
+            "0 m",
+            "12 m",
+            "13 m",
+            "100 m",
+            "1 000 m",
+            "3 048 m",
+            "10 970 m",
+            "10 973 m",
+            "12 497 m",
+            "123 457 m"
+          ],
+          "minutesPerMile": [
+            "0 ft",
+            "1 ft",
+            "41 ft",
+            "41 ft",
+            "326 ft",
+            "3 281 ft",
+            "10 000 ft",
+            "35 991 ft",
+            "36 000 ft",
+            "41 000 ft",
+            "405 042 ft"
+          ]
+        }
+      }
+    },
+    {
+      "name": "climbLabel in fr_FR",
+      "call": "climbLabel",
+      "input": {
+        "locale": "fr_FR",
+        "values": [0.0, 0.2, 0.254, 0.5, 2.4, 2.5, 5.08, 10.0, 30.0, 76.2]
+      },
+      "output": {
+        "labels": {
+          "kilometersPerHour": [
+            "0 m/s",
+            "0 m/s",
+            "0 m/s",
+            "1 m/s",
+            "2 m/s",
+            "3 m/s",
+            "5 m/s",
+            "10 m/s",
+            "30 m/s",
+            "76 m/s"
+          ],
+          "metersPerSecond": [
+            "0 m/s",
+            "0 m/s",
+            "0 m/s",
+            "1 m/s",
+            "2 m/s",
+            "3 m/s",
+            "5 m/s",
+            "10 m/s",
+            "30 m/s",
+            "76 m/s"
+          ],
+          "milesPerHour": [
+            "0 ft/min",
+            "0 ft/min",
+            "100 ft/min",
+            "100 ft/min",
+            "500 ft/min",
+            "500 ft/min",
+            "1 000 ft/min",
+            "2 000 ft/min",
+            "5 900 ft/min",
+            "15 000 ft/min"
+          ],
+          "minutesPerKilometer": [
+            "0 m/s",
+            "0 m/s",
+            "0 m/s",
+            "1 m/s",
+            "2 m/s",
+            "3 m/s",
+            "5 m/s",
+            "10 m/s",
+            "30 m/s",
+            "76 m/s"
+          ],
+          "minutesPerMile": [
+            "0 ft/min",
+            "0 ft/min",
+            "100 ft/min",
+            "100 ft/min",
+            "500 ft/min",
+            "500 ft/min",
+            "1 000 ft/min",
+            "2 000 ft/min",
+            "5 900 ft/min",
+            "15 000 ft/min"
+          ]
+        }
+      }
+    },
+    {
+      "name": "distanceLabel in fr_FR",
+      "call": "distanceLabel",
+      "input": {
+        "locale": "fr_FR",
+        "values": [
+          0.0,
+          40.0,
+          60.0,
+          1234.0,
+          12345.6,
+          99940.0,
+          99960.0,
+          100000.0,
+          100400.0,
+          100600.0,
+          160900.0,
+          160934.4,
+          1000000.0,
+          1234567.0,
+          123456789.0
+        ]
+      },
+      "output": {
+        "labels": {
+          "kilometersPerHour": [
+            "0,0 km",
+            "0,0 km",
+            "0,1 km",
+            "1,2 km",
+            "12,3 km",
+            "99,9 km",
+            "100,0 km",
+            "100 km",
+            "100 km",
+            "101 km",
+            "161 km",
+            "161 km",
+            "1 000 km",
+            "1 235 km",
+            "123 457 km"
+          ],
+          "metersPerSecond": [
+            "0,0 km",
+            "0,0 km",
+            "0,1 km",
+            "1,2 km",
+            "12,3 km",
+            "99,9 km",
+            "100,0 km",
+            "100 km",
+            "100 km",
+            "101 km",
+            "161 km",
+            "161 km",
+            "1 000 km",
+            "1 235 km",
+            "123 457 km"
+          ],
+          "milesPerHour": [
+            "0,0 mi",
+            "0,0 mi",
+            "0,0 mi",
+            "0,8 mi",
+            "7,7 mi",
+            "62,1 mi",
+            "62,1 mi",
+            "62,1 mi",
+            "62,4 mi",
+            "62,5 mi",
+            "100,0 mi",
+            "100 mi",
+            "621 mi",
+            "767 mi",
+            "76 712 mi"
+          ],
+          "minutesPerKilometer": [
+            "0,0 km",
+            "0,0 km",
+            "0,1 km",
+            "1,2 km",
+            "12,3 km",
+            "99,9 km",
+            "100,0 km",
+            "100 km",
+            "100 km",
+            "101 km",
+            "161 km",
+            "161 km",
+            "1 000 km",
+            "1 235 km",
+            "123 457 km"
+          ],
+          "minutesPerMile": [
+            "0,0 mi",
+            "0,0 mi",
+            "0,0 mi",
+            "0,8 mi",
+            "7,7 mi",
+            "62,1 mi",
+            "62,1 mi",
+            "62,1 mi",
+            "62,4 mi",
+            "62,5 mi",
+            "100,0 mi",
+            "100 mi",
+            "621 mi",
+            "767 mi",
+            "76 712 mi"
+          ]
+        }
+      }
+    },
+    {
+      "name": "altitudeLabel in en_US below zero",
+      "call": "altitudeLabel",
+      "input": {"locale": "en_US", "values": [-0.4, -0.6, -12.5, -430.5, -1234.5]},
+      "output": {
+        "labels": {
+          "kilometersPerHour": ["0 m", "-1 m", "-13 m", "-431 m", "-1,235 m"],
+          "metersPerSecond": ["0 m", "-1 m", "-13 m", "-431 m", "-1,235 m"],
+          "milesPerHour": ["-1 ft", "-2 ft", "-41 ft", "-1,412 ft", "-4,050 ft"],
+          "minutesPerKilometer": ["0 m", "-1 m", "-13 m", "-431 m", "-1,235 m"],
+          "minutesPerMile": ["-1 ft", "-2 ft", "-41 ft", "-1,412 ft", "-4,050 ft"]
+        }
+      }
+    },
+    {
+      "name": "climbLabel in en_US below zero",
+      "call": "climbLabel",
+      "input": {"locale": "en_US", "values": [-0.4, -0.5, -2.5, -5.08, -30.0]},
+      "output": {
+        "labels": {
+          "kilometersPerHour": ["0 m/s", "-1 m/s", "-3 m/s", "-5 m/s", "-30 m/s"],
+          "metersPerSecond": ["0 m/s", "-1 m/s", "-3 m/s", "-5 m/s", "-30 m/s"],
+          "milesPerHour": [
+            "-100 ft/min",
+            "-100 ft/min",
+            "-500 ft/min",
+            "-1,000 ft/min",
+            "-5,900 ft/min"
+          ],
+          "minutesPerKilometer": ["0 m/s", "-1 m/s", "-3 m/s", "-5 m/s", "-30 m/s"],
+          "minutesPerMile": [
+            "-100 ft/min",
+            "-100 ft/min",
+            "-500 ft/min",
+            "-1,000 ft/min",
+            "-5,900 ft/min"
+          ]
+        }
+      }
+    },
+    {
+      "name": "distanceLabel in en_US below zero",
+      "call": "distanceLabel",
+      "input": {"locale": "en_US", "values": [-40.0, -1500.0, -160934.4]},
+      "output": {
+        "labels": {
+          "kilometersPerHour": ["-0.0 km", "-1.5 km", "-160.9 km"],
+          "metersPerSecond": ["-0.0 km", "-1.5 km", "-160.9 km"],
+          "milesPerHour": ["-0.0 mi", "-0.9 mi", "-100.0 mi"],
+          "minutesPerKilometer": ["-0.0 km", "-1.5 km", "-160.9 km"],
+          "minutesPerMile": ["-0.0 mi", "-0.9 mi", "-100.0 mi"]
+        }
+      }
+    },
+    {
+      "name": "altitudeLabel in de_DE below zero",
+      "call": "altitudeLabel",
+      "input": {"locale": "de_DE", "values": [-0.4, -0.6, -12.5, -430.5, -1234.5]},
+      "output": {
+        "labels": {
+          "kilometersPerHour": ["0 m", "-1 m", "-13 m", "-431 m", "-1.235 m"],
+          "metersPerSecond": ["0 m", "-1 m", "-13 m", "-431 m", "-1.235 m"],
+          "milesPerHour": ["-1 ft", "-2 ft", "-41 ft", "-1.412 ft", "-4.050 ft"],
+          "minutesPerKilometer": ["0 m", "-1 m", "-13 m", "-431 m", "-1.235 m"],
+          "minutesPerMile": ["-1 ft", "-2 ft", "-41 ft", "-1.412 ft", "-4.050 ft"]
+        }
+      }
+    },
+    {
+      "name": "climbLabel in de_DE below zero",
+      "call": "climbLabel",
+      "input": {"locale": "de_DE", "values": [-0.4, -0.5, -2.5, -5.08, -30.0]},
+      "output": {
+        "labels": {
+          "kilometersPerHour": ["0 m/s", "-1 m/s", "-3 m/s", "-5 m/s", "-30 m/s"],
+          "metersPerSecond": ["0 m/s", "-1 m/s", "-3 m/s", "-5 m/s", "-30 m/s"],
+          "milesPerHour": [
+            "-100 ft/min",
+            "-100 ft/min",
+            "-500 ft/min",
+            "-1.000 ft/min",
+            "-5.900 ft/min"
+          ],
+          "minutesPerKilometer": ["0 m/s", "-1 m/s", "-3 m/s", "-5 m/s", "-30 m/s"],
+          "minutesPerMile": [
+            "-100 ft/min",
+            "-100 ft/min",
+            "-500 ft/min",
+            "-1.000 ft/min",
+            "-5.900 ft/min"
+          ]
+        }
+      }
+    },
+    {
+      "name": "distanceLabel in de_DE below zero",
+      "call": "distanceLabel",
+      "input": {"locale": "de_DE", "values": [-40.0, -1500.0, -160934.4]},
+      "output": {
+        "labels": {
+          "kilometersPerHour": ["-0,0 km", "-1,5 km", "-160,9 km"],
+          "metersPerSecond": ["-0,0 km", "-1,5 km", "-160,9 km"],
+          "milesPerHour": ["-0,0 mi", "-0,9 mi", "-100,0 mi"],
+          "minutesPerKilometer": ["-0,0 km", "-1,5 km", "-160,9 km"],
+          "minutesPerMile": ["-0,0 mi", "-0,9 mi", "-100,0 mi"]
+        }
+      }
+    },
+    {
+      "name": "a negative speed is unknown in every unit",
+      "call": "reading",
+      "input": {
+        "rawSpeed": -1.0,
+        "measuredAt": 1000.0,
+        "deviceIsStill": false,
+        "queries": [
+          {"at": 1000.0, "unit": "kilometersPerHour"},
+          {"at": 1000.0, "unit": "metersPerSecond"},
+          {"at": 1000.0, "unit": "milesPerHour"},
+          {"at": 1000.0, "unit": "minutesPerKilometer"},
+          {"at": 1000.0, "unit": "minutesPerMile"}
+        ]
+      },
+      "output": {
+        "metersPerSecond": null,
+        "measuredAt": 1000.0,
+        "queries": [
+          {"currentSpeed": null, "hasLocation": true, "label": "--"},
+          {"currentSpeed": null, "hasLocation": true, "label": "--"},
+          {"currentSpeed": null, "hasLocation": true, "label": "--"},
+          {"currentSpeed": null, "hasLocation": true, "label": "--"},
+          {"currentSpeed": null, "hasLocation": true, "label": "--"}
+        ]
+      }
+    },
+    {
+      "name": "a speed that is not a number is unknown",
+      "call": "reading",
+      "input": {
+        "rawSpeed": "nan",
+        "measuredAt": 1000.0,
+        "deviceIsStill": false,
+        "queries": [{"at": 1000.0, "unit": "kilometersPerHour"}]
+      },
+      "output": {
+        "metersPerSecond": null,
+        "measuredAt": 1000.0,
+        "queries": [{"currentSpeed": null, "hasLocation": true, "label": "--"}]
+      }
+    },
+    {
+      "name": "an infinite speed is unknown",
+      "call": "reading",
+      "input": {
+        "rawSpeed": "inf",
+        "measuredAt": 1000.0,
+        "deviceIsStill": false,
+        "queries": [{"at": 1000.0, "unit": "kilometersPerHour"}]
+      },
+      "output": {
+        "metersPerSecond": null,
+        "measuredAt": 1000.0,
+        "queries": [{"currentSpeed": null, "hasLocation": true, "label": "--"}]
+      }
+    },
+    {
+      "name": "a negative infinite speed is unknown",
+      "call": "reading",
+      "input": {
+        "rawSpeed": "-inf",
+        "measuredAt": 1000.0,
+        "deviceIsStill": false,
+        "queries": [{"at": 1000.0, "unit": "kilometersPerHour"}]
+      },
+      "output": {
+        "metersPerSecond": null,
+        "measuredAt": 1000.0,
+        "queries": [{"currentSpeed": null, "hasLocation": true, "label": "--"}]
+      }
+    },
+    {
+      "name": "the unknown reading shows nothing, even at its own time",
+      "call": "reading",
+      "input": {
+        "rawSpeed": -1.0,
+        "measuredAt": -63114076800.0,
+        "deviceIsStill": false,
+        "queries": [
+          {"at": -63114076800.0, "unit": "kilometersPerHour"},
+          {"at": 1000.0, "unit": "kilometersPerHour"}
+        ]
+      },
+      "output": {
+        "metersPerSecond": null,
+        "measuredAt": -63114076800.0,
+        "queries": [
+          {"currentSpeed": null, "hasLocation": true, "label": "--"},
+          {"currentSpeed": null, "hasLocation": false, "label": "--"}
+        ]
+      }
+    },
+    {
+      "name": "a reading is current for five seconds and has a location for thirty",
+      "call": "reading",
+      "input": {
+        "rawSpeed": 10.0,
+        "measuredAt": 1000.0,
+        "deviceIsStill": false,
+        "queries": [
+          {"at": 1000.0, "unit": "kilometersPerHour"},
+          {"at": 1005.0, "unit": "kilometersPerHour"},
+          {"at": 1005.0000000000001, "unit": "kilometersPerHour"},
+          {"at": 1005.1, "unit": "kilometersPerHour"},
+          {"at": 1030.0, "unit": "kilometersPerHour"},
+          {"at": 1030.0000000000002, "unit": "kilometersPerHour"},
+          {"at": 1030.1, "unit": "kilometersPerHour"},
+          {"at": 990.0, "unit": "kilometersPerHour"}
+        ]
+      },
+      "output": {
+        "metersPerSecond": 10.0,
+        "measuredAt": 1000.0,
+        "queries": [
+          {"currentSpeed": 10.0, "hasLocation": true, "label": "36"},
+          {"currentSpeed": 10.0, "hasLocation": true, "label": "36"},
+          {"currentSpeed": null, "hasLocation": true, "label": "--"},
+          {"currentSpeed": null, "hasLocation": true, "label": "--"},
+          {"currentSpeed": null, "hasLocation": true, "label": "--"},
+          {"currentSpeed": null, "hasLocation": false, "label": "--"},
+          {"currentSpeed": null, "hasLocation": false, "label": "--"},
+          {"currentSpeed": 10.0, "hasLocation": true, "label": "36"}
+        ]
+      }
+    },
+    {
+      "name": "zero is a valid speed but has no pace",
+      "call": "reading",
+      "input": {
+        "rawSpeed": 0.0,
+        "measuredAt": 1000.0,
+        "deviceIsStill": false,
+        "queries": [
+          {"at": 1000.0, "unit": "kilometersPerHour"},
+          {"at": 1000.0, "unit": "metersPerSecond"},
+          {"at": 1000.0, "unit": "milesPerHour"},
+          {"at": 1000.0, "unit": "minutesPerKilometer"},
+          {"at": 1000.0, "unit": "minutesPerMile"}
+        ]
+      },
+      "output": {
+        "metersPerSecond": 0.0,
+        "measuredAt": 1000.0,
+        "queries": [
+          {"currentSpeed": 0.0, "hasLocation": true, "label": "0"},
+          {"currentSpeed": 0.0, "hasLocation": true, "label": "0.0"},
+          {"currentSpeed": 0.0, "hasLocation": true, "label": "0"},
+          {"currentSpeed": 0.0, "hasLocation": true, "label": "--"},
+          {"currentSpeed": 0.0, "hasLocation": true, "label": "--"}
+        ]
+      }
+    },
+    {
+      "name": "a low speed on a still device is zero",
+      "call": "reading",
+      "input": {
+        "rawSpeed": 0.6,
+        "measuredAt": 1000.0,
+        "deviceIsStill": true,
+        "queries": [{"at": 1000.0, "unit": "metersPerSecond"}]
+      },
+      "output": {
+        "metersPerSecond": 0.0,
+        "measuredAt": 1000.0,
+        "queries": [{"currentSpeed": 0.0, "hasLocation": true, "label": "0.0"}]
+      }
+    },
+    {
+      "name": "a low speed on a moving device is kept",
+      "call": "reading",
+      "input": {
+        "rawSpeed": 0.6,
+        "measuredAt": 1000.0,
+        "deviceIsStill": false,
+        "queries": [{"at": 1000.0, "unit": "metersPerSecond"}]
+      },
+      "output": {
+        "metersPerSecond": 0.6,
+        "measuredAt": 1000.0,
+        "queries": [{"currentSpeed": 0.6, "hasLocation": true, "label": "0.6"}]
+      }
+    },
+    {
+      "name": "a real speed on a still device is kept",
+      "call": "reading",
+      "input": {
+        "rawSpeed": 30.0,
+        "measuredAt": 1000.0,
+        "deviceIsStill": true,
+        "queries": [{"at": 1000.0, "unit": "kilometersPerHour"}]
+      },
+      "output": {
+        "metersPerSecond": 30.0,
+        "measuredAt": 1000.0,
+        "queries": [{"currentSpeed": 30.0, "hasLocation": true, "label": "108"}]
+      }
+    },
+    {
+      "name": "stillness never invents a speed",
+      "call": "reading",
+      "input": {
+        "rawSpeed": -1.0,
+        "measuredAt": 1000.0,
+        "deviceIsStill": true,
+        "queries": [{"at": 1000.0, "unit": "kilometersPerHour"}]
+      },
+      "output": {
+        "metersPerSecond": null,
+        "measuredAt": 1000.0,
+        "queries": [{"currentSpeed": null, "hasLocation": true, "label": "--"}]
+      }
+    },
+    {
+      "name": "exactly the standstill speed is real on a still device",
+      "call": "reading",
+      "input": {
+        "rawSpeed": 1.0,
+        "measuredAt": 1000.0,
+        "deviceIsStill": true,
+        "queries": [{"at": 1000.0, "unit": "metersPerSecond"}]
+      },
+      "output": {
+        "metersPerSecond": 1.0,
+        "measuredAt": 1000.0,
+        "queries": [{"currentSpeed": 1.0, "hasLocation": true, "label": "1.0"}]
+      }
+    },
+    {
+      "name": "just under the standstill speed is zero on a still device",
+      "call": "reading",
+      "input": {
+        "rawSpeed": 0.9999999999999999,
+        "measuredAt": 1000.0,
+        "deviceIsStill": true,
+        "queries": [{"at": 1000.0, "unit": "metersPerSecond"}]
+      },
+      "output": {
+        "metersPerSecond": 0.0,
+        "measuredAt": 1000.0,
+        "queries": [{"currentSpeed": 0.0, "hasLocation": true, "label": "0.0"}]
+      }
+    },
+    {
+      "name": "minus zero is zero on a moving device, with no minus and no pace",
+      "call": "reading",
+      "input": {
+        "rawSpeed": -0.0,
+        "measuredAt": 1000.0,
+        "deviceIsStill": false,
+        "queries": [
+          {"at": 1000.0, "unit": "kilometersPerHour"},
+          {"at": 1000.0, "unit": "metersPerSecond"},
+          {"at": 1000.0, "unit": "milesPerHour"},
+          {"at": 1000.0, "unit": "minutesPerKilometer"},
+          {"at": 1000.0, "unit": "minutesPerMile"}
+        ]
+      },
+      "output": {
+        "metersPerSecond": 0.0,
+        "measuredAt": 1000.0,
+        "queries": [
+          {"currentSpeed": 0.0, "hasLocation": true, "label": "0"},
+          {"currentSpeed": 0.0, "hasLocation": true, "label": "0.0"},
+          {"currentSpeed": 0.0, "hasLocation": true, "label": "0"},
+          {"currentSpeed": 0.0, "hasLocation": true, "label": "--"},
+          {"currentSpeed": 0.0, "hasLocation": true, "label": "--"}
+        ]
+      }
+    },
+    {
+      "name": "minus zero on a still device is zero",
+      "call": "reading",
+      "input": {
+        "rawSpeed": -0.0,
+        "measuredAt": 1000.0,
+        "deviceIsStill": true,
+        "queries": [
+          {"at": 1000.0, "unit": "kilometersPerHour"},
+          {"at": 1000.0, "unit": "metersPerSecond"},
+          {"at": 1000.0, "unit": "milesPerHour"},
+          {"at": 1000.0, "unit": "minutesPerKilometer"},
+          {"at": 1000.0, "unit": "minutesPerMile"}
+        ]
+      },
+      "output": {
+        "metersPerSecond": 0.0,
+        "measuredAt": 1000.0,
+        "queries": [
+          {"currentSpeed": 0.0, "hasLocation": true, "label": "0"},
+          {"currentSpeed": 0.0, "hasLocation": true, "label": "0.0"},
+          {"currentSpeed": 0.0, "hasLocation": true, "label": "0"},
+          {"currentSpeed": 0.0, "hasLocation": true, "label": "--"},
+          {"currentSpeed": 0.0, "hasLocation": true, "label": "--"}
+        ]
+      }
+    },
+    {
+      "name": "times in 2026 round as in Swift",
+      "call": "reading",
+      "input": {
+        "rawSpeed": 241.66666666666666,
+        "measuredAt": 818496000.3,
+        "deviceIsStill": false,
+        "queries": [
+          {"at": 818496005.3, "unit": "kilometersPerHour"},
+          {"at": 818496005.4, "unit": "kilometersPerHour"},
+          {"at": 818496030.3, "unit": "kilometersPerHour"},
+          {"at": 818496030.4, "unit": "kilometersPerHour"}
+        ]
+      },
+      "output": {
+        "metersPerSecond": 241.66666666666666,
+        "measuredAt": 818496000.3,
+        "queries": [
+          {"currentSpeed": 241.66666666666666, "hasLocation": true, "label": "870"},
+          {"currentSpeed": null, "hasLocation": true, "label": "--"},
+          {"currentSpeed": null, "hasLocation": true, "label": "--"},
+          {"currentSpeed": null, "hasLocation": false, "label": "--"}
+        ]
+      }
+    },
+    {
+      "name": "a time that is not a number is neither current nor placed",
+      "call": "reading",
+      "input": {
+        "rawSpeed": 10.0,
+        "measuredAt": 1000.0,
+        "deviceIsStill": false,
+        "queries": [{"at": "nan", "unit": "kilometersPerHour"}]
+      },
+      "output": {
+        "metersPerSecond": 10.0,
+        "measuredAt": 1000.0,
+        "queries": [{"currentSpeed": null, "hasLocation": false, "label": "--"}]
+      }
+    },
+    {
+      "name": "a reading at a time that is not a number is never current",
+      "call": "reading",
+      "input": {
+        "rawSpeed": 10.0,
+        "measuredAt": "nan",
+        "deviceIsStill": false,
+        "queries": [{"at": 1000.0, "unit": "kilometersPerHour"}]
+      },
+      "output": {
+        "metersPerSecond": 10.0,
+        "measuredAt": "nan",
+        "queries": [{"currentSpeed": null, "hasLocation": false, "label": "--"}]
+      }
+    },
+    {
+      "name": "readings are equal when their speeds and times are, as numbers",
+      "call": "equality",
+      "input": {
+        "pairs": [
+          [
+            {"rawSpeed": 10.0, "measuredAt": 1000.0, "deviceIsStill": false},
+            {"rawSpeed": 10.0, "measuredAt": 1000.0, "deviceIsStill": false}
+          ],
+          [
+            {"rawSpeed": 10.0, "measuredAt": 1000.0, "deviceIsStill": false},
+            {"rawSpeed": 10.0, "measuredAt": 1001.0, "deviceIsStill": false}
+          ],
+          [
+            {"rawSpeed": 10.0, "measuredAt": 1000.0, "deviceIsStill": false},
+            {"rawSpeed": 11.0, "measuredAt": 1000.0, "deviceIsStill": false}
+          ],
+          [
+            {"rawSpeed": -0.0, "measuredAt": 1000.0, "deviceIsStill": false},
+            {"rawSpeed": 0.0, "measuredAt": 1000.0, "deviceIsStill": false}
+          ],
+          [
+            {"rawSpeed": 0.0, "measuredAt": -0.0, "deviceIsStill": false},
+            {"rawSpeed": 0.0, "measuredAt": 0.0, "deviceIsStill": false}
+          ],
+          [
+            {"rawSpeed": -1.0, "measuredAt": 1000.0, "deviceIsStill": false},
+            {"rawSpeed": "nan", "measuredAt": 1000.0, "deviceIsStill": false}
+          ],
+          [
+            {"rawSpeed": -1.0, "measuredAt": 1000.0, "deviceIsStill": false},
+            {"rawSpeed": 0.0, "measuredAt": 1000.0, "deviceIsStill": false}
+          ],
+          [
+            {"rawSpeed": 0.6, "measuredAt": 1000.0, "deviceIsStill": true},
+            {"rawSpeed": 0.0, "measuredAt": 1000.0, "deviceIsStill": false}
+          ],
+          [
+            {"rawSpeed": -1.0, "measuredAt": -63114076800.0, "deviceIsStill": false},
+            {"rawSpeed": -1.0, "measuredAt": -63114076800.0, "deviceIsStill": true}
+          ],
+          [
+            {"rawSpeed": 10.0, "measuredAt": "nan", "deviceIsStill": false},
+            {"rawSpeed": 10.0, "measuredAt": "nan", "deviceIsStill": false}
+          ]
+        ]
+      },
+      "output": {"equal": [true, false, false, true, true, true, false, true, true, false]}
+    },
+    {
+      "name": "nothing measured shows nothing",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": false,
+        "steps": [
+          {"start": null},
+          {"shown": {"unit": "kilometersPerHour", "at": 1000.0}},
+          {"state": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          {"label": "--", "isCurrent": false},
+          {
+            "latest": {"metersPerSecond": null, "measuredAt": -63114076800.0},
+            "lastSpeed": {"metersPerSecond": null, "measuredAt": -63114076800.0},
+            "topSpeed": {"metersPerSecond": null, "measuredAt": -63114076800.0}
+          }
+        ]
+      }
+    },
+    {
+      "name": "a fresh speed is current",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": false,
+        "steps": [
+          {"start": null},
+          {"record": {"rawSpeed": 10.0, "measuredAt": 1000.0, "deviceIsStill": false}},
+          {"shown": {"unit": "kilometersPerHour", "at": 1005.0}},
+          {"state": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          {"label": "36", "isCurrent": true},
+          {
+            "latest": {"metersPerSecond": 10.0, "measuredAt": 1000.0},
+            "lastSpeed": {"metersPerSecond": 10.0, "measuredAt": 1000.0},
+            "topSpeed": {"metersPerSecond": 10.0, "measuredAt": 1000.0}
+          }
+        ]
+      }
+    },
+    {
+      "name": "an old speed stays but is not current",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": false,
+        "steps": [
+          {"start": null},
+          {"record": {"rawSpeed": 10.0, "measuredAt": 1000.0, "deviceIsStill": false}},
+          {"shown": {"unit": "kilometersPerHour", "at": 1005.1}},
+          {"shown": {"unit": "kilometersPerHour", "at": 4600.0}}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          {"label": "36", "isCurrent": false},
+          {"label": "36", "isCurrent": false}
+        ]
+      }
+    },
+    {
+      "name": "a fix without a speed keeps the last speed",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": false,
+        "steps": [
+          {"start": null},
+          {"record": {"rawSpeed": 10.0, "measuredAt": 1000.0, "deviceIsStill": false}},
+          {"record": {"rawSpeed": -1.0, "measuredAt": 1001.0, "deviceIsStill": false}},
+          {"shown": {"unit": "kilometersPerHour", "at": 1001.0}},
+          {"state": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          null,
+          {"label": "36", "isCurrent": false},
+          {
+            "latest": {"metersPerSecond": null, "measuredAt": 1001.0},
+            "lastSpeed": {"metersPerSecond": 10.0, "measuredAt": 1000.0},
+            "topSpeed": {"metersPerSecond": 10.0, "measuredAt": 1000.0}
+          }
+        ]
+      }
+    },
+    {
+      "name": "a new speed replaces the last one",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": false,
+        "steps": [
+          {"start": null},
+          {"record": {"rawSpeed": 10.0, "measuredAt": 1000.0, "deviceIsStill": false}},
+          {"record": {"rawSpeed": 5.0, "measuredAt": 1001.0, "deviceIsStill": false}},
+          {"shown": {"unit": "kilometersPerHour", "at": 1001.0}}
+        ]
+      },
+      "output": {"steps": [null, null, null, {"label": "18", "isCurrent": true}]}
+    },
+    {
+      "name": "a standstill is a last speed too",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": false,
+        "steps": [
+          {"start": null},
+          {"record": {"rawSpeed": 0.0, "measuredAt": 1000.0, "deviceIsStill": false}},
+          {"record": {"rawSpeed": -1.0, "measuredAt": 1001.0, "deviceIsStill": false}},
+          {"shown": {"unit": "kilometersPerHour", "at": 1001.0}}
+        ]
+      },
+      "output": {"steps": [null, null, null, {"label": "0", "isCurrent": false}]}
+    },
+    {
+      "name": "losing permission keeps the last speed",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": false,
+        "steps": [
+          {"start": null},
+          {"record": {"rawSpeed": 10.0, "measuredAt": 1000.0, "deviceIsStill": false}},
+          {"forgetLocation": true},
+          {"shown": {"unit": "kilometersPerHour", "at": 1000.0}},
+          {"state": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          null,
+          {"label": "36", "isCurrent": false},
+          {
+            "latest": {"metersPerSecond": null, "measuredAt": -63114076800.0},
+            "lastSpeed": {"metersPerSecond": 10.0, "measuredAt": 1000.0},
+            "topSpeed": {"metersPerSecond": 10.0, "measuredAt": 1000.0}
+          }
+        ]
+      }
+    },
+    {
+      "name": "the last speed follows the unit",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": false,
+        "steps": [
+          {"start": null},
+          {"record": {"rawSpeed": 2.5, "measuredAt": 1000.0, "deviceIsStill": false}},
+          {"shown": {"unit": "minutesPerKilometer", "at": 1060.0}},
+          {"shown": {"unit": "metersPerSecond", "at": 1060.0}},
+          {"shown": {"unit": "milesPerHour", "at": 1060.0}},
+          {"shown": {"unit": "minutesPerMile", "at": 1060.0}}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          {"label": "6:40", "isCurrent": false},
+          {"label": "2.5", "isCurrent": false},
+          {"label": "6", "isCurrent": false},
+          {"label": "10:44", "isCurrent": false}
+        ]
+      }
+    },
+    {
+      "name": "a still device shows a standstill",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": false,
+        "steps": [
+          {"start": null},
+          {"record": {"rawSpeed": 0.6, "measuredAt": 1000.0, "deviceIsStill": true}},
+          {"shown": {"unit": "metersPerSecond", "at": 1000.0}},
+          {"state": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          {"label": "0.0", "isCurrent": true},
+          {
+            "latest": {"metersPerSecond": 0.0, "measuredAt": 1000.0},
+            "lastSpeed": {"metersPerSecond": 0.0, "measuredAt": 1000.0},
+            "topSpeed": {"metersPerSecond": 0.0, "measuredAt": 1000.0}
+          }
+        ]
+      }
+    },
+    {
+      "name": "no speed yet has no top speed",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": false,
+        "steps": [{"start": null}, {"topSpeedLine": {"unit": "kilometersPerHour", "at": 43200.0}}]
+      },
+      "output": {"steps": [null, "Top speed today: --"]}
+    },
+    {
+      "name": "the top speed is the highest of the day",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": false,
+        "steps": [
+          {"start": null},
+          {"record": {"rawSpeed": 10.0, "measuredAt": 43200.0, "deviceIsStill": false}},
+          {"record": {"rawSpeed": 20.0, "measuredAt": 46800.0, "deviceIsStill": false}},
+          {"record": {"rawSpeed": 15.0, "measuredAt": 50400.0, "deviceIsStill": false}},
+          {"record": {"rawSpeed": -1.0, "measuredAt": 54000.0, "deviceIsStill": false}},
+          {"topSpeedLine": {"unit": "kilometersPerHour", "at": 57600.0}},
+          {"state": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          "Top speed today: 72 km/h",
+          {
+            "latest": {"metersPerSecond": null, "measuredAt": 54000.0},
+            "lastSpeed": {"metersPerSecond": 15.0, "measuredAt": 50400.0},
+            "topSpeed": {"metersPerSecond": 20.0, "measuredAt": 46800.0}
+          }
+        ]
+      }
+    },
+    {
+      "name": "the top speed starts over on a new day",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": false,
+        "steps": [
+          {"start": null},
+          {"record": {"rawSpeed": 20.0, "measuredAt": 43200.0, "deviceIsStill": false}},
+          {"record": {"rawSpeed": 5.0, "measuredAt": 88200.0, "deviceIsStill": false}},
+          {"topSpeedLine": {"unit": "kilometersPerHour", "at": 90000.0}},
+          {"state": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          null,
+          "Top speed today: 18 km/h",
+          {
+            "latest": {"metersPerSecond": 5.0, "measuredAt": 88200.0},
+            "lastSpeed": {"metersPerSecond": 5.0, "measuredAt": 88200.0},
+            "topSpeed": {"metersPerSecond": 5.0, "measuredAt": 88200.0}
+          }
+        ]
+      }
+    },
+    {
+      "name": "yesterday's top speed is not shown today",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": false,
+        "steps": [
+          {"start": null},
+          {"record": {"rawSpeed": 20.0, "measuredAt": 43200.0, "deviceIsStill": false}},
+          {"topSpeedLine": {"unit": "kilometersPerHour", "at": 86040.0}},
+          {"topSpeedLine": {"unit": "kilometersPerHour", "at": 86399.0}},
+          {"topSpeedLine": {"unit": "kilometersPerHour", "at": 86399.999}},
+          {"topSpeedLine": {"unit": "kilometersPerHour", "at": 86400.0}}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          "Top speed today: 72 km/h",
+          "Top speed today: 72 km/h",
+          "Top speed today: 72 km/h",
+          "Top speed today: --"
+        ]
+      }
+    },
+    {
+      "name": "an older day cannot replace today",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": false,
+        "steps": [
+          {"start": null},
+          {"record": {"rawSpeed": 5.0, "measuredAt": 43200.0, "deviceIsStill": false}},
+          {"record": {"rawSpeed": 20.0, "measuredAt": -3600.0, "deviceIsStill": false}},
+          {"topSpeedLine": {"unit": "kilometersPerHour", "at": 43200.0}},
+          {"state": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          null,
+          "Top speed today: 18 km/h",
+          {
+            "latest": {"metersPerSecond": 20.0, "measuredAt": -3600.0},
+            "lastSpeed": {"metersPerSecond": 20.0, "measuredAt": -3600.0},
+            "topSpeed": {"metersPerSecond": 5.0, "measuredAt": 43200.0}
+          }
+        ]
+      }
+    },
+    {
+      "name": "the top speed follows the unit",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": false,
+        "steps": [
+          {"start": null},
+          {"record": {"rawSpeed": 2.5, "measuredAt": 43200.0, "deviceIsStill": false}},
+          {"topSpeedLine": {"unit": "minutesPerKilometer", "at": 43200.0}},
+          {"topSpeedLine": {"unit": "metersPerSecond", "at": 43200.0}},
+          {"topSpeedLine": {"unit": "milesPerHour", "at": 43200.0}},
+          {"topSpeedLine": {"unit": "minutesPerMile", "at": 43200.0}}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          "Top speed today: 6:40 min/km",
+          "Top speed today: 2.5 m/s",
+          "Top speed today: 6 mph",
+          "Top speed today: 10:44 min/mi"
+        ]
+      }
+    },
+    {
+      "name": "a standstill has a top speed but no top pace",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": false,
+        "steps": [
+          {"start": null},
+          {"record": {"rawSpeed": 0.0, "measuredAt": 43200.0, "deviceIsStill": false}},
+          {"topSpeedLine": {"unit": "kilometersPerHour", "at": 43200.0}},
+          {"topSpeedLine": {"unit": "minutesPerKilometer", "at": 43200.0}}
+        ]
+      },
+      "output": {"steps": [null, null, "Top speed today: 0 km/h", "Top speed today: --"]}
+    },
+    {
+      "name": "the same speed again keeps the first time",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": false,
+        "steps": [
+          {"start": null},
+          {"record": {"rawSpeed": 20.0, "measuredAt": 43200.0, "deviceIsStill": false}},
+          {"record": {"rawSpeed": 20.0, "measuredAt": 46800.0, "deviceIsStill": false}},
+          {"state": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          null,
+          {
+            "latest": {"metersPerSecond": 20.0, "measuredAt": 46800.0},
+            "lastSpeed": {"metersPerSecond": 20.0, "measuredAt": 46800.0},
+            "topSpeed": {"metersPerSecond": 20.0, "measuredAt": 43200.0}
+          }
+        ]
+      }
+    },
+    {
+      "name": "an earlier fix of the same day counts when it is faster",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": false,
+        "steps": [
+          {"start": null},
+          {"record": {"rawSpeed": 20.0, "measuredAt": 50400.0, "deviceIsStill": false}},
+          {"record": {"rawSpeed": 30.0, "measuredAt": 46800.0, "deviceIsStill": false}},
+          {"record": {"rawSpeed": 25.0, "measuredAt": 54000.0, "deviceIsStill": false}},
+          {"state": true},
+          {"topSpeedLine": {"unit": "kilometersPerHour", "at": 57600.0}}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          null,
+          null,
+          {
+            "latest": {"metersPerSecond": 25.0, "measuredAt": 54000.0},
+            "lastSpeed": {"metersPerSecond": 25.0, "measuredAt": 54000.0},
+            "topSpeed": {"metersPerSecond": 30.0, "measuredAt": 46800.0}
+          },
+          "Top speed today: 108 km/h"
+        ]
+      }
+    },
+    {
+      "name": "an older fix starts the top speed, and a new day starts over even when slower",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": false,
+        "steps": [
+          {"start": null},
+          {"record": {"rawSpeed": 5.0, "measuredAt": -3600.0, "deviceIsStill": false}},
+          {"state": true},
+          {"record": {"rawSpeed": 3.0, "measuredAt": 43200.0, "deviceIsStill": false}},
+          {"state": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          {
+            "latest": {"metersPerSecond": 5.0, "measuredAt": -3600.0},
+            "lastSpeed": {"metersPerSecond": 5.0, "measuredAt": -3600.0},
+            "topSpeed": {"metersPerSecond": 5.0, "measuredAt": -3600.0}
+          },
+          null,
+          {
+            "latest": {"metersPerSecond": 3.0, "measuredAt": 43200.0},
+            "lastSpeed": {"metersPerSecond": 3.0, "measuredAt": 43200.0},
+            "topSpeed": {"metersPerSecond": 3.0, "measuredAt": 43200.0}
+          }
+        ]
+      }
+    },
+    {
+      "name": "a fix from tomorrow takes over",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": false,
+        "steps": [
+          {"start": null},
+          {"record": {"rawSpeed": 10.0, "measuredAt": 43200.0, "deviceIsStill": false}},
+          {"record": {"rawSpeed": 5.0, "measuredAt": 129600.0, "deviceIsStill": false}},
+          {"topSpeedLine": {"unit": "kilometersPerHour", "at": 43200.0}},
+          {"topSpeedLine": {"unit": "kilometersPerHour", "at": 129600.0}}
+        ]
+      },
+      "output": {"steps": [null, null, null, "Top speed today: --", "Top speed today: 18 km/h"]}
+    },
+    {
+      "name": "the day ends at midnight where the phone is",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "Asia/Kolkata",
+        "store": false,
+        "steps": [
+          {"start": null},
+          {"record": {"rawSpeed": 20.0, "measuredAt": 802027800.0, "deviceIsStill": false}},
+          {"topSpeedLine": {"unit": "kilometersPerHour", "at": 802031340.0}},
+          {"topSpeedLine": {"unit": "kilometersPerHour", "at": 802031400.0}},
+          {"record": {"rawSpeed": 5.0, "measuredAt": 802033200.0, "deviceIsStill": false}},
+          {"state": true},
+          {"topSpeedLine": {"unit": "kilometersPerHour", "at": 802033200.0}}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          "Top speed today: 72 km/h",
+          "Top speed today: --",
+          null,
+          {
+            "latest": {"metersPerSecond": 5.0, "measuredAt": 802033200.0},
+            "lastSpeed": {"metersPerSecond": 5.0, "measuredAt": 802033200.0},
+            "topSpeed": {"metersPerSecond": 5.0, "measuredAt": 802033200.0}
+          },
+          "Top speed today: 18 km/h"
+        ]
+      }
+    },
+    {
+      "name": "in UTC the same moments share a day",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": false,
+        "steps": [
+          {"start": null},
+          {"record": {"rawSpeed": 20.0, "measuredAt": 802027800.0, "deviceIsStill": false}},
+          {"topSpeedLine": {"unit": "kilometersPerHour", "at": 802031400.0}},
+          {"record": {"rawSpeed": 5.0, "measuredAt": 802033200.0, "deviceIsStill": false}},
+          {"state": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          "Top speed today: 72 km/h",
+          null,
+          {
+            "latest": {"metersPerSecond": 5.0, "measuredAt": 802033200.0},
+            "lastSpeed": {"metersPerSecond": 5.0, "measuredAt": 802033200.0},
+            "topSpeed": {"metersPerSecond": 20.0, "measuredAt": 802027800.0}
+          }
+        ]
+      }
+    },
+    {
+      "name": "the day of the clock change in New York",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "America/New_York",
+        "store": false,
+        "steps": [
+          {"start": null},
+          {"record": {"rawSpeed": 10.0, "measuredAt": 794640600.0, "deviceIsStill": false}},
+          {"record": {"rawSpeed": 20.0, "measuredAt": 794719800.0, "deviceIsStill": false}},
+          {"topSpeedLine": {"unit": "kilometersPerHour", "at": 794720700.0}},
+          {"topSpeedLine": {"unit": "kilometersPerHour", "at": 794722500.0}},
+          {"record": {"rawSpeed": 5.0, "measuredAt": 794722500.0, "deviceIsStill": false}},
+          {"state": true},
+          {"topSpeedLine": {"unit": "kilometersPerHour", "at": 794723400.0}}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          null,
+          "Top speed today: 72 km/h",
+          "Top speed today: --",
+          null,
+          {
+            "latest": {"metersPerSecond": 5.0, "measuredAt": 794722500.0},
+            "lastSpeed": {"metersPerSecond": 5.0, "measuredAt": 794722500.0},
+            "topSpeed": {"metersPerSecond": 5.0, "measuredAt": 794722500.0}
+          },
+          "Top speed today: 18 km/h"
+        ]
+      }
+    },
+    {
+      "name": "nothing stored is no top speed",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": true,
+        "steps": [{"load": 43200.0}, {"start": 43200.0}, {"state": true}, {"stored": true}]
+      },
+      "output": {
+        "steps": [
+          {"metersPerSecond": null, "measuredAt": -63114076800.0},
+          null,
+          {
+            "latest": {"metersPerSecond": null, "measuredAt": -63114076800.0},
+            "lastSpeed": {"metersPerSecond": null, "measuredAt": -63114076800.0},
+            "topSpeed": {"metersPerSecond": null, "measuredAt": -63114076800.0}
+          },
+          {}
+        ]
+      }
+    },
+    {
+      "name": "the top speed outlasts the app",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": true,
+        "steps": [
+          {"start": 43200.0},
+          {"record": {"rawSpeed": 20.0, "measuredAt": 43200.0, "deviceIsStill": false}},
+          {"start": 46800.0},
+          {"topSpeedLine": {"unit": "kilometersPerHour", "at": 46800.0}},
+          {"state": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          null,
+          "Top speed today: 72 km/h",
+          {
+            "latest": {"metersPerSecond": null, "measuredAt": -63114076800.0},
+            "lastSpeed": {"metersPerSecond": null, "measuredAt": -63114076800.0},
+            "topSpeed": {"metersPerSecond": 20.0, "measuredAt": 43200.0}
+          }
+        ]
+      }
+    },
+    {
+      "name": "only a new top speed is stored",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": true,
+        "steps": [
+          {"start": 43200.0},
+          {"record": {"rawSpeed": 10.0, "measuredAt": 43200.0, "deviceIsStill": false}},
+          {"stored": true},
+          {"record": {"rawSpeed": 20.0, "measuredAt": 46800.0, "deviceIsStill": false}},
+          {"record": {"rawSpeed": 15.0, "measuredAt": 50400.0, "deviceIsStill": false}},
+          {"record": {"rawSpeed": -1.0, "measuredAt": 54000.0, "deviceIsStill": false}},
+          {"stored": true},
+          {"load": 57600.0}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          {"topSpeedMeasuredAt": 43200.0, "topSpeedMetersPerSecond": 10.0},
+          null,
+          null,
+          null,
+          {"topSpeedMeasuredAt": 46800.0, "topSpeedMetersPerSecond": 20.0},
+          {"metersPerSecond": 20.0, "measuredAt": 46800.0}
+        ]
+      }
+    },
+    {
+      "name": "only the top speed and its time are stored",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": true,
+        "steps": [
+          {"start": 43200.0},
+          {"record": {"rawSpeed": 20.0, "measuredAt": 43200.0, "deviceIsStill": false}},
+          {"record": {"rawSpeed": 10.0, "measuredAt": 46800.0, "deviceIsStill": false}},
+          {"forgetLocation": true},
+          {"stored": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          null,
+          null,
+          {"topSpeedMeasuredAt": 43200.0, "topSpeedMetersPerSecond": 20.0}
+        ]
+      }
+    },
+    {
+      "name": "yesterday's stored top speed gives way to today",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": true,
+        "steps": [
+          {"start": 43200.0},
+          {"record": {"rawSpeed": 20.0, "measuredAt": 43200.0, "deviceIsStill": false}},
+          {"start": 90000.0},
+          {"state": true},
+          {"topSpeedLine": {"unit": "kilometersPerHour", "at": 90000.0}},
+          {"record": {"rawSpeed": 5.0, "measuredAt": 90000.0, "deviceIsStill": false}},
+          {"load": 93600.0},
+          {"stored": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          null,
+          {
+            "latest": {"metersPerSecond": null, "measuredAt": -63114076800.0},
+            "lastSpeed": {"metersPerSecond": null, "measuredAt": -63114076800.0},
+            "topSpeed": {"metersPerSecond": 20.0, "measuredAt": 43200.0}
+          },
+          "Top speed today: --",
+          null,
+          {"metersPerSecond": 5.0, "measuredAt": 90000.0},
+          {"topSpeedMeasuredAt": 90000.0, "topSpeedMetersPerSecond": 5.0}
+        ]
+      }
+    },
+    {
+      "name": "a top speed from the future is dropped",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": true,
+        "steps": [
+          {"save": {"rawSpeed": 20.0, "measuredAt": 50400.0}},
+          {"load": 43200.0},
+          {"start": 43200.0},
+          {"state": true},
+          {"record": {"rawSpeed": 5.0, "measuredAt": 43200.0, "deviceIsStill": false}},
+          {"topSpeedLine": {"unit": "kilometersPerHour", "at": 43200.0}},
+          {"stored": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          {"metersPerSecond": null, "measuredAt": -63114076800.0},
+          null,
+          {
+            "latest": {"metersPerSecond": null, "measuredAt": -63114076800.0},
+            "lastSpeed": {"metersPerSecond": null, "measuredAt": -63114076800.0},
+            "topSpeed": {"metersPerSecond": null, "measuredAt": -63114076800.0}
+          },
+          null,
+          "Top speed today: 18 km/h",
+          {"topSpeedMeasuredAt": 43200.0, "topSpeedMetersPerSecond": 5.0}
+        ]
+      }
+    },
+    {
+      "name": "a top speed stored at this very moment counts",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": true,
+        "steps": [{"save": {"rawSpeed": 20.0, "measuredAt": 43200.0}}, {"load": 43200.0}]
+      },
+      "output": {"steps": [null, {"metersPerSecond": 20.0, "measuredAt": 43200.0}]}
+    },
+    {
+      "name": "an invalid or half-stored top speed is none",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": true,
+        "steps": [
+          {"set": {"key": "topSpeedMetersPerSecond", "value": -1.0}},
+          {"set": {"key": "topSpeedMeasuredAt", "value": 43200.0}},
+          {"load": 43200.0},
+          {"remove": "topSpeedMetersPerSecond"},
+          {"load": 43200.0},
+          {"stored": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          {"metersPerSecond": null, "measuredAt": -63114076800.0},
+          null,
+          {"metersPerSecond": null, "measuredAt": -63114076800.0},
+          {"topSpeedMeasuredAt": 43200.0}
+        ]
+      }
+    },
+    {
+      "name": "a speed without a time is none",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": true,
+        "steps": [
+          {"set": {"key": "topSpeedMetersPerSecond", "value": 20.0}},
+          {"load": 43200.0},
+          {"stored": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          {"metersPerSecond": null, "measuredAt": -63114076800.0},
+          {"topSpeedMetersPerSecond": 20.0}
+        ]
+      }
+    },
+    {
+      "name": "a stored standstill is a top speed",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": true,
+        "steps": [
+          {"set": {"key": "topSpeedMetersPerSecond", "value": 0.0}},
+          {"set": {"key": "topSpeedMeasuredAt", "value": 43200.0}},
+          {"load": 43200.0}
+        ]
+      },
+      "output": {"steps": [null, null, {"metersPerSecond": 0.0, "measuredAt": 43200.0}]}
+    },
+    {
+      "name": "a reading without a speed is not saved",
+      "call": "speedometer",
+      "input": {
+        "timeZone": "UTC",
+        "store": true,
+        "steps": [
+          {"save": {"rawSpeed": -1.0, "measuredAt": 43200.0}},
+          {"stored": true},
+          {"load": 43200.0}
+        ]
+      },
+      "output": {"steps": [null, {}, {"metersPerSecond": null, "measuredAt": -63114076800.0}]}
+    }
+  ]
+}

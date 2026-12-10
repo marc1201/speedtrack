@@ -1,0 +1,3751 @@
+{
+  "about": "Golden vectors of App/Journey.swift, written by Tests/JourneyVectorTests.swift and checked by it and by android/logic. Not to be edited: WRITE_SPEC=1 ci/local-check.sh writes them again.",
+  "cases": [
+    {"name": "the constants", "call": "constants", "input": {}, "output": {"minimumSpan": 0.01}},
+    {
+      "name": "no journey from a route that is off",
+      "call": "journey",
+      "input": {"id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F", "steps": [], "endedAt": 817693400.0},
+      "output": {"journey": null}
+    },
+    {
+      "name": "no journey from a route without points",
+      "call": "journey",
+      "input": {
+        "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+        "steps": [{"start": 817692800.0}],
+        "endedAt": 817693400.0
+      },
+      "output": {"journey": null}
+    },
+    {
+      "name": "no journey from a single point",
+      "call": "journey",
+      "input": {
+        "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+        "steps": [
+          {"start": 817692800.0},
+          {"record": {"position": [0.0, 0.0], "speed": null, "altitude": 0.0}, "accuracy": 5.0}
+        ],
+        "endedAt": 817693400.0
+      },
+      "output": {"journey": null}
+    },
+    {
+      "name": "a journey from two points",
+      "call": "journey",
+      "input": {
+        "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+        "steps": [
+          {"start": 817692800.0},
+          {"record": {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0}, "accuracy": 5.0},
+          {"record": {"position": [0.001, 0.0], "speed": 12.0, "altitude": 10.0}, "accuracy": 5.0}
+        ],
+        "endedAt": 817693400.0
+      },
+      "output": {
+        "journey": {
+          "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+          "startedAt": 817692800.0,
+          "endedAt": 817693400.0,
+          "segments": [
+            [
+              {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0},
+              {"position": [0.001, 0.0], "speed": 12.0, "altitude": 10.0}
+            ]
+          ],
+          "topSpeed": 12.0,
+          "area": {
+            "south": -0.0045000000000000005,
+            "north": 0.0055000000000000005,
+            "west": -0.005,
+            "east": 0.005
+          },
+          "route": {
+            "state": "off",
+            "startedAt": null,
+            "revision": 0,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0},
+                {"position": [0.001, 0.0], "speed": 12.0, "altitude": 10.0}
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "no journey from single points in several stretches",
+      "call": "journey",
+      "input": {
+        "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+        "steps": [
+          {"start": 817692800.0},
+          {"record": {"position": [0.0, 0.0], "speed": null, "altitude": 0.0}, "accuracy": 5.0},
+          {"pause": true},
+          {"resume": true},
+          {"record": {"position": [0.005, 0.0], "speed": null, "altitude": 50.0}, "accuracy": 5.0}
+        ],
+        "endedAt": 817693400.0
+      },
+      "output": {"journey": null}
+    },
+    {
+      "name": "no journey once tracking stopped",
+      "call": "journey",
+      "input": {
+        "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+        "steps": [
+          {"start": 817692800.0},
+          {"record": {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0}, "accuracy": 5.0},
+          {"record": {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0}, "accuracy": 5.0},
+          {"pause": true},
+          {"resume": true},
+          {"record": {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0}, "accuracy": 5.0},
+          {"record": {"position": [0.006, 0.0], "speed": null, "altitude": 60.0}, "accuracy": 5.0},
+          {"stop": true}
+        ],
+        "endedAt": 817693400.0
+      },
+      "output": {"journey": null}
+    },
+    {
+      "name": "no journey from a finished path, which has no start",
+      "call": "journey",
+      "input": {
+        "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+        "steps": [],
+        "endedAt": 817693400.0,
+        "finished": [
+          [
+            {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0},
+            {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0}
+          ]
+        ]
+      },
+      "output": {"journey": null}
+    },
+    {
+      "name": "a finished path that starts again makes a journey of what follows",
+      "call": "journey",
+      "input": {
+        "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+        "steps": [
+          {"start": 817692800.0},
+          {"record": {"position": [0.007, 0.0], "speed": 3.0, "altitude": 70.0}, "accuracy": 5.0},
+          {"record": {"position": [0.008, 0.0], "speed": null, "altitude": 80.0}, "accuracy": 5.0}
+        ],
+        "endedAt": 817693400.0,
+        "finished": [
+          [
+            {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0},
+            {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0}
+          ]
+        ]
+      },
+      "output": {
+        "journey": {
+          "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+          "startedAt": 817692800.0,
+          "endedAt": 817693400.0,
+          "segments": [
+            [
+              {"position": [0.007, 0.0], "speed": 3.0, "altitude": 70.0},
+              {"position": [0.008, 0.0], "speed": null, "altitude": 80.0}
+            ]
+          ],
+          "topSpeed": 3.0,
+          "area": {"south": 0.0024999999999999996, "north": 0.0125, "west": -0.005, "east": 0.005},
+          "route": {
+            "state": "off",
+            "startedAt": null,
+            "revision": 0,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.007, 0.0], "speed": 3.0, "altitude": 70.0},
+                {"position": [0.008, 0.0], "speed": null, "altitude": 80.0}
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a paused route makes a journey",
+      "call": "journey",
+      "input": {
+        "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+        "steps": [
+          {"start": 817692800.0},
+          {"record": {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0}, "accuracy": 5.0},
+          {"record": {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0}, "accuracy": 5.0},
+          {"pause": true},
+          {"resume": true},
+          {"record": {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0}, "accuracy": 5.0},
+          {"record": {"position": [0.006, 0.0], "speed": null, "altitude": 60.0}, "accuracy": 5.0},
+          {"pause": true}
+        ],
+        "endedAt": 817693400.0
+      },
+      "output": {
+        "journey": {
+          "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+          "startedAt": 817692800.0,
+          "endedAt": 817693400.0,
+          "segments": [
+            [
+              {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0},
+              {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0}
+            ],
+            [
+              {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+              {"position": [0.006, 0.0], "speed": null, "altitude": 60.0}
+            ]
+          ],
+          "topSpeed": 30.0,
+          "area": {"south": -0.002, "north": 0.008, "west": -0.005, "east": 0.005},
+          "route": {
+            "state": "off",
+            "startedAt": null,
+            "revision": 0,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0},
+                {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0}
+              ],
+              [
+                {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                {"position": [0.006, 0.0], "speed": null, "altitude": 60.0}
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a journey keeps the stretches and when tracking ran, but no empty stretch",
+      "call": "journey",
+      "input": {
+        "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+        "steps": [
+          {"start": 817692800.0},
+          {"record": {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0}, "accuracy": 5.0},
+          {"record": {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0}, "accuracy": 5.0},
+          {"pause": true},
+          {"resume": true},
+          {"record": {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0}, "accuracy": 5.0},
+          {"record": {"position": [0.006, 0.0], "speed": null, "altitude": 60.0}, "accuracy": 5.0},
+          {"pause": true},
+          {"resume": true}
+        ],
+        "endedAt": 817693400.0
+      },
+      "output": {
+        "journey": {
+          "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+          "startedAt": 817692800.0,
+          "endedAt": 817693400.0,
+          "segments": [
+            [
+              {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0},
+              {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0}
+            ],
+            [
+              {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+              {"position": [0.006, 0.0], "speed": null, "altitude": 60.0}
+            ]
+          ],
+          "topSpeed": 30.0,
+          "area": {"south": -0.002, "north": 0.008, "west": -0.005, "east": 0.005},
+          "route": {
+            "state": "off",
+            "startedAt": null,
+            "revision": 0,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0},
+                {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0}
+              ],
+              [
+                {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                {"position": [0.006, 0.0], "speed": null, "altitude": 60.0}
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "the top speed of a path without speeds is none",
+      "call": "journey",
+      "input": {
+        "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+        "steps": [
+          {"start": 817692800.0},
+          {"record": {"position": [0.0, 0.0], "speed": null, "altitude": 0.0}, "accuracy": 5.0},
+          {"record": {"position": [0.001, 0.0], "speed": null, "altitude": 10.0}, "accuracy": 5.0}
+        ],
+        "endedAt": 817693400.0
+      },
+      "output": {
+        "journey": {
+          "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+          "startedAt": 817692800.0,
+          "endedAt": 817693400.0,
+          "segments": [
+            [
+              {"position": [0.0, 0.0], "speed": null, "altitude": 0.0},
+              {"position": [0.001, 0.0], "speed": null, "altitude": 10.0}
+            ]
+          ],
+          "topSpeed": null,
+          "area": {
+            "south": -0.0045000000000000005,
+            "north": 0.0055000000000000005,
+            "west": -0.005,
+            "east": 0.005
+          },
+          "route": {
+            "state": "off",
+            "startedAt": null,
+            "revision": 0,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.0, 0.0], "speed": null, "altitude": 0.0},
+                {"position": [0.001, 0.0], "speed": null, "altitude": 10.0}
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a top speed that is not a number counts only when it comes first",
+      "call": "journey",
+      "input": {
+        "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+        "steps": [
+          {"start": 817692800.0},
+          {"record": {"position": [0.0, 0.0], "speed": "nan", "altitude": 0.0}, "accuracy": 5.0},
+          {"record": {"position": [0.001, 0.0], "speed": 5.0, "altitude": 10.0}, "accuracy": 5.0}
+        ],
+        "endedAt": 817693400.0
+      },
+      "output": {
+        "journey": {
+          "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+          "startedAt": 817692800.0,
+          "endedAt": 817693400.0,
+          "segments": [
+            [
+              {"position": [0.0, 0.0], "speed": "nan", "altitude": 0.0},
+              {"position": [0.001, 0.0], "speed": 5.0, "altitude": 10.0}
+            ]
+          ],
+          "topSpeed": "nan",
+          "area": {
+            "south": -0.0045000000000000005,
+            "north": 0.0055000000000000005,
+            "west": -0.005,
+            "east": 0.005
+          },
+          "route": {
+            "state": "off",
+            "startedAt": null,
+            "revision": 0,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.0, 0.0], "speed": "nan", "altitude": 0.0},
+                {"position": [0.001, 0.0], "speed": 5.0, "altitude": 10.0}
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a later speed that is not a number is passed over",
+      "call": "journey",
+      "input": {
+        "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+        "steps": [
+          {"start": 817692800.0},
+          {"record": {"position": [0.0, 0.0], "speed": 5.0, "altitude": 0.0}, "accuracy": 5.0},
+          {"record": {"position": [0.001, 0.0], "speed": "nan", "altitude": 10.0}, "accuracy": 5.0},
+          {"record": {"position": [0.002, 0.0], "speed": 3.0, "altitude": 20.0}, "accuracy": 5.0}
+        ],
+        "endedAt": 817693400.0
+      },
+      "output": {
+        "journey": {
+          "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+          "startedAt": 817692800.0,
+          "endedAt": 817693400.0,
+          "segments": [
+            [
+              {"position": [0.0, 0.0], "speed": 5.0, "altitude": 0.0},
+              {"position": [0.001, 0.0], "speed": "nan", "altitude": 10.0},
+              {"position": [0.002, 0.0], "speed": 3.0, "altitude": 20.0}
+            ]
+          ],
+          "topSpeed": 5.0,
+          "area": {"south": -0.004, "north": 0.006, "west": -0.005, "east": 0.005},
+          "route": {
+            "state": "off",
+            "startedAt": null,
+            "revision": 0,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.0, 0.0], "speed": 5.0, "altitude": 0.0},
+                {"position": [0.001, 0.0], "speed": "nan", "altitude": 10.0},
+                {"position": [0.002, 0.0], "speed": 3.0, "altitude": 20.0}
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "minus zero before zero is the top speed",
+      "call": "journey",
+      "input": {
+        "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+        "steps": [
+          {"start": 817692800.0},
+          {"record": {"position": [0.0, 0.0], "speed": -0.0, "altitude": 0.0}, "accuracy": 5.0},
+          {"record": {"position": [0.001, 0.0], "speed": 0.0, "altitude": 10.0}, "accuracy": 5.0}
+        ],
+        "endedAt": 817693400.0
+      },
+      "output": {
+        "journey": {
+          "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+          "startedAt": 817692800.0,
+          "endedAt": 817693400.0,
+          "segments": [
+            [
+              {"position": [0.0, 0.0], "speed": -0.0, "altitude": 0.0},
+              {"position": [0.001, 0.0], "speed": 0.0, "altitude": 10.0}
+            ]
+          ],
+          "topSpeed": -0.0,
+          "area": {
+            "south": -0.0045000000000000005,
+            "north": 0.0055000000000000005,
+            "west": -0.005,
+            "east": 0.005
+          },
+          "route": {
+            "state": "off",
+            "startedAt": null,
+            "revision": 0,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.0, 0.0], "speed": -0.0, "altitude": 0.0},
+                {"position": [0.001, 0.0], "speed": 0.0, "altitude": 10.0}
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "zero before minus zero is the top speed",
+      "call": "journey",
+      "input": {
+        "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+        "steps": [
+          {"start": 817692800.0},
+          {"record": {"position": [0.0, 0.0], "speed": 0.0, "altitude": 0.0}, "accuracy": 5.0},
+          {"record": {"position": [0.001, 0.0], "speed": -0.0, "altitude": 10.0}, "accuracy": 5.0}
+        ],
+        "endedAt": 817693400.0
+      },
+      "output": {
+        "journey": {
+          "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+          "startedAt": 817692800.0,
+          "endedAt": 817693400.0,
+          "segments": [
+            [
+              {"position": [0.0, 0.0], "speed": 0.0, "altitude": 0.0},
+              {"position": [0.001, 0.0], "speed": -0.0, "altitude": 10.0}
+            ]
+          ],
+          "topSpeed": 0.0,
+          "area": {
+            "south": -0.0045000000000000005,
+            "north": 0.0055000000000000005,
+            "west": -0.005,
+            "east": 0.005
+          },
+          "route": {
+            "state": "off",
+            "startedAt": null,
+            "revision": 0,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.0, 0.0], "speed": 0.0, "altitude": 0.0},
+                {"position": [0.001, 0.0], "speed": -0.0, "altitude": 10.0}
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a negative top speed",
+      "call": "journey",
+      "input": {
+        "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+        "steps": [
+          {"start": 817692800.0},
+          {"record": {"position": [0.0, 0.0], "speed": -5.0, "altitude": 0.0}, "accuracy": 5.0},
+          {"record": {"position": [0.001, 0.0], "speed": -3.0, "altitude": 10.0}, "accuracy": 5.0}
+        ],
+        "endedAt": 817693400.0
+      },
+      "output": {
+        "journey": {
+          "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+          "startedAt": 817692800.0,
+          "endedAt": 817693400.0,
+          "segments": [
+            [
+              {"position": [0.0, 0.0], "speed": -5.0, "altitude": 0.0},
+              {"position": [0.001, 0.0], "speed": -3.0, "altitude": 10.0}
+            ]
+          ],
+          "topSpeed": -3.0,
+          "area": {
+            "south": -0.0045000000000000005,
+            "north": 0.0055000000000000005,
+            "west": -0.005,
+            "east": 0.005
+          },
+          "route": {
+            "state": "off",
+            "startedAt": null,
+            "revision": 0,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.0, 0.0], "speed": -5.0, "altitude": 0.0},
+                {"position": [0.001, 0.0], "speed": -3.0, "altitude": 10.0}
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "the area of a path due north is widened east to west",
+      "call": "journey",
+      "input": {
+        "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+        "steps": [
+          {"start": 817692800.0},
+          {"record": {"position": [0.0, 0.0], "speed": null, "altitude": 0.0}, "accuracy": 5.0},
+          {"record": {"position": [0.02, 0.0], "speed": null, "altitude": 200.0}, "accuracy": 5.0}
+        ],
+        "endedAt": 817693400.0
+      },
+      "output": {
+        "journey": {
+          "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+          "startedAt": 817692800.0,
+          "endedAt": 817693400.0,
+          "segments": [
+            [
+              {"position": [0.0, 0.0], "speed": null, "altitude": 0.0},
+              {"position": [0.02, 0.0], "speed": null, "altitude": 200.0}
+            ]
+          ],
+          "topSpeed": null,
+          "area": {"south": 0.0, "north": 0.02, "west": -0.005, "east": 0.005},
+          "route": {
+            "state": "off",
+            "startedAt": null,
+            "revision": 0,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.0, 0.0], "speed": null, "altitude": 0.0},
+                {"position": [0.02, 0.0], "speed": null, "altitude": 200.0}
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "the area of a short path is widened around its middle",
+      "call": "journey",
+      "input": {
+        "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+        "steps": [
+          {"start": 817692800.0},
+          {"record": {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0}, "accuracy": 5.0},
+          {"record": {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0}, "accuracy": 5.0},
+          {"pause": true},
+          {"resume": true},
+          {"record": {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0}, "accuracy": 5.0},
+          {"record": {"position": [0.006, 0.0], "speed": null, "altitude": 60.0}, "accuracy": 5.0}
+        ],
+        "endedAt": 817693400.0
+      },
+      "output": {
+        "journey": {
+          "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+          "startedAt": 817692800.0,
+          "endedAt": 817693400.0,
+          "segments": [
+            [
+              {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0},
+              {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0}
+            ],
+            [
+              {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+              {"position": [0.006, 0.0], "speed": null, "altitude": 60.0}
+            ]
+          ],
+          "topSpeed": 30.0,
+          "area": {"south": -0.002, "north": 0.008, "west": -0.005, "east": 0.005},
+          "route": {
+            "state": "off",
+            "startedAt": null,
+            "revision": 0,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0},
+                {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0}
+              ],
+              [
+                {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                {"position": [0.006, 0.0], "speed": null, "altitude": 60.0}
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a path as wide as the least span is not widened",
+      "call": "journey",
+      "input": {
+        "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+        "steps": [
+          {"start": 817692800.0},
+          {"record": {"position": [0.0, 0.0], "speed": null, "altitude": null}, "accuracy": 5.0},
+          {"record": {"position": [0.01, 0.01], "speed": null, "altitude": null}, "accuracy": 5.0}
+        ],
+        "endedAt": 817693400.0
+      },
+      "output": {
+        "journey": {
+          "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+          "startedAt": 817692800.0,
+          "endedAt": 817693400.0,
+          "segments": [
+            [
+              {"position": [0.0, 0.0], "speed": null, "altitude": null},
+              {"position": [0.01, 0.01], "speed": null, "altitude": null}
+            ]
+          ],
+          "topSpeed": null,
+          "area": {"south": 0.0, "north": 0.01, "west": 0.0, "east": 0.01},
+          "route": {
+            "state": "off",
+            "startedAt": null,
+            "revision": 0,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.0, 0.0], "speed": null, "altitude": null},
+                {"position": [0.01, 0.01], "speed": null, "altitude": null}
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a long path is not widened",
+      "call": "journey",
+      "input": {
+        "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+        "steps": [
+          {"start": 817692800.0},
+          {
+            "record": {"position": [38.7223, -9.1393], "speed": 70.0, "altitude": 50.0},
+            "accuracy": 5.0
+          },
+          {
+            "record": {"position": [41.1579, -8.6291], "speed": 65.0, "altitude": 80.0},
+            "accuracy": 5.0
+          }
+        ],
+        "endedAt": 817693400.0
+      },
+      "output": {
+        "journey": {
+          "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+          "startedAt": 817692800.0,
+          "endedAt": 817693400.0,
+          "segments": [
+            [
+              {"position": [38.7223, -9.1393], "speed": 70.0, "altitude": 50.0},
+              {"position": [41.1579, -8.6291], "speed": 65.0, "altitude": 80.0}
+            ]
+          ],
+          "topSpeed": 70.0,
+          "area": {"south": 38.7223, "north": 41.1579, "west": -9.1393, "east": -8.6291},
+          "route": {
+            "state": "off",
+            "startedAt": null,
+            "revision": 0,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [38.7223, -9.1393], "speed": 70.0, "altitude": 50.0},
+                {"position": [41.1579, -8.6291], "speed": 65.0, "altitude": 80.0}
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "the area of a path across the 180° meridian spans the world",
+      "call": "journey",
+      "input": {
+        "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+        "steps": [
+          {"start": 817692800.0},
+          {
+            "record": {"position": [0.0, 179.9995], "speed": null, "altitude": null},
+            "accuracy": 5.0
+          },
+          {
+            "record": {"position": [0.0, -179.9995], "speed": null, "altitude": null},
+            "accuracy": 5.0
+          }
+        ],
+        "endedAt": 817693400.0
+      },
+      "output": {
+        "journey": {
+          "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+          "startedAt": 817692800.0,
+          "endedAt": 817693400.0,
+          "segments": [
+            [
+              {"position": [0.0, 179.9995], "speed": null, "altitude": null},
+              {"position": [0.0, -179.9995], "speed": null, "altitude": null}
+            ]
+          ],
+          "topSpeed": null,
+          "area": {"south": -0.005, "north": 0.005, "west": -179.9995, "east": 179.9995},
+          "route": {
+            "state": "off",
+            "startedAt": null,
+            "revision": 0,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.0, 179.9995], "speed": null, "altitude": null},
+                {"position": [0.0, -179.9995], "speed": null, "altitude": null}
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a first point that is not a number leaves the area without latitudes",
+      "call": "journey",
+      "input": {
+        "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+        "steps": [
+          {"start": 817692800.0},
+          {"record": {"position": ["nan", 0.0], "speed": null, "altitude": null}, "accuracy": 5.0},
+          {"record": {"position": [0.001, 0.0], "speed": null, "altitude": null}, "accuracy": 5.0}
+        ],
+        "endedAt": 817693400.0
+      },
+      "output": {
+        "journey": {
+          "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+          "startedAt": 817692800.0,
+          "endedAt": 817693400.0,
+          "segments": [
+            [
+              {"position": ["nan", 0.0], "speed": null, "altitude": null},
+              {"position": [0.001, 0.0], "speed": null, "altitude": null}
+            ]
+          ],
+          "topSpeed": null,
+          "area": {"south": "nan", "north": "nan", "west": -0.005, "east": 0.005},
+          "route": {
+            "state": "off",
+            "startedAt": null,
+            "revision": 0,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": ["nan", 0.0], "speed": null, "altitude": null},
+                {"position": [0.001, 0.0], "speed": null, "altitude": null}
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a later point that is not a number is passed over by the area",
+      "call": "journey",
+      "input": {
+        "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+        "steps": [
+          {"start": 817692800.0},
+          {"record": {"position": [0.001, 0.0], "speed": null, "altitude": null}, "accuracy": 5.0},
+          {"record": {"position": ["nan", 0.0], "speed": null, "altitude": null}, "accuracy": 5.0}
+        ],
+        "endedAt": 817693400.0
+      },
+      "output": {
+        "journey": {
+          "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+          "startedAt": 817692800.0,
+          "endedAt": 817693400.0,
+          "segments": [
+            [
+              {"position": [0.001, 0.0], "speed": null, "altitude": null},
+              {"position": ["nan", 0.0], "speed": null, "altitude": null}
+            ]
+          ],
+          "topSpeed": null,
+          "area": {"south": -0.004, "north": 0.006, "west": -0.005, "east": 0.005},
+          "route": {
+            "state": "off",
+            "startedAt": null,
+            "revision": 0,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.001, 0.0], "speed": null, "altitude": null},
+                {"position": ["nan", 0.0], "speed": null, "altitude": null}
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "an id in small letters is the same id",
+      "call": "journey",
+      "input": {
+        "id": "a8098c1a-f86e-11da-bd1a-00112444be1e",
+        "steps": [
+          {"start": 817692800.0},
+          {"record": {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0}, "accuracy": 5.0},
+          {"record": {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0}, "accuracy": 5.0},
+          {"pause": true},
+          {"resume": true},
+          {"record": {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0}, "accuracy": 5.0},
+          {"record": {"position": [0.006, 0.0], "speed": null, "altitude": 60.0}, "accuracy": 5.0}
+        ],
+        "endedAt": 817693400.0
+      },
+      "output": {
+        "journey": {
+          "id": "A8098C1A-F86E-11DA-BD1A-00112444BE1E",
+          "startedAt": 817692800.0,
+          "endedAt": 817693400.0,
+          "segments": [
+            [
+              {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0},
+              {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0}
+            ],
+            [
+              {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+              {"position": [0.006, 0.0], "speed": null, "altitude": 60.0}
+            ]
+          ],
+          "topSpeed": 30.0,
+          "area": {"south": -0.002, "north": 0.008, "west": -0.005, "east": 0.005},
+          "route": {
+            "state": "off",
+            "startedAt": null,
+            "revision": 0,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0},
+                {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0}
+              ],
+              [
+                {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                {"position": [0.006, 0.0], "speed": null, "altitude": 60.0}
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "the end may come before the start",
+      "call": "journey",
+      "input": {
+        "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+        "steps": [
+          {"start": 817692800.0},
+          {"record": {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0}, "accuracy": 5.0},
+          {"record": {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0}, "accuracy": 5.0},
+          {"pause": true},
+          {"resume": true},
+          {"record": {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0}, "accuracy": 5.0},
+          {"record": {"position": [0.006, 0.0], "speed": null, "altitude": 60.0}, "accuracy": 5.0}
+        ],
+        "endedAt": 817692740.0
+      },
+      "output": {
+        "journey": {
+          "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+          "startedAt": 817692800.0,
+          "endedAt": 817692740.0,
+          "segments": [
+            [
+              {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0},
+              {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0}
+            ],
+            [
+              {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+              {"position": [0.006, 0.0], "speed": null, "altitude": 60.0}
+            ]
+          ],
+          "topSpeed": 30.0,
+          "area": {"south": -0.002, "north": 0.008, "west": -0.005, "east": 0.005},
+          "route": {
+            "state": "off",
+            "startedAt": null,
+            "revision": 0,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0},
+                {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0}
+              ],
+              [
+                {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                {"position": [0.006, 0.0], "speed": null, "altitude": 60.0}
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "times keep their fractions until the journey is saved",
+      "call": "journey",
+      "input": {
+        "id": "00000000-0000-0000-0000-000000000000",
+        "steps": [
+          {"start": 818000000.123},
+          {"record": {"position": [0.0, 0.0], "speed": null, "altitude": 0.0}, "accuracy": 5.0},
+          {"record": {"position": [0.001, 0.0], "speed": null, "altitude": 10.0}, "accuracy": 5.0}
+        ],
+        "endedAt": 818000600.456
+      },
+      "output": {
+        "journey": {
+          "id": "00000000-0000-0000-0000-000000000000",
+          "startedAt": 818000000.123,
+          "endedAt": 818000600.456,
+          "segments": [
+            [
+              {"position": [0.0, 0.0], "speed": null, "altitude": 0.0},
+              {"position": [0.001, 0.0], "speed": null, "altitude": 10.0}
+            ]
+          ],
+          "topSpeed": null,
+          "area": {
+            "south": -0.0045000000000000005,
+            "north": 0.0055000000000000005,
+            "west": -0.005,
+            "east": 0.005
+          },
+          "route": {
+            "state": "off",
+            "startedAt": null,
+            "revision": 0,
+            "hasPath": true,
+            "segments": [
+              [
+                {"position": [0.0, 0.0], "speed": null, "altitude": 0.0},
+                {"position": [0.001, 0.0], "speed": null, "altitude": 10.0}
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "the distance leaves out the pauses",
+      "call": "distance",
+      "input": {
+        "journeys": [
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0},
+                "accuracy": 5.0
+              },
+              {"pause": true},
+              {"resume": true},
+              {
+                "record": {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [0.006, 0.0], "speed": null, "altitude": 60.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          }
+        ]
+      },
+      "output": {"distances": [222.3898532891175]},
+      "tolerance": 1e-09
+    },
+    {
+      "name": "distances along paths",
+      "call": "distance",
+      "input": {
+        "journeys": [
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [{"start": 817692800.0}, {"recordSteps": [0, 99]}],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {
+                "record": {"position": [38.7223, -9.1393], "speed": null, "altitude": null},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [41.1579, -8.6291], "speed": null, "altitude": null},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {
+                "record": {"position": [0.0, 179.9995], "speed": null, "altitude": null},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [0.0, -179.9995], "speed": null, "altitude": null},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": null, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": ["nan", 0.0], "speed": null, "altitude": null},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [0.002, 0.0], "speed": null, "altitude": 20.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          }
+        ]
+      },
+      "output": {
+        "distances": [11008.297737811328, 274295.50573319977, 111.19492664441468, 40030173.59204114]
+      },
+      "tolerance": 1e-09
+    },
+    {
+      "name": "summaries in en_US",
+      "call": "summary",
+      "input": {
+        "locale": "en_US",
+        "journeys": [
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0},
+                "accuracy": 5.0
+              },
+              {"pause": true},
+              {"resume": true},
+              {
+                "record": {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [0.006, 0.0], "speed": null, "altitude": 60.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": null, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": null, "altitude": 10.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": "nan", "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": 5.0, "altitude": 10.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": -0.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": 0.0, "altitude": 10.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": -5.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": -3.0, "altitude": 10.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [{"start": 817692800.0}, {"recordSteps": [0, 99]}],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {
+                "record": {"position": [38.7223, -9.1393], "speed": 70.0, "altitude": null},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [41.1579, -8.6291], "speed": 65.0, "altitude": null},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {
+                "record": {"position": ["nan", 0.0], "speed": null, "altitude": null},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [0.001, 0.0], "speed": 250.0, "altitude": null},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          }
+        ]
+      },
+      "output": {
+        "summaries": [
+          {
+            "kilometersPerHour": "0.2 km, top speed 108 km/h",
+            "metersPerSecond": "0.2 km, top speed 30.0 m/s",
+            "milesPerHour": "0.1 mi, top speed 67 mph",
+            "minutesPerKilometer": "0.2 km, top speed 108 km/h",
+            "minutesPerMile": "0.1 mi, top speed 67 mph"
+          },
+          {
+            "kilometersPerHour": "0.1 km",
+            "metersPerSecond": "0.1 km",
+            "milesPerHour": "0.1 mi",
+            "minutesPerKilometer": "0.1 km",
+            "minutesPerMile": "0.1 mi"
+          },
+          {
+            "kilometersPerHour": "0.1 km, top speed nan km/h",
+            "metersPerSecond": "0.1 km, top speed nan m/s",
+            "milesPerHour": "0.1 mi, top speed nan mph",
+            "minutesPerKilometer": "0.1 km, top speed nan km/h",
+            "minutesPerMile": "0.1 mi, top speed nan mph"
+          },
+          {
+            "kilometersPerHour": "0.1 km, top speed -0 km/h",
+            "metersPerSecond": "0.1 km, top speed -0.0 m/s",
+            "milesPerHour": "0.1 mi, top speed -0 mph",
+            "minutesPerKilometer": "0.1 km, top speed -0 km/h",
+            "minutesPerMile": "0.1 mi, top speed -0 mph"
+          },
+          {
+            "kilometersPerHour": "0.1 km, top speed -11 km/h",
+            "metersPerSecond": "0.1 km, top speed -3.0 m/s",
+            "milesPerHour": "0.1 mi, top speed -7 mph",
+            "minutesPerKilometer": "0.1 km, top speed -11 km/h",
+            "minutesPerMile": "0.1 mi, top speed -7 mph"
+          },
+          {
+            "kilometersPerHour": "11.0 km, top speed 356 km/h",
+            "metersPerSecond": "11.0 km, top speed 99.0 m/s",
+            "milesPerHour": "6.8 mi, top speed 221 mph",
+            "minutesPerKilometer": "11.0 km, top speed 356 km/h",
+            "minutesPerMile": "6.8 mi, top speed 221 mph"
+          },
+          {
+            "kilometersPerHour": "274 km, top speed 252 km/h",
+            "metersPerSecond": "274 km, top speed 70.0 m/s",
+            "milesPerHour": "170 mi, top speed 157 mph",
+            "minutesPerKilometer": "274 km, top speed 252 km/h",
+            "minutesPerMile": "170 mi, top speed 157 mph"
+          },
+          {
+            "kilometersPerHour": "20,015 km, top speed 900 km/h",
+            "metersPerSecond": "20,015 km, top speed 250.0 m/s",
+            "milesPerHour": "12,437 mi, top speed 559 mph",
+            "minutesPerKilometer": "20,015 km, top speed 900 km/h",
+            "minutesPerMile": "12,437 mi, top speed 559 mph"
+          }
+        ]
+      }
+    },
+    {
+      "name": "summaries in en_GB",
+      "call": "summary",
+      "input": {
+        "locale": "en_GB",
+        "journeys": [
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0},
+                "accuracy": 5.0
+              },
+              {"pause": true},
+              {"resume": true},
+              {
+                "record": {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [0.006, 0.0], "speed": null, "altitude": 60.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": null, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": null, "altitude": 10.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": "nan", "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": 5.0, "altitude": 10.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": -0.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": 0.0, "altitude": 10.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": -5.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": -3.0, "altitude": 10.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [{"start": 817692800.0}, {"recordSteps": [0, 99]}],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {
+                "record": {"position": [38.7223, -9.1393], "speed": 70.0, "altitude": null},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [41.1579, -8.6291], "speed": 65.0, "altitude": null},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {
+                "record": {"position": ["nan", 0.0], "speed": null, "altitude": null},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [0.001, 0.0], "speed": 250.0, "altitude": null},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          }
+        ]
+      },
+      "output": {
+        "summaries": [
+          {
+            "kilometersPerHour": "0.2 km, top speed 108 km/h",
+            "metersPerSecond": "0.2 km, top speed 30.0 m/s",
+            "milesPerHour": "0.1 mi, top speed 67 mph",
+            "minutesPerKilometer": "0.2 km, top speed 108 km/h",
+            "minutesPerMile": "0.1 mi, top speed 67 mph"
+          },
+          {
+            "kilometersPerHour": "0.1 km",
+            "metersPerSecond": "0.1 km",
+            "milesPerHour": "0.1 mi",
+            "minutesPerKilometer": "0.1 km",
+            "minutesPerMile": "0.1 mi"
+          },
+          {
+            "kilometersPerHour": "0.1 km, top speed nan km/h",
+            "metersPerSecond": "0.1 km, top speed nan m/s",
+            "milesPerHour": "0.1 mi, top speed nan mph",
+            "minutesPerKilometer": "0.1 km, top speed nan km/h",
+            "minutesPerMile": "0.1 mi, top speed nan mph"
+          },
+          {
+            "kilometersPerHour": "0.1 km, top speed -0 km/h",
+            "metersPerSecond": "0.1 km, top speed -0.0 m/s",
+            "milesPerHour": "0.1 mi, top speed -0 mph",
+            "minutesPerKilometer": "0.1 km, top speed -0 km/h",
+            "minutesPerMile": "0.1 mi, top speed -0 mph"
+          },
+          {
+            "kilometersPerHour": "0.1 km, top speed -11 km/h",
+            "metersPerSecond": "0.1 km, top speed -3.0 m/s",
+            "milesPerHour": "0.1 mi, top speed -7 mph",
+            "minutesPerKilometer": "0.1 km, top speed -11 km/h",
+            "minutesPerMile": "0.1 mi, top speed -7 mph"
+          },
+          {
+            "kilometersPerHour": "11.0 km, top speed 356 km/h",
+            "metersPerSecond": "11.0 km, top speed 99.0 m/s",
+            "milesPerHour": "6.8 mi, top speed 221 mph",
+            "minutesPerKilometer": "11.0 km, top speed 356 km/h",
+            "minutesPerMile": "6.8 mi, top speed 221 mph"
+          },
+          {
+            "kilometersPerHour": "274 km, top speed 252 km/h",
+            "metersPerSecond": "274 km, top speed 70.0 m/s",
+            "milesPerHour": "170 mi, top speed 157 mph",
+            "minutesPerKilometer": "274 km, top speed 252 km/h",
+            "minutesPerMile": "170 mi, top speed 157 mph"
+          },
+          {
+            "kilometersPerHour": "20,015 km, top speed 900 km/h",
+            "metersPerSecond": "20,015 km, top speed 250.0 m/s",
+            "milesPerHour": "12,437 mi, top speed 559 mph",
+            "minutesPerKilometer": "20,015 km, top speed 900 km/h",
+            "minutesPerMile": "12,437 mi, top speed 559 mph"
+          }
+        ]
+      }
+    },
+    {
+      "name": "summaries in de_DE",
+      "call": "summary",
+      "input": {
+        "locale": "de_DE",
+        "journeys": [
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0},
+                "accuracy": 5.0
+              },
+              {"pause": true},
+              {"resume": true},
+              {
+                "record": {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [0.006, 0.0], "speed": null, "altitude": 60.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": null, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": null, "altitude": 10.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": "nan", "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": 5.0, "altitude": 10.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": -0.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": 0.0, "altitude": 10.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": -5.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": -3.0, "altitude": 10.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [{"start": 817692800.0}, {"recordSteps": [0, 99]}],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {
+                "record": {"position": [38.7223, -9.1393], "speed": 70.0, "altitude": null},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [41.1579, -8.6291], "speed": 65.0, "altitude": null},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {
+                "record": {"position": ["nan", 0.0], "speed": null, "altitude": null},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [0.001, 0.0], "speed": 250.0, "altitude": null},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          }
+        ]
+      },
+      "output": {
+        "summaries": [
+          {
+            "kilometersPerHour": "0,2 km, top speed 108 km/h",
+            "metersPerSecond": "0,2 km, top speed 30.0 m/s",
+            "milesPerHour": "0,1 mi, top speed 67 mph",
+            "minutesPerKilometer": "0,2 km, top speed 108 km/h",
+            "minutesPerMile": "0,1 mi, top speed 67 mph"
+          },
+          {
+            "kilometersPerHour": "0,1 km",
+            "metersPerSecond": "0,1 km",
+            "milesPerHour": "0,1 mi",
+            "minutesPerKilometer": "0,1 km",
+            "minutesPerMile": "0,1 mi"
+          },
+          {
+            "kilometersPerHour": "0,1 km, top speed nan km/h",
+            "metersPerSecond": "0,1 km, top speed nan m/s",
+            "milesPerHour": "0,1 mi, top speed nan mph",
+            "minutesPerKilometer": "0,1 km, top speed nan km/h",
+            "minutesPerMile": "0,1 mi, top speed nan mph"
+          },
+          {
+            "kilometersPerHour": "0,1 km, top speed -0 km/h",
+            "metersPerSecond": "0,1 km, top speed -0.0 m/s",
+            "milesPerHour": "0,1 mi, top speed -0 mph",
+            "minutesPerKilometer": "0,1 km, top speed -0 km/h",
+            "minutesPerMile": "0,1 mi, top speed -0 mph"
+          },
+          {
+            "kilometersPerHour": "0,1 km, top speed -11 km/h",
+            "metersPerSecond": "0,1 km, top speed -3.0 m/s",
+            "milesPerHour": "0,1 mi, top speed -7 mph",
+            "minutesPerKilometer": "0,1 km, top speed -11 km/h",
+            "minutesPerMile": "0,1 mi, top speed -7 mph"
+          },
+          {
+            "kilometersPerHour": "11,0 km, top speed 356 km/h",
+            "metersPerSecond": "11,0 km, top speed 99.0 m/s",
+            "milesPerHour": "6,8 mi, top speed 221 mph",
+            "minutesPerKilometer": "11,0 km, top speed 356 km/h",
+            "minutesPerMile": "6,8 mi, top speed 221 mph"
+          },
+          {
+            "kilometersPerHour": "274 km, top speed 252 km/h",
+            "metersPerSecond": "274 km, top speed 70.0 m/s",
+            "milesPerHour": "170 mi, top speed 157 mph",
+            "minutesPerKilometer": "274 km, top speed 252 km/h",
+            "minutesPerMile": "170 mi, top speed 157 mph"
+          },
+          {
+            "kilometersPerHour": "20.015 km, top speed 900 km/h",
+            "metersPerSecond": "20.015 km, top speed 250.0 m/s",
+            "milesPerHour": "12.437 mi, top speed 559 mph",
+            "minutesPerKilometer": "20.015 km, top speed 900 km/h",
+            "minutesPerMile": "12.437 mi, top speed 559 mph"
+          }
+        ]
+      }
+    },
+    {
+      "name": "summaries in fr_FR",
+      "call": "summary",
+      "input": {
+        "locale": "fr_FR",
+        "journeys": [
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0},
+                "accuracy": 5.0
+              },
+              {"pause": true},
+              {"resume": true},
+              {
+                "record": {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [0.006, 0.0], "speed": null, "altitude": 60.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": null, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": null, "altitude": 10.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": "nan", "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": 5.0, "altitude": 10.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": -0.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": 0.0, "altitude": 10.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": -5.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": -3.0, "altitude": 10.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [{"start": 817692800.0}, {"recordSteps": [0, 99]}],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {
+                "record": {"position": [38.7223, -9.1393], "speed": 70.0, "altitude": null},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [41.1579, -8.6291], "speed": 65.0, "altitude": null},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {
+                "record": {"position": ["nan", 0.0], "speed": null, "altitude": null},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [0.001, 0.0], "speed": 250.0, "altitude": null},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          }
+        ]
+      },
+      "output": {
+        "summaries": [
+          {
+            "kilometersPerHour": "0,2 km, top speed 108 km/h",
+            "metersPerSecond": "0,2 km, top speed 30.0 m/s",
+            "milesPerHour": "0,1 mi, top speed 67 mph",
+            "minutesPerKilometer": "0,2 km, top speed 108 km/h",
+            "minutesPerMile": "0,1 mi, top speed 67 mph"
+          },
+          {
+            "kilometersPerHour": "0,1 km",
+            "metersPerSecond": "0,1 km",
+            "milesPerHour": "0,1 mi",
+            "minutesPerKilometer": "0,1 km",
+            "minutesPerMile": "0,1 mi"
+          },
+          {
+            "kilometersPerHour": "0,1 km, top speed nan km/h",
+            "metersPerSecond": "0,1 km, top speed nan m/s",
+            "milesPerHour": "0,1 mi, top speed nan mph",
+            "minutesPerKilometer": "0,1 km, top speed nan km/h",
+            "minutesPerMile": "0,1 mi, top speed nan mph"
+          },
+          {
+            "kilometersPerHour": "0,1 km, top speed -0 km/h",
+            "metersPerSecond": "0,1 km, top speed -0.0 m/s",
+            "milesPerHour": "0,1 mi, top speed -0 mph",
+            "minutesPerKilometer": "0,1 km, top speed -0 km/h",
+            "minutesPerMile": "0,1 mi, top speed -0 mph"
+          },
+          {
+            "kilometersPerHour": "0,1 km, top speed -11 km/h",
+            "metersPerSecond": "0,1 km, top speed -3.0 m/s",
+            "milesPerHour": "0,1 mi, top speed -7 mph",
+            "minutesPerKilometer": "0,1 km, top speed -11 km/h",
+            "minutesPerMile": "0,1 mi, top speed -7 mph"
+          },
+          {
+            "kilometersPerHour": "11,0 km, top speed 356 km/h",
+            "metersPerSecond": "11,0 km, top speed 99.0 m/s",
+            "milesPerHour": "6,8 mi, top speed 221 mph",
+            "minutesPerKilometer": "11,0 km, top speed 356 km/h",
+            "minutesPerMile": "6,8 mi, top speed 221 mph"
+          },
+          {
+            "kilometersPerHour": "274 km, top speed 252 km/h",
+            "metersPerSecond": "274 km, top speed 70.0 m/s",
+            "milesPerHour": "170 mi, top speed 157 mph",
+            "minutesPerKilometer": "274 km, top speed 252 km/h",
+            "minutesPerMile": "170 mi, top speed 157 mph"
+          },
+          {
+            "kilometersPerHour": "20 015 km, top speed 900 km/h",
+            "metersPerSecond": "20 015 km, top speed 250.0 m/s",
+            "milesPerHour": "12 437 mi, top speed 559 mph",
+            "minutesPerKilometer": "20 015 km, top speed 900 km/h",
+            "minutesPerMile": "12 437 mi, top speed 559 mph"
+          }
+        ]
+      }
+    },
+    {
+      "name": "journeys are equal when their ids, times and points are",
+      "call": "equality",
+      "input": {
+        "journeys": [
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0},
+                "accuracy": 5.0
+              },
+              {"pause": true},
+              {"resume": true},
+              {
+                "record": {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [0.006, 0.0], "speed": null, "altitude": 60.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0},
+                "accuracy": 5.0
+              },
+              {"pause": true},
+              {"resume": true},
+              {
+                "record": {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [0.006, 0.0], "speed": null, "altitude": 60.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "6F9619FF-8B86-4011-B42D-00C04FC964FF",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0},
+                "accuracy": 5.0
+              },
+              {"pause": true},
+              {"resume": true},
+              {
+                "record": {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [0.006, 0.0], "speed": null, "altitude": 60.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0},
+                "accuracy": 5.0
+              },
+              {"pause": true},
+              {"resume": true},
+              {
+                "record": {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [0.006, 0.0], "speed": null, "altitude": 60.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817692800.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0},
+                "accuracy": 5.0
+              },
+              {"pause": true},
+              {"resume": true},
+              {
+                "record": {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [0.006, 0.0], "speed": 1.0, "altitude": 60.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692801.0},
+              {"record": {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0},
+                "accuracy": 5.0
+              },
+              {"pause": true},
+              {"resume": true},
+              {
+                "record": {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [0.006, 0.0], "speed": null, "altitude": 60.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": "nan", "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": null, "altitude": 10.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": "nan", "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": null, "altitude": 10.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": -0.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": null, "altitude": 10.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": 0.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": null, "altitude": 10.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "e621e1f8-c36c-495a-93fc-0c247a3e6e5f",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0},
+                "accuracy": 5.0
+              },
+              {"pause": true},
+              {"resume": true},
+              {
+                "record": {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [0.006, 0.0], "speed": null, "altitude": 60.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          }
+        ],
+        "pairs": [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [6, 7], [8, 9], [0, 10]]
+      },
+      "output": {"equal": [true, false, false, false, false, false, true, true]}
+    },
+    {
+      "name": "the store keeps journeys newest first and deletes them",
+      "call": "store",
+      "input": {
+        "directory": ["Journeys"],
+        "journeys": [
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0},
+                "accuracy": 5.0
+              },
+              {"pause": true},
+              {"resume": true},
+              {
+                "record": {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [0.006, 0.0], "speed": null, "altitude": 60.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817692860.0
+          },
+          {
+            "id": "6F9619FF-8B86-4011-B42D-00C04FC964FF",
+            "steps": [
+              {"start": 817696400.0},
+              {"record": {"position": [0.0, 0.0], "speed": 5.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": null, "altitude": 10.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817696800.0
+          }
+        ],
+        "steps": [
+          {"load": true},
+          {"save": 0},
+          {"save": 1},
+          {"load": true},
+          {"files": true},
+          {"delete": 0},
+          {"load": true},
+          {"delete": 0},
+          {"files": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          [],
+          null,
+          null,
+          [
+            {
+              "id": "6F9619FF-8B86-4011-B42D-00C04FC964FF",
+              "startedAt": 817696400.0,
+              "endedAt": 817696800.0,
+              "segments": [
+                [
+                  {"position": [0.0, 0.0], "speed": 5.0, "altitude": 0.0},
+                  {"position": [0.001, 0.0], "speed": null, "altitude": 10.0}
+                ]
+              ],
+              "topSpeed": 5.0,
+              "area": {
+                "south": -0.0045000000000000005,
+                "north": 0.0055000000000000005,
+                "west": -0.005,
+                "east": 0.005
+              },
+              "route": {
+                "state": "off",
+                "startedAt": null,
+                "revision": 0,
+                "hasPath": true,
+                "segments": [
+                  [
+                    {"position": [0.0, 0.0], "speed": 5.0, "altitude": 0.0},
+                    {"position": [0.001, 0.0], "speed": null, "altitude": 10.0}
+                  ]
+                ]
+              }
+            },
+            {
+              "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+              "startedAt": 817692800.0,
+              "endedAt": 817692860.0,
+              "segments": [
+                [
+                  {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0},
+                  {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0}
+                ],
+                [
+                  {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                  {"position": [0.006, 0.0], "speed": null, "altitude": 60.0}
+                ]
+              ],
+              "topSpeed": 30.0,
+              "area": {"south": -0.002, "north": 0.008, "west": -0.005, "east": 0.005},
+              "route": {
+                "state": "off",
+                "startedAt": null,
+                "revision": 0,
+                "hasPath": true,
+                "segments": [
+                  [
+                    {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0},
+                    {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0}
+                  ],
+                  [
+                    {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                    {"position": [0.006, 0.0], "speed": null, "altitude": 60.0}
+                  ]
+                ]
+              }
+            }
+          ],
+          {
+            "names": [
+              "6F9619FF-8B86-4011-B42D-00C04FC964FF.json",
+              "E621E1F8-C36C-495A-93FC-0C247A3E6E5F.json"
+            ],
+            "json": {
+              "6F9619FF-8B86-4011-B42D-00C04FC964FF.json": {
+                "endedAt": "2026-11-30T02:00:00Z",
+                "id": "6F9619FF-8B86-4011-B42D-00C04FC964FF",
+                "segments": [
+                  [
+                    {"altitude": 0.0, "position": {"latitude": 0.0, "longitude": 0.0}, "speed": 5.0},
+                    {"altitude": 10.0, "position": {"latitude": 0.001, "longitude": 0.0}}
+                  ]
+                ],
+                "startedAt": "2026-11-30T01:53:20Z"
+              },
+              "E621E1F8-C36C-495A-93FC-0C247A3E6E5F.json": {
+                "endedAt": "2026-11-30T00:54:20Z",
+                "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+                "segments": [
+                  [
+                    {
+                      "altitude": 0.0,
+                      "position": {"latitude": 0.0, "longitude": 0.0},
+                      "speed": 10.0
+                    },
+                    {
+                      "altitude": 10.0,
+                      "position": {"latitude": 0.001, "longitude": 0.0},
+                      "speed": 30.0
+                    }
+                  ],
+                  [
+                    {
+                      "altitude": 50.0,
+                      "position": {"latitude": 0.005, "longitude": 0.0},
+                      "speed": 20.0
+                    },
+                    {"altitude": 60.0, "position": {"latitude": 0.006, "longitude": 0.0}}
+                  ]
+                ],
+                "startedAt": "2026-11-30T00:53:20Z"
+              }
+            }
+          },
+          null,
+          [
+            {
+              "id": "6F9619FF-8B86-4011-B42D-00C04FC964FF",
+              "startedAt": 817696400.0,
+              "endedAt": 817696800.0,
+              "segments": [
+                [
+                  {"position": [0.0, 0.0], "speed": 5.0, "altitude": 0.0},
+                  {"position": [0.001, 0.0], "speed": null, "altitude": 10.0}
+                ]
+              ],
+              "topSpeed": 5.0,
+              "area": {
+                "south": -0.0045000000000000005,
+                "north": 0.0055000000000000005,
+                "west": -0.005,
+                "east": 0.005
+              },
+              "route": {
+                "state": "off",
+                "startedAt": null,
+                "revision": 0,
+                "hasPath": true,
+                "segments": [
+                  [
+                    {"position": [0.0, 0.0], "speed": 5.0, "altitude": 0.0},
+                    {"position": [0.001, 0.0], "speed": null, "altitude": 10.0}
+                  ]
+                ]
+              }
+            }
+          ],
+          null,
+          {
+            "names": ["6F9619FF-8B86-4011-B42D-00C04FC964FF.json"],
+            "json": {
+              "6F9619FF-8B86-4011-B42D-00C04FC964FF.json": {
+                "endedAt": "2026-11-30T02:00:00Z",
+                "id": "6F9619FF-8B86-4011-B42D-00C04FC964FF",
+                "segments": [
+                  [
+                    {"altitude": 0.0, "position": {"latitude": 0.0, "longitude": 0.0}, "speed": 5.0},
+                    {"altitude": 10.0, "position": {"latitude": 0.001, "longitude": 0.0}}
+                  ]
+                ],
+                "startedAt": "2026-11-30T01:53:20Z"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "the store passes over a file it cannot read and leaves it",
+      "call": "store",
+      "input": {
+        "directory": ["Journeys"],
+        "journeys": [
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0},
+                "accuracy": 5.0
+              },
+              {"pause": true},
+              {"resume": true},
+              {
+                "record": {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [0.006, 0.0], "speed": null, "altitude": 60.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817692860.0
+          }
+        ],
+        "steps": [
+          {"save": 0},
+          {"write": {"name": "0B8C6D3A-5F1E-4C2B-9A7D-3E4F5A6B7C8D.json", "text": "not a journey"}},
+          {"load": true},
+          {"files": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          [
+            {
+              "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+              "startedAt": 817692800.0,
+              "endedAt": 817692860.0,
+              "segments": [
+                [
+                  {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0},
+                  {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0}
+                ],
+                [
+                  {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                  {"position": [0.006, 0.0], "speed": null, "altitude": 60.0}
+                ]
+              ],
+              "topSpeed": 30.0,
+              "area": {"south": -0.002, "north": 0.008, "west": -0.005, "east": 0.005},
+              "route": {
+                "state": "off",
+                "startedAt": null,
+                "revision": 0,
+                "hasPath": true,
+                "segments": [
+                  [
+                    {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0},
+                    {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0}
+                  ],
+                  [
+                    {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                    {"position": [0.006, 0.0], "speed": null, "altitude": 60.0}
+                  ]
+                ]
+              }
+            }
+          ],
+          {
+            "names": [
+              "0B8C6D3A-5F1E-4C2B-9A7D-3E4F5A6B7C8D.json",
+              "E621E1F8-C36C-495A-93FC-0C247A3E6E5F.json"
+            ],
+            "json": {
+              "E621E1F8-C36C-495A-93FC-0C247A3E6E5F.json": {
+                "endedAt": "2026-11-30T00:54:20Z",
+                "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+                "segments": [
+                  [
+                    {
+                      "altitude": 0.0,
+                      "position": {"latitude": 0.0, "longitude": 0.0},
+                      "speed": 10.0
+                    },
+                    {
+                      "altitude": 10.0,
+                      "position": {"latitude": 0.001, "longitude": 0.0},
+                      "speed": 30.0
+                    }
+                  ],
+                  [
+                    {
+                      "altitude": 50.0,
+                      "position": {"latitude": 0.005, "longitude": 0.0},
+                      "speed": 20.0
+                    },
+                    {"altitude": 60.0, "position": {"latitude": 0.006, "longitude": 0.0}}
+                  ]
+                ],
+                "startedAt": "2026-11-30T00:53:20Z"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "a save replaces the file of the same journey",
+      "call": "store",
+      "input": {
+        "directory": ["Journeys"],
+        "journeys": [
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0},
+                "accuracy": 5.0
+              },
+              {"pause": true},
+              {"resume": true},
+              {
+                "record": {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [0.006, 0.0], "speed": null, "altitude": 60.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817692860.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817700000.0},
+              {
+                "record": {"position": [0.03, 0.0], "speed": 8.0, "altitude": 300.0},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [0.031, 0.0], "speed": null, "altitude": 310.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          }
+        ],
+        "steps": [{"save": 0}, {"save": 1}, {"files": true}, {"load": true}]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          {
+            "names": ["E621E1F8-C36C-495A-93FC-0C247A3E6E5F.json"],
+            "json": {
+              "E621E1F8-C36C-495A-93FC-0C247A3E6E5F.json": {
+                "endedAt": "2026-11-30T01:03:20Z",
+                "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+                "segments": [
+                  [
+                    {
+                      "altitude": 300.0,
+                      "position": {"latitude": 0.03, "longitude": 0.0},
+                      "speed": 8.0
+                    },
+                    {"altitude": 310.0, "position": {"latitude": 0.031, "longitude": 0.0}}
+                  ]
+                ],
+                "startedAt": "2026-11-30T02:53:20Z"
+              }
+            }
+          },
+          [
+            {
+              "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+              "startedAt": 817700000.0,
+              "endedAt": 817693400.0,
+              "segments": [
+                [
+                  {"position": [0.03, 0.0], "speed": 8.0, "altitude": 300.0},
+                  {"position": [0.031, 0.0], "speed": null, "altitude": 310.0}
+                ]
+              ],
+              "topSpeed": 8.0,
+              "area": {"south": 0.0255, "north": 0.0355, "west": -0.005, "east": 0.005},
+              "route": {
+                "state": "off",
+                "startedAt": null,
+                "revision": 0,
+                "hasPath": true,
+                "segments": [
+                  [
+                    {"position": [0.03, 0.0], "speed": 8.0, "altitude": 300.0},
+                    {"position": [0.031, 0.0], "speed": null, "altitude": 310.0}
+                  ]
+                ]
+              }
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a saved journey keeps whole seconds of its times",
+      "call": "store",
+      "input": {
+        "directory": ["Journeys"],
+        "journeys": [
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.7},
+              {"record": {"position": [0.0, 0.0], "speed": null, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": null, "altitude": 10.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.25
+          }
+        ],
+        "steps": [{"save": 0}, {"files": true}, {"load": true}]
+      },
+      "output": {
+        "steps": [
+          null,
+          {
+            "names": ["E621E1F8-C36C-495A-93FC-0C247A3E6E5F.json"],
+            "json": {
+              "E621E1F8-C36C-495A-93FC-0C247A3E6E5F.json": {
+                "endedAt": "2026-11-30T01:03:20Z",
+                "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+                "segments": [
+                  [
+                    {"altitude": 0.0, "position": {"latitude": 0.0, "longitude": 0.0}},
+                    {"altitude": 10.0, "position": {"latitude": 0.001, "longitude": 0.0}}
+                  ]
+                ],
+                "startedAt": "2026-11-30T00:53:20Z"
+              }
+            }
+          },
+          [
+            {
+              "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+              "startedAt": 817692800.0,
+              "endedAt": 817693400.0,
+              "segments": [
+                [
+                  {"position": [0.0, 0.0], "speed": null, "altitude": 0.0},
+                  {"position": [0.001, 0.0], "speed": null, "altitude": 10.0}
+                ]
+              ],
+              "topSpeed": null,
+              "area": {
+                "south": -0.0045000000000000005,
+                "north": 0.0055000000000000005,
+                "west": -0.005,
+                "east": 0.005
+              },
+              "route": {
+                "state": "off",
+                "startedAt": null,
+                "revision": 0,
+                "hasPath": true,
+                "segments": [
+                  [
+                    {"position": [0.0, 0.0], "speed": null, "altitude": 0.0},
+                    {"position": [0.001, 0.0], "speed": null, "altitude": 10.0}
+                  ]
+                ]
+              }
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a number that JSON cannot hold is not saved, and the old file stays",
+      "call": "store",
+      "input": {
+        "directory": ["Journeys"],
+        "journeys": [
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0},
+                "accuracy": 5.0
+              },
+              {"pause": true},
+              {"resume": true},
+              {
+                "record": {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [0.006, 0.0], "speed": null, "altitude": 60.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817692860.0
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": "nan", "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": null, "altitude": 10.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "6F9619FF-8B86-4011-B42D-00C04FC964FF",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": null, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": null, "altitude": "inf"},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          },
+          {
+            "id": "F47AC10B-58CC-4372-A567-0E02B2C3D479",
+            "steps": [
+              {"start": 817692800.0},
+              {
+                "record": {"position": ["nan", 0.0], "speed": null, "altitude": null},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [0.001, 0.0], "speed": null, "altitude": 10.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817693400.0
+          }
+        ],
+        "steps": [
+          {"save": 0},
+          {"save": 1},
+          {"save": 2},
+          {"save": 3},
+          {"files": true},
+          {"load": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          "threw",
+          "threw",
+          "threw",
+          {
+            "names": ["E621E1F8-C36C-495A-93FC-0C247A3E6E5F.json"],
+            "json": {
+              "E621E1F8-C36C-495A-93FC-0C247A3E6E5F.json": {
+                "endedAt": "2026-11-30T00:54:20Z",
+                "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+                "segments": [
+                  [
+                    {
+                      "altitude": 0.0,
+                      "position": {"latitude": 0.0, "longitude": 0.0},
+                      "speed": 10.0
+                    },
+                    {
+                      "altitude": 10.0,
+                      "position": {"latitude": 0.001, "longitude": 0.0},
+                      "speed": 30.0
+                    }
+                  ],
+                  [
+                    {
+                      "altitude": 50.0,
+                      "position": {"latitude": 0.005, "longitude": 0.0},
+                      "speed": 20.0
+                    },
+                    {"altitude": 60.0, "position": {"latitude": 0.006, "longitude": 0.0}}
+                  ]
+                ],
+                "startedAt": "2026-11-30T00:53:20Z"
+              }
+            }
+          },
+          [
+            {
+              "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+              "startedAt": 817692800.0,
+              "endedAt": 817692860.0,
+              "segments": [
+                [
+                  {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0},
+                  {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0}
+                ],
+                [
+                  {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                  {"position": [0.006, 0.0], "speed": null, "altitude": 60.0}
+                ]
+              ],
+              "topSpeed": 30.0,
+              "area": {"south": -0.002, "north": 0.008, "west": -0.005, "east": 0.005},
+              "route": {
+                "state": "off",
+                "startedAt": null,
+                "revision": 0,
+                "hasPath": true,
+                "segments": [
+                  [
+                    {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0},
+                    {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0}
+                  ],
+                  [
+                    {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                    {"position": [0.006, 0.0], "speed": null, "altitude": 60.0}
+                  ]
+                ]
+              }
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "name": "the store makes its folder and those above it",
+      "call": "store",
+      "input": {
+        "directory": ["deep", "er", "Journeys"],
+        "journeys": [
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0},
+                "accuracy": 5.0
+              },
+              {"pause": true},
+              {"resume": true},
+              {
+                "record": {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [0.006, 0.0], "speed": null, "altitude": 60.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817692860.0
+          }
+        ],
+        "steps": [{"save": 0}, {"files": true}, {"load": true}]
+      },
+      "output": {
+        "steps": [
+          null,
+          {
+            "names": ["E621E1F8-C36C-495A-93FC-0C247A3E6E5F.json"],
+            "json": {
+              "E621E1F8-C36C-495A-93FC-0C247A3E6E5F.json": {
+                "endedAt": "2026-11-30T00:54:20Z",
+                "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+                "segments": [
+                  [
+                    {
+                      "altitude": 0.0,
+                      "position": {"latitude": 0.0, "longitude": 0.0},
+                      "speed": 10.0
+                    },
+                    {
+                      "altitude": 10.0,
+                      "position": {"latitude": 0.001, "longitude": 0.0},
+                      "speed": 30.0
+                    }
+                  ],
+                  [
+                    {
+                      "altitude": 50.0,
+                      "position": {"latitude": 0.005, "longitude": 0.0},
+                      "speed": 20.0
+                    },
+                    {"altitude": 60.0, "position": {"latitude": 0.006, "longitude": 0.0}}
+                  ]
+                ],
+                "startedAt": "2026-11-30T00:53:20Z"
+              }
+            }
+          },
+          [
+            {
+              "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+              "startedAt": 817692800.0,
+              "endedAt": 817692860.0,
+              "segments": [
+                [
+                  {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0},
+                  {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0}
+                ],
+                [
+                  {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                  {"position": [0.006, 0.0], "speed": null, "altitude": 60.0}
+                ]
+              ],
+              "topSpeed": 30.0,
+              "area": {"south": -0.002, "north": 0.008, "west": -0.005, "east": 0.005},
+              "route": {
+                "state": "off",
+                "startedAt": null,
+                "revision": 0,
+                "hasPath": true,
+                "segments": [
+                  [
+                    {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0},
+                    {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0}
+                  ],
+                  [
+                    {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                    {"position": [0.006, 0.0], "speed": null, "altitude": 60.0}
+                  ]
+                ]
+              }
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "name": "removing from a folder that does not exist counts as removed",
+      "call": "store",
+      "input": {
+        "directory": ["Journeys"],
+        "journeys": [
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0},
+                "accuracy": 5.0
+              },
+              {"pause": true},
+              {"resume": true},
+              {
+                "record": {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [0.006, 0.0], "speed": null, "altitude": 60.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817692860.0
+          }
+        ],
+        "steps": [{"delete": 0}, {"load": true}, {"files": true}]
+      },
+      "output": {"steps": [null, [], {"names": [], "json": {}}]}
+    },
+    {
+      "name": "a file where the folder should be makes a save throw and a load find nothing",
+      "call": "store",
+      "input": {
+        "directory": ["Journeys"],
+        "journeys": [
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0},
+                "accuracy": 5.0
+              },
+              {"pause": true},
+              {"resume": true},
+              {
+                "record": {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [0.006, 0.0], "speed": null, "altitude": 60.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817692860.0
+          }
+        ],
+        "steps": [
+          {"blockFolder": true},
+          {"save": 0},
+          {"load": true},
+          {"delete": 0},
+          {"files": true}
+        ]
+      },
+      "output": {"steps": [null, "threw", [], null, {"names": [], "json": {}}]}
+    },
+    {
+      "name": "other files and folders are left alone",
+      "call": "store",
+      "input": {
+        "directory": ["Journeys"],
+        "journeys": [
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "steps": [
+              {"start": 817692800.0},
+              {"record": {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0},
+                "accuracy": 5.0
+              },
+              {"pause": true},
+              {"resume": true},
+              {
+                "record": {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [0.006, 0.0], "speed": null, "altitude": 60.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817692860.0
+          },
+          {
+            "id": "6F9619FF-8B86-4011-B42D-00C04FC964FF",
+            "steps": [
+              {"start": 817696400.0},
+              {"record": {"position": [0.0, 0.0], "speed": 5.0, "altitude": 0.0}, "accuracy": 5.0},
+              {
+                "record": {"position": [0.001, 0.0], "speed": null, "altitude": 10.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817696800.0
+          }
+        ],
+        "steps": [
+          {"save": 0},
+          {"write": {"name": "notes.txt", "text": "not a journey"}},
+          {"createDirectory": "folder.json"},
+          {"save": 1},
+          {"delete": 1},
+          {"files": true},
+          {"load": true}
+        ]
+      },
+      "output": {
+        "steps": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          {
+            "names": ["E621E1F8-C36C-495A-93FC-0C247A3E6E5F.json", "folder.json", "notes.txt"],
+            "json": {
+              "E621E1F8-C36C-495A-93FC-0C247A3E6E5F.json": {
+                "endedAt": "2026-11-30T00:54:20Z",
+                "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+                "segments": [
+                  [
+                    {
+                      "altitude": 0.0,
+                      "position": {"latitude": 0.0, "longitude": 0.0},
+                      "speed": 10.0
+                    },
+                    {
+                      "altitude": 10.0,
+                      "position": {"latitude": 0.001, "longitude": 0.0},
+                      "speed": 30.0
+                    }
+                  ],
+                  [
+                    {
+                      "altitude": 50.0,
+                      "position": {"latitude": 0.005, "longitude": 0.0},
+                      "speed": 20.0
+                    },
+                    {"altitude": 60.0, "position": {"latitude": 0.006, "longitude": 0.0}}
+                  ]
+                ],
+                "startedAt": "2026-11-30T00:53:20Z"
+              }
+            }
+          },
+          [
+            {
+              "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+              "startedAt": 817692800.0,
+              "endedAt": 817692860.0,
+              "segments": [
+                [
+                  {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0},
+                  {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0}
+                ],
+                [
+                  {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                  {"position": [0.006, 0.0], "speed": null, "altitude": 60.0}
+                ]
+              ],
+              "topSpeed": 30.0,
+              "area": {"south": -0.002, "north": 0.008, "west": -0.005, "east": 0.005},
+              "route": {
+                "state": "off",
+                "startedAt": null,
+                "revision": 0,
+                "hasPath": true,
+                "segments": [
+                  [
+                    {"position": [0.0, 0.0], "speed": 10.0, "altitude": 0.0},
+                    {"position": [0.001, 0.0], "speed": 30.0, "altitude": 10.0}
+                  ],
+                  [
+                    {"position": [0.005, 0.0], "speed": 20.0, "altitude": 50.0},
+                    {"position": [0.006, 0.0], "speed": null, "altitude": 60.0}
+                  ]
+                ]
+              }
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "name": "the JSON of a journey",
+      "call": "store",
+      "input": {
+        "directory": ["Journeys"],
+        "journeys": [
+          {
+            "id": "F47AC10B-58CC-4372-A567-0E02B2C3D479",
+            "steps": [
+              {"start": 817692800.0},
+              {
+                "record": {"position": [38.7223, -9.1393], "speed": 27.5, "altitude": 120.0},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [38.73, -9.14], "speed": null, "altitude": null},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [38.74, -9.15], "speed": 0.0, "altitude": null},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [38.75, -9.16], "speed": null, "altitude": -12.5},
+                "accuracy": 5.0
+              },
+              {"pause": true},
+              {"resume": true},
+              {
+                "record": {"position": [1e-05, -0.0], "speed": -0.0, "altitude": 1e+21},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [0.001, 5e-324], "speed": 0.1, "altitude": 123456789.123},
+                "accuracy": 5.0
+              },
+              {"pause": true},
+              {"resume": true},
+              {
+                "record": {"position": [-33.9, 179.9995], "speed": 1e-05, "altitude": null},
+                "accuracy": 5.0
+              },
+              {
+                "record": {"position": [-34.0, -179.9995], "speed": null, "altitude": -0.0},
+                "accuracy": 5.0
+              }
+            ],
+            "endedAt": 817696000.0
+          }
+        ],
+        "steps": [{"save": 0}, {"files": true}, {"load": true}]
+      },
+      "output": {
+        "steps": [
+          null,
+          {
+            "names": ["F47AC10B-58CC-4372-A567-0E02B2C3D479.json"],
+            "json": {
+              "F47AC10B-58CC-4372-A567-0E02B2C3D479.json": {
+                "endedAt": "2026-11-30T01:46:40Z",
+                "id": "F47AC10B-58CC-4372-A567-0E02B2C3D479",
+                "segments": [
+                  [
+                    {
+                      "altitude": 120.0,
+                      "position": {"latitude": 38.7223, "longitude": -9.1393},
+                      "speed": 27.5
+                    },
+                    {"position": {"latitude": 38.73, "longitude": -9.14}},
+                    {"position": {"latitude": 38.74, "longitude": -9.15}, "speed": 0.0},
+                    {"altitude": -12.5, "position": {"latitude": 38.75, "longitude": -9.16}}
+                  ],
+                  [
+                    {
+                      "altitude": 1e+21,
+                      "position": {"latitude": 1e-05, "longitude": -0.0},
+                      "speed": -0.0
+                    },
+                    {
+                      "altitude": 123456789.123,
+                      "position": {"latitude": 0.001, "longitude": 5e-324},
+                      "speed": 0.1
+                    }
+                  ],
+                  [
+                    {"position": {"latitude": -33.9, "longitude": 179.9995}, "speed": 1e-05},
+                    {"altitude": -0.0, "position": {"latitude": -34.0, "longitude": -179.9995}}
+                  ]
+                ],
+                "startedAt": "2026-11-30T00:53:20Z"
+              }
+            }
+          },
+          [
+            {
+              "id": "F47AC10B-58CC-4372-A567-0E02B2C3D479",
+              "startedAt": 817692800.0,
+              "endedAt": 817696000.0,
+              "segments": [
+                [
+                  {"position": [38.7223, -9.1393], "speed": 27.5, "altitude": 120.0},
+                  {"position": [38.73, -9.14], "speed": null, "altitude": null},
+                  {"position": [38.74, -9.15], "speed": 0.0, "altitude": null},
+                  {"position": [38.75, -9.16], "speed": null, "altitude": -12.5}
+                ],
+                [
+                  {"position": [1e-05, -0.0], "speed": -0.0, "altitude": 1e+21},
+                  {"position": [0.001, 5e-324], "speed": 0.1, "altitude": 123456789.123}
+                ],
+                [
+                  {"position": [-33.9, 179.9995], "speed": 1e-05, "altitude": null},
+                  {"position": [-34.0, -179.9995], "speed": null, "altitude": -0.0}
+                ]
+              ],
+              "topSpeed": 27.5,
+              "area": {"south": -34.0, "north": 38.75, "west": -179.9995, "east": 179.9995},
+              "route": {
+                "state": "off",
+                "startedAt": null,
+                "revision": 0,
+                "hasPath": true,
+                "segments": [
+                  [
+                    {"position": [38.7223, -9.1393], "speed": 27.5, "altitude": 120.0},
+                    {"position": [38.73, -9.14], "speed": null, "altitude": null},
+                    {"position": [38.74, -9.15], "speed": 0.0, "altitude": null},
+                    {"position": [38.75, -9.16], "speed": null, "altitude": -12.5}
+                  ],
+                  [
+                    {"position": [1e-05, -0.0], "speed": -0.0, "altitude": 1e+21},
+                    {"position": [0.001, 5e-324], "speed": 0.1, "altitude": 123456789.123}
+                  ],
+                  [
+                    {"position": [-33.9, 179.9995], "speed": 1e-05, "altitude": null},
+                    {"position": [-34.0, -179.9995], "speed": null, "altitude": -0.0}
+                  ]
+                ]
+              }
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a file as Swift's JourneyStore writes it, with its keys in order",
+      "call": "decode",
+      "input": {
+        "files": [
+          {
+            "name": "F47AC10B-58CC-4372-A567-0E02B2C3D479.json",
+            "text": "{\"endedAt\":\"2026-11-30T01:46:40Z\",\"id\":\"F47AC10B-58CC-4372-A567-0E02B2C3D479\",\"segments\":[[{\"altitude\":120,\"position\":{\"latitude\":38,\"longitude\":-9},\"speed\":10},{\"position\":{\"latitude\":38.7223,\"longitude\":-9.1393},\"speed\":27.5},{\"position\":{\"latitude\":38.73,\"longitude\":-9.14}}],[{\"altitude\":5e-324,\"position\":{\"latitude\":1e-05,\"longitude\":1e+21}}],[{\"altitude\":-430.5,\"position\":{\"latitude\":-33.9,\"longitude\":179.9995},\"speed\":123456789.123},{\"altitude\":0.001,\"position\":{\"latitude\":-34,\"longitude\":-179.9995},\"speed\":0.1}]],\"startedAt\":\"2026-11-30T00:53:20Z\"}"
+          }
+        ]
+      },
+      "output": {
+        "journeys": [
+          {
+            "id": "F47AC10B-58CC-4372-A567-0E02B2C3D479",
+            "startedAt": 817692800.0,
+            "endedAt": 817696000.0,
+            "segments": [
+              [
+                {"position": [38.0, -9.0], "speed": 10.0, "altitude": 120.0},
+                {"position": [38.7223, -9.1393], "speed": 27.5, "altitude": null},
+                {"position": [38.73, -9.14], "speed": null, "altitude": null}
+              ],
+              [{"position": [1e-05, 1e+21], "speed": null, "altitude": 5e-324}],
+              [
+                {"position": [-33.9, 179.9995], "speed": 123456789.123, "altitude": -430.5},
+                {"position": [-34.0, -179.9995], "speed": 0.1, "altitude": 0.001}
+              ]
+            ],
+            "topSpeed": 123456789.123,
+            "area": {"south": -34.0, "north": 38.73, "west": -179.9995, "east": 1e+21},
+            "route": {
+              "state": "off",
+              "startedAt": null,
+              "revision": 0,
+              "hasPath": true,
+              "segments": [
+                [
+                  {"position": [38.0, -9.0], "speed": 10.0, "altitude": 120.0},
+                  {"position": [38.7223, -9.1393], "speed": 27.5, "altitude": null},
+                  {"position": [38.73, -9.14], "speed": null, "altitude": null}
+                ],
+                [{"position": [1e-05, 1e+21], "speed": null, "altitude": 5e-324}],
+                [
+                  {"position": [-33.9, 179.9995], "speed": 123456789.123, "altitude": -430.5},
+                  {"position": [-34.0, -179.9995], "speed": 0.1, "altitude": 0.001}
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "numbers without a fraction are doubles",
+      "call": "decode",
+      "input": {
+        "files": [
+          {
+            "name": "1.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[[{\"position\":{\"latitude\":38,\"longitude\":-9},\"speed\":10,\"altitude\":-5},{\"position\":{\"latitude\":38.001,\"longitude\":-9}}]]}"
+          }
+        ]
+      },
+      "output": {
+        "journeys": [
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "startedAt": 817692800.0,
+            "endedAt": 817693400.0,
+            "segments": [
+              [
+                {"position": [38.0, -9.0], "speed": 10.0, "altitude": -5.0},
+                {"position": [38.001, -9.0], "speed": null, "altitude": null}
+              ]
+            ],
+            "topSpeed": 10.0,
+            "area": {"south": 37.9955, "north": 38.0055, "west": -9.005, "east": -8.995},
+            "route": {
+              "state": "off",
+              "startedAt": null,
+              "revision": 0,
+              "hasPath": true,
+              "segments": [
+                [
+                  {"position": [38.0, -9.0], "speed": 10.0, "altitude": -5.0},
+                  {"position": [38.001, -9.0], "speed": null, "altitude": null}
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "a speed or altitude that is null or missing is none",
+      "call": "decode",
+      "input": {
+        "files": [
+          {
+            "name": "1.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[[{\"position\":{\"latitude\":1,\"longitude\":2},\"speed\":null,\"altitude\":null},{\"position\":{\"latitude\":1.5,\"longitude\":2}},{\"position\":{\"latitude\":1.6,\"longitude\":2},\"altitude\":3}]]}"
+          }
+        ]
+      },
+      "output": {
+        "journeys": [
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "startedAt": 817692800.0,
+            "endedAt": 817693400.0,
+            "segments": [
+              [
+                {"position": [1.0, 2.0], "speed": null, "altitude": null},
+                {"position": [1.5, 2.0], "speed": null, "altitude": null},
+                {"position": [1.6, 2.0], "speed": null, "altitude": 3.0}
+              ]
+            ],
+            "topSpeed": null,
+            "area": {"south": 1.0, "north": 1.6, "west": 1.995, "east": 2.005},
+            "route": {
+              "state": "off",
+              "startedAt": null,
+              "revision": 0,
+              "hasPath": true,
+              "segments": [
+                [
+                  {"position": [1.0, 2.0], "speed": null, "altitude": null},
+                  {"position": [1.5, 2.0], "speed": null, "altitude": null},
+                  {"position": [1.6, 2.0], "speed": null, "altitude": 3.0}
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "numbers with exponents",
+      "call": "decode",
+      "input": {
+        "files": [
+          {
+            "name": "1.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[[{\"position\":{\"latitude\":1E-2,\"longitude\":-2.5e+1},\"speed\":1e2,\"altitude\":-1.5E3}]]}"
+          }
+        ]
+      },
+      "output": {
+        "journeys": [
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "startedAt": 817692800.0,
+            "endedAt": 817693400.0,
+            "segments": [[{"position": [0.01, -25.0], "speed": 100.0, "altitude": -1500.0}]],
+            "topSpeed": 100.0,
+            "area": {"south": 0.005, "north": 0.015, "west": -25.005, "east": -24.995},
+            "route": {
+              "state": "off",
+              "startedAt": null,
+              "revision": 0,
+              "hasPath": false,
+              "segments": [[{"position": [0.01, -25.0], "speed": 100.0, "altitude": -1500.0}]]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "keys it does not know are passed over",
+      "call": "decode",
+      "input": {
+        "files": [
+          {
+            "name": "1.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"name\":\"trip\",\"version\":2,\"notes\":[{\"text\":\"x\"}],\"segments\":[[{\"position\":{\"latitude\":1,\"longitude\":2,\"elevation\":3},\"heading\":90,\"speed\":4}]]}"
+          }
+        ]
+      },
+      "output": {
+        "journeys": [
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "startedAt": 817692800.0,
+            "endedAt": 817693400.0,
+            "segments": [[{"position": [1.0, 2.0], "speed": 4.0, "altitude": null}]],
+            "topSpeed": 4.0,
+            "area": {"south": 0.995, "north": 1.005, "west": 1.995, "east": 2.005},
+            "route": {
+              "state": "off",
+              "startedAt": null,
+              "revision": 0,
+              "hasPath": false,
+              "segments": [[{"position": [1.0, 2.0], "speed": 4.0, "altitude": null}]]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "a journey without stretches is read as it is",
+      "call": "decode",
+      "input": {
+        "files": [
+          {
+            "name": "1.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[]}"
+          }
+        ]
+      },
+      "output": {
+        "journeys": [
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "startedAt": 817692800.0,
+            "endedAt": 817693400.0,
+            "segments": [],
+            "topSpeed": null,
+            "area": {"south": -0.005, "north": 0.005, "west": -0.005, "east": 0.005},
+            "route": {
+              "state": "off",
+              "startedAt": null,
+              "revision": 0,
+              "hasPath": false,
+              "segments": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "empty stretches and single points are read as they are",
+      "call": "decode",
+      "input": {
+        "files": [
+          {
+            "name": "1.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[[],[{\"position\":{\"latitude\":1,\"longitude\":2}}],[]]}"
+          }
+        ]
+      },
+      "output": {
+        "journeys": [
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "startedAt": 817692800.0,
+            "endedAt": 817693400.0,
+            "segments": [[], [{"position": [1.0, 2.0], "speed": null, "altitude": null}], []],
+            "topSpeed": null,
+            "area": {"south": 0.995, "north": 1.005, "west": 1.995, "east": 2.005},
+            "route": {
+              "state": "off",
+              "startedAt": null,
+              "revision": 0,
+              "hasPath": false,
+              "segments": [[], [{"position": [1.0, 2.0], "speed": null, "altitude": null}], []]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "an id in small letters is read",
+      "call": "decode",
+      "input": {
+        "files": [
+          {
+            "name": "1.json",
+            "text": "{\"id\":\"e621e1f8-c36c-495a-93fc-0c247a3e6e5f\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[]}"
+          }
+        ]
+      },
+      "output": {
+        "journeys": [
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "startedAt": 817692800.0,
+            "endedAt": 817693400.0,
+            "segments": [],
+            "topSpeed": null,
+            "area": {"south": -0.005, "north": 0.005, "west": -0.005, "east": 0.005},
+            "route": {
+              "state": "off",
+              "startedAt": null,
+              "revision": 0,
+              "hasPath": false,
+              "segments": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "journeys come newest first, whatever their files are called",
+      "call": "decode",
+      "input": {
+        "files": [
+          {
+            "name": "a.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[]}"
+          },
+          {
+            "name": "b.json",
+            "text": "{\"id\":\"6F9619FF-8B86-4011-B42D-00C04FC964FF\",\"startedAt\":\"2026-12-01T08:00:00Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[]}"
+          },
+          {
+            "name": "c.json",
+            "text": "{\"id\":\"F47AC10B-58CC-4372-A567-0E02B2C3D479\",\"startedAt\":\"2026-11-29T23:59:59Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[]}"
+          }
+        ]
+      },
+      "output": {
+        "journeys": [
+          {
+            "id": "6F9619FF-8B86-4011-B42D-00C04FC964FF",
+            "startedAt": 817804800.0,
+            "endedAt": 817693400.0,
+            "segments": [],
+            "topSpeed": null,
+            "area": {"south": -0.005, "north": 0.005, "west": -0.005, "east": 0.005},
+            "route": {
+              "state": "off",
+              "startedAt": null,
+              "revision": 0,
+              "hasPath": false,
+              "segments": []
+            }
+          },
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "startedAt": 817692800.0,
+            "endedAt": 817693400.0,
+            "segments": [],
+            "topSpeed": null,
+            "area": {"south": -0.005, "north": 0.005, "west": -0.005, "east": 0.005},
+            "route": {
+              "state": "off",
+              "startedAt": null,
+              "revision": 0,
+              "hasPath": false,
+              "segments": []
+            }
+          },
+          {
+            "id": "F47AC10B-58CC-4372-A567-0E02B2C3D479",
+            "startedAt": 817689599.0,
+            "endedAt": 817693400.0,
+            "segments": [],
+            "topSpeed": null,
+            "area": {"south": -0.005, "north": 0.005, "west": -0.005, "east": 0.005},
+            "route": {
+              "state": "off",
+              "startedAt": null,
+              "revision": 0,
+              "hasPath": false,
+              "segments": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "only names that end in .json are read",
+      "call": "decode",
+      "input": {
+        "files": [
+          {
+            "name": "notes.txt",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-01T00:00:00Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[]}"
+          },
+          {
+            "name": "6F9619FF-8B86-4011-B42D-00C04FC964FF.JSON",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-02T00:00:00Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[]}"
+          },
+          {
+            "name": "F47AC10B-58CC-4372-A567-0E02B2C3D479.json.tmp",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-03T00:00:00Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[]}"
+          },
+          {
+            "name": "README",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-04T00:00:00Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[]}"
+          },
+          {
+            "name": "journey.v1.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-05T00:00:00Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[]}"
+          }
+        ]
+      },
+      "output": {
+        "journeys": [
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "startedAt": 815529600.0,
+            "endedAt": 817693400.0,
+            "segments": [],
+            "topSpeed": null,
+            "area": {"south": -0.005, "north": 0.005, "west": -0.005, "east": 0.005},
+            "route": {
+              "state": "off",
+              "startedAt": null,
+              "revision": 0,
+              "hasPath": false,
+              "segments": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "text that is not JSON, or JSON that is not an object, is passed over",
+      "call": "decode",
+      "input": {
+        "files": [
+          {"name": "1.json", "text": "not a journey"},
+          {"name": "2.json", "text": ""},
+          {"name": "3.json", "text": "[]"},
+          {"name": "4.json", "text": "null"},
+          {"name": "5.json", "text": "{\"id\":"},
+          {
+            "name": "6.json",
+            "text": "[{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[]}]"
+          },
+          {
+            "name": "7.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-12-24T18:00:00Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[]}"
+          }
+        ]
+      },
+      "output": {
+        "journeys": [
+          {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "startedAt": 819828000.0,
+            "endedAt": 817693400.0,
+            "segments": [],
+            "topSpeed": null,
+            "area": {"south": -0.005, "north": 0.005, "west": -0.005, "east": 0.005},
+            "route": {
+              "state": "off",
+              "startedAt": null,
+              "revision": 0,
+              "hasPath": false,
+              "segments": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "a missing or null value is passed over",
+      "call": "decode",
+      "input": {
+        "files": [
+          {
+            "name": "1.json",
+            "text": "{\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[]}"
+          },
+          {
+            "name": "2.json",
+            "text": "{\"id\":null,\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[]}"
+          },
+          {
+            "name": "3.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[]}"
+          },
+          {
+            "name": "4.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":null,\"segments\":[]}"
+          },
+          {
+            "name": "5.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\"}"
+          },
+          {
+            "name": "6.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":null}"
+          },
+          {
+            "name": "7.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[[{\"speed\":1}]]}"
+          },
+          {
+            "name": "8.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[[{\"position\":null}]]}"
+          },
+          {
+            "name": "9.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[[{\"position\":{\"longitude\":2}}]]}"
+          },
+          {
+            "name": "10.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[[{\"position\":{\"latitude\":null,\"longitude\":2}}]]}"
+          },
+          {
+            "name": "11.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[null]}"
+          },
+          {
+            "name": "12.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[[null]]}"
+          }
+        ]
+      },
+      "output": {"journeys": []}
+    },
+    {
+      "name": "a value of the wrong kind is passed over",
+      "call": "decode",
+      "input": {
+        "files": [
+          {
+            "name": "1.json",
+            "text": "{\"id\":42,\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[]}"
+          },
+          {
+            "name": "2.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":817692800,\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[]}"
+          },
+          {
+            "name": "3.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":true,\"segments\":[]}"
+          },
+          {
+            "name": "4.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":{}}"
+          },
+          {
+            "name": "5.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[{\"position\":{\"latitude\":1,\"longitude\":2}}]}"
+          },
+          {
+            "name": "6.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[[\"x\"]]}"
+          },
+          {
+            "name": "7.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[[{\"position\":{\"latitude\":\"1\",\"longitude\":2}}]]}"
+          },
+          {
+            "name": "8.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[[{\"position\":{\"latitude\":1,\"longitude\":2},\"speed\":\"fast\"}]]}"
+          },
+          {
+            "name": "9.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[[{\"position\":{\"latitude\":1,\"longitude\":2},\"speed\":true}]]}"
+          },
+          {
+            "name": "10.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[[{\"position\":{\"latitude\":1,\"longitude\":2},\"altitude\":[1]}]]}"
+          },
+          {
+            "name": "11.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[[{\"position\":[1,2]}]]}"
+          }
+        ]
+      },
+      "output": {"journeys": []}
+    },
+    {
+      "name": "an id that is not a UUID is passed over",
+      "call": "decode",
+      "input": {
+        "files": [
+          {
+            "name": "1.json",
+            "text": "{\"id\":\"1-1-1-1-1\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[]}"
+          },
+          {
+            "name": "2.json",
+            "text": "{\"id\":\"{E621E1F8-C36C-495A-93FC-0C247A3E6E5F}\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[]}"
+          },
+          {
+            "name": "3.json",
+            "text": "{\"id\":\"E621E1F8C36C495A93FC0C247A3E6E5F\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[]}"
+          },
+          {
+            "name": "4.json",
+            "text": "{\"id\":\"\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[]}"
+          },
+          {
+            "name": "5.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5G\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[]}"
+          },
+          {
+            "name": "6.json",
+            "text": "{\"id\":\" E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[]}"
+          },
+          {
+            "name": "7.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F0\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[]}"
+          },
+          {
+            "name": "8.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC0C247A3E6E5F-\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[]}"
+          }
+        ]
+      },
+      "output": {"journeys": []}
+    },
+    {
+      "name": "a time that is not in ISO 8601 is passed over",
+      "call": "decode",
+      "input": {
+        "files": [
+          {
+            "name": "1.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-30\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[]}"
+          },
+          {
+            "name": "2.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"yesterday\",\"segments\":[]}"
+          },
+          {
+            "name": "3.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[]}"
+          }
+        ]
+      },
+      "output": {"journeys": []}
+    },
+    {
+      "name": "a number beyond a double is passed over",
+      "call": "decode",
+      "input": {
+        "files": [
+          {
+            "name": "1.json",
+            "text": "{\"id\":\"E621E1F8-C36C-495A-93FC-0C247A3E6E5F\",\"startedAt\":\"2026-11-30T00:53:20Z\",\"endedAt\":\"2026-11-30T01:03:20Z\",\"segments\":[[{\"position\":{\"latitude\":1e400,\"longitude\":2}}]]}"
+          }
+        ]
+      },
+      "output": {"journeys": []}
+    }
+  ]
+}
