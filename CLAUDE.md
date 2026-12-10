@@ -236,8 +236,9 @@ credential.
   through the three jobs of `.github/workflows/play.yml`, under the shared rules' Android row, which
   this file does not repeat. Until Marc has committed that file, its reviewed text is the draft
   `android/play.yml`. He pastes it into GitHub's web editor from a link pinned to the draft's
-  commit, as for `store.yml`, the 1201-assistant session matches his commit against the text it
-  reviewed, and the push after that removes the draft. A test build is a commit of its own that
+  commit, which the 1201-assistant session gives him, never from a session's chat, as for
+  `store.yml`; that session matches his commit against the text it reviewed, and the push after
+  that removes the draft. A test build is a commit of its own that
   writes one line to `android/play-internal`, the 40-hex commit to build, once that commit's gates
   are green, pushed from a window; no other commit changes that file. The upload key, Google's side
   and the repository's variables, secrets and environments are Marc's alone.

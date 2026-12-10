@@ -14,8 +14,8 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
 2. **Secret hygiene.** No secret may reach the repository, the VPS, stdout, stderr, argv or a log.
    Check for `set -x` near a secret, a key file left on the runner, and new files that could hold
    one. `.p8`, `.p12` and provisioning profiles never enter git.
-3. **The deployment boundary.** A deploy runs on Xcode Cloud, as Marc decided in `~/.claude/CLAUDE.md`,
-   with no human step per release, and nothing deploys from the Mac or the VPS. Repository code
+3. **The deployment boundary.** A deploy of the iOS app runs on Xcode Cloud, as Marc decided in
+   `~/.claude/CLAUDE.md`, with no human step per release, and nothing deploys from the Mac or the VPS. Repository code
    never runs next to a credential, because the VPS token can change that code. Besides the upload
    key of invariant 8, Actions holds one secret, by Marc's decision of 2026-11-13: `secrets.ASC_KEY_P8` with `vars.ASC_KEY_ID`, of the
    environment `app-store`, only in the step Apply of the job `apply` in
@@ -163,8 +163,13 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    alone. Check `sign` and `upload` against every point of "A job that holds a credential", with
    the two exceptions the shared bullet names: `jarsigner` reads the bundle next to the key, and
    `upload` holds Google's short-lived login through `id-token: write` in place of a secret. HIGH,
-   in that file or its draft: a top-level `permissions` other than `{}`; `id-token` in any job but
-   `upload`, or `upload` with another permission or more than two steps; a reusable workflow; a
+   in that file or its draft: no table of every call of `upload` at the top of the file; a
+   top-level `permissions` other than `{}`; `build` with a permission beyond `contents: read`,
+   `sign` with any permission, `upload` with any but `id-token: write` or with more than two steps;
+   `sign` outside the environment `play-sign`, `upload` outside `play-upload`, `build` in any
+   environment; a `secrets.` or `vars.` name other than `PLAY_UPLOAD_KEY` in Sign, `MAPS_API_KEY`
+   in build's step and `PLAY_WIF_PROVIDER` and `PLAY_SERVICE_ACCOUNT` in upload's; a reusable
+   workflow; a
    trigger other than a push to main that changes `android/play-internal`, or a job without the
    push-to-main `if:`; `build` with a secret, an environment or `id-token`; in `sign` or `upload` a
    checkout, repository code, a cache, or an action other than GitHub's own artifact actions pinned
@@ -173,7 +178,9 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    table of calls at the top of the file; a track other than `internal` or a package other than
    `vc.einszweinulleins.speedtrack`, or either taken from anything but a fixed value in the file; a
    call that releases to production or to another track, or touches testers, users, app signing
-   or money; a token lifetime asked above 3600 seconds; tracing, or curl with `-v`, `--trace`,
+   or money; a lifetime asked for the service account's token longer than the file's calls with it
+   need, counted as their number times each call's cut-off with a margin, and any above 3600
+   seconds; tracing, or curl with `-v`, `--trace`,
    `-i`, `-D` or `-L`; and any token or key, or anything derived from one, in a file that leaves the
    step, an output, an artifact, argv or the log. A commit that changes `android/play-internal`
    together with any other file is HIGH, because that file ships a build to the internal testers.
