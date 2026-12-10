@@ -1,9 +1,10 @@
 # Android port: the plan
 
 Planned work since Marc's word of 2026-12-05, with his answers to decisions 1 to 7 of 2026-12-09
-under "Decisions for Marc". The sections from "What the port is" to "Phases" are still the concept
-of 1 December 2026, for iOS 1.0.4; where an answer changes them, the answer counts. Nothing is
-built yet, and nothing here is a rule. † marks a fact newer than Claude's training, seen only at
+and to the release questions of 2026-12-10 under "Decisions for Marc". The sections from "What the
+port is" to "Phases" are still the concept of 1 December 2026, for iOS 1.0.4; where an answer
+changes them, the answer counts. Of the app, only the logic in `android/logic` is built, since
+2026-12-10, and nothing here is a rule. † marks a fact newer than Claude's training, seen only at
 its source on 2026-12-01.
 
 ## What the port is, and what it leaves out
@@ -230,9 +231,26 @@ the Developer account from the start, no local installation via cable 5. ok, che
 6. **Trying the app:** the CI videos, and the Pixel through Play.
 7. **The `gh-runs` artifact verb:** yes, if it widens nothing.
 
-Still open: the upload key (8), the application ID (9), where the Maps key lives, the Google login
-of the release workflow, and whether saved journeys go into Google's backup of the phone. Decision
-10 is done: Marc has a Pixel 8a since 2026-12-09.
+On 2026-12-10 he answered the release questions, put to him as b to f, with "B-d Ok", "F: tbd
+haven't created the google dev yet.", then "But process for f ok." and "e: ok". What they mean
+here:
+
+- **b) Application ID** (decision 9): `vc.einszweinulleins.speedtrack`.
+- **c) Saved journeys** go into Google's backup of the phone, as they go into the iPhone's. This
+  changes the concept's backup rule, which kept only the preferences. The countries stay out,
+  because Auto Backup takes nothing once the app's files pass 25 MB.
+- **d) Distribution** (decision 8): Play's internal testing track from the first build, signed
+  with an upload key kept as a GitHub secret. By his word it is Speedtrack's second credential
+  after `ASC_KEY_P8`. It becomes a rule only with its dated row in the deployment table, which the
+  1201-assistant session drafts and he confirms.
+- **e) The release workflow's Google login:** Workload Identity Federation, so the upload job gets
+  a short-lived Google login for one run and nothing is stored.
+- **f) The Maps key** lives in a GitHub repository variable that Marc sets himself, so it never
+  passes through the box, a session or git. The key itself waits for his Google developer account.
+
+Until a Maps key exists, Android builds show Outlines and OpenStreetMap only. The Play account
+will belong to his Google account on 1201.de. Decision 10 is done: Marc has a Pixel 8a since
+2026-12-09.
 
 The decisions as they were put on 2026-12-01:
 
