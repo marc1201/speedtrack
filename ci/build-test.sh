@@ -28,16 +28,27 @@ xcodebuild -project SpeedTrack.xcodeproj -describeAllArchivableProducts -json \
 
 simulator="$(ci/pick-simulator.sh)"
 results="${RUNNER_TEMP:?}/SpeedTrack.xcresult"
+status=0
 xcodebuild test -quiet \
   -project SpeedTrack.xcodeproj \
   -scheme SpeedTrack \
   -destination "id=$simulator" \
   -resultBundlePath "$results" \
   -disableAutomaticPackageResolution \
-  CODE_SIGNING_ALLOWED=NO
+  CODE_SIGNING_ALLOWED=NO || status=$?
 
-# -quiet hides the test count, and the qa gate needs it from the log.
-xcrun xcresulttool get test-results summary --path "$results"
+# -quiet hides the test count, which the qa gate needs from the log, and what each failed test
+# says, which only the result bundle holds: without it a red run names its tests and not why.
+if [ "$status" -eq 0 ]; then
+  xcrun xcresulttool get test-results summary --path "$results"
+else
+  xcrun xcresulttool get test-results summary --path "$results" || true
+  # Indented, so that no line of a message reads as a command to the runner.
+  xcrun xcresulttool get test-results tests --path "$results" \
+    | jq -r '.. | objects | select(.nodeType? == "Failure Message") | .name' \
+    | sed 's/^/  /' || true
+  exit "$status"
+fi
 
 archive="${RUNNER_TEMP:?}/SpeedTrack.xcarchive"
 xcodebuild archive -quiet \
