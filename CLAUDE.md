@@ -11,9 +11,10 @@ project.
 ## Stack
 
 - Swift, SwiftUI, CoreLocation, CoreMotion, MapKit and MapLibre Native. iPhone only, iOS 17 or
-  later. MapLibre Native (BSD) is the one third-party dependency, by Marc's decision of 2026-11-11:
-  a binary Swift package with no build plugin, at exact version 7.0.0, pinned by revision in the
-  committed `Package.resolved`. CI resolves packages only from that file, as Xcode Cloud does.
+  later. MapLibre Native (BSD) is the iOS app's one third-party dependency, by Marc's decision of
+  2026-11-11: a binary Swift package with no build plugin, at exact version 7.0.0, pinned by
+  revision in the committed `Package.resolved`. CI resolves packages only from that file, as Xcode
+  Cloud does.
 - `SpeedTrack.xcodeproj` is committed and is the one source of project settings, edited by hand
   because there is no Xcode here. Its synced folders pick up new files under `App/` and `Tests/`.
 - `SpeedReading.swift` (with `Speedometer` and `TopSpeedStore`), `TravelInstruments`, `RouteTrack`,
@@ -27,6 +28,18 @@ project.
   map, and downloads countries. The unit moved there from under the number by Marc's word of
   2026-12-01. Until one is chosen it is mph where the iPhone measures in miles, as in the US and the
   UK, and km/h elsewhere (his word of the same day).
+- `android/logic` is the Kotlin port of the logic files that `ci/local-check.sh` copies, one file
+  each, for the Android app planned since Marc's word of 2026-12-05 (`ANDROID.md`). Golden vectors
+  in `spec/` keep the two in step. The Swift vector tests in `Tests/` write them on the box, with
+  Linux's Swift, and check them there and in the iOS run, against Apple's, which the app uses; the
+  Kotlin tests check them on the box. One commit carries a change to what one of those files does:
+  the Swift, with vector cases for what it adds, the vectors and the Kotlin. The order: change the
+  Swift and add its cases; rewrite the vectors with a capped `WRITE_SPEC=1 ci/local-check.sh`, whose
+  Kotlin tests then fail; read `git diff spec/`; change the Kotlin until they pass. A fix to the
+  Kotlin alone comes with the vector case that shows it, or with a Kotlin test where no vector can,
+  as where Swift stops the app. A new `App/OverviewMap.dat` rewrites the vectors, which sum it up.
+  No vector file is written by hand. Where Apple answers otherwise than Linux, the iOS run fails:
+  `android/logic/PORTING.md` says what to do then, and holds the conventions, helpers and traps.
 - Under the speed a compass shows the direction of travel, with the altitude and whether altitude
   and speed are rising or falling. All of it comes from GPS: the direction is the course over the
   ground, because a plane's metal deflects the magnetometer, and the altitude is GPS's, because the
@@ -98,9 +111,21 @@ This checkout lives on a Linux VPS, where nothing Apple compiles. GitHub Actions
    `gh-runs runs`, `gh-runs jobs` and `gh-runs log` go deeper.
 
 Read the Swift carefully before pushing: each push is one compile and takes minutes. Bundle
-several changes into one push. `ci/local-check.sh` runs on the box in about a minute, with the Linux
-Swift toolchain in `~/.local/share/swift`: it parses every Swift file and runs the tests of the pure
-logic. It cannot see SwiftUI, CoreLocation or CoreMotion, so Actions stays the compiler that counts.
+several changes into one push. `ci/local-check.sh` runs on the box in two to three minutes, capped
+at 2G, which it fits on every box:
+
+```
+systemd-run --user --scope -q -p MemoryMax=2G -p MemorySwapMax=0 -- ci/local-check.sh
+```
+
+With the Linux Swift toolchain in `~/.local/share/swift` it parses every Swift file and runs the
+tests of the pure logic, then it runs the Kotlin tests of `android/logic` with the JDK that
+`tools/install-jdk.sh` pins. It runs one at a time on the box by itself: a second run waits for the
+lock that the first holds in `~/.cache`. It cannot see SwiftUI, CoreLocation or CoreMotion, so
+Actions stays the compiler that counts. Actions does not run the Kotlin tests, so until an Android
+workflow does, this is their only run: a push that changes anything under `App/`, `Tests/`, `spec/`
+or `android/`, or `ci/local-check.sh` or `tools/install-jdk.sh`, needs a green run of it on the tree
+that is pushed, made after the last change to those paths.
 
 Keep logic in `ci/*.sh`, because a workflow file cannot be pushed from here. The one exception is a
 job that holds a credential, whose steps stay inline in the workflow file.
@@ -208,8 +233,10 @@ job below, and `ci/release-status.py` must use no credential.
 
 ## How we develop here
 
-A change to `ci/`, `ci_scripts/`, `SpeedTrack.xcodeproj`, signing, permissions, entitlements or
-`Info.plist` gets `security-reviewer` before the push.
+A change to `ci/`, `ci_scripts/`, `SpeedTrack.xcodeproj`, anything under `android/logic` outside
+`src/` (its build scripts, `gradle.properties`, `gradlew`, the wrapper,
+`gradle/verification-metadata.xml` and `PORTING.md`), `tools/install-jdk.sh`, signing, permissions,
+entitlements or `Info.plist` gets `security-reviewer` before the push.
 
 ## Identity
 

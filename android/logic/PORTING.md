@@ -50,7 +50,7 @@ the same command writes it again after a deliberate change in Swift (read `git d
 the change):
 
 ```
-flock /tmp/claude-1001/s/236535113704/scratchpad/heavy.lock systemd-run --user --scope -q -p MemoryMax=6G -p MemorySwapMax=0 -- env WRITE_SPEC=1 ci/local-check.sh --filter MapZoomVectorTests
+systemd-run --user --scope -q -p MemoryMax=2G -p MemorySwapMax=0 -- env WRITE_SPEC=1 ci/local-check.sh --filter MapZoomVectorTests
 ```
 
 Without `WRITE_SPEC=1` the Swift test checks instead: in every run of `ci/local-check.sh`, which
@@ -58,7 +58,7 @@ sets `SPEC_DIR`, and in the simulator run on Actions, which finds `spec/` from `
 Swift vector test of one file, followed by all Kotlin tests:
 
 ```
-flock /tmp/claude-1001/s/236535113704/scratchpad/heavy.lock systemd-run --user --scope -q -p MemoryMax=6G -p MemorySwapMax=0 -- ci/local-check.sh --filter MapZoomVectorTests
+systemd-run --user --scope -q -p MemoryMax=2G -p MemorySwapMax=0 -- ci/local-check.sh --filter MapZoomVectorTests
 ```
 
 The Kotlin test runs every case through a `when (case.call)` and returns a map shaped like the
@@ -81,12 +81,13 @@ class MapZoomTest {
 Only one Kotlin test class:
 
 ```
-flock /tmp/claude-1001/s/236535113704/scratchpad/heavy.lock systemd-run --user --scope -q -p MemoryMax=6G -p MemorySwapMax=0 -- env JAVA_HOME="$(tools/install-jdk.sh --path)" android/logic/gradlew -p android/logic --no-daemon --console=plain --quiet test --tests speedtrack.logic.MapZoomTest
+flock -w 900 ~/.cache/speedtrack-heavy.lock systemd-run --user --scope -q -p MemoryMax=2G -p MemorySwapMax=0 -- env JAVA_HOME="$(tools/install-jdk.sh --path)" android/logic/gradlew -p android/logic --no-daemon --console=plain --quiet test --tests speedtrack.logic.MapZoomTest
 ```
 
-Every Swift or Gradle run is heavy: one at a time, behind the lock your task names (above, this
-workflow's), and capped. `MemoryMax=6G` holds only on vmi3829000 and 2G on every other box
-(`~/.claude/CLAUDE.md`); the whole `ci/local-check.sh` peaked at 1.2 GiB on 2026-12-09.
+Every Swift or Gradle run is heavy: capped, and one at a time. `ci/local-check.sh` takes the lock
+`~/.cache/speedtrack-heavy.lock` by itself. A Gradle command of its own takes it with `flock`, as
+above, and gives up after 15 minutes, as the script does. Never wrap `ci/local-check.sh` in it,
+because the script would then wait for itself.
 
 ## Helpers
 
@@ -159,19 +160,23 @@ where Swift writes 1e-05.
   nothing stays running after a capped run.
 - Dependencies come only from Maven Central, and `gradle/verification-metadata.xml` holds the
   SHA-256 of each. A new or changed dependency fails the build until the command below records it.
-  Then read the diff: only the expected groups, as now org.jetbrains.kotlin, org.jetbrains.kotlinx,
-  org.jetbrains:annotations, junit, org.hamcrest, and Gson and Error Prone for the Kotlin plugin's
-  build statistics. On 2026-12-09 all 100 artifacts matched the SHA-1 that Maven Central publishes.
-  Kotlin 2.5.0's plugin pins kotlin-build-tools-impl 2.4.0 for its ABI validation, so some 2.4.0
-  artifacts are there too.
+  Then read the diff against invariant 7 of `.claude/agents/security-reviewer.md`: a newer version
+  of a pinned plugin or library is fine, but a plugin or library newly declared in the build, or a
+  group the file did not hold, waits for Marc's dated word, and its group joins this list. The
+  groups on 2026-12-10: com.google.code.gson and com.google.errorprone (Gson and Error Prone, for
+  the Kotlin plugin's build statistics), junit, org.hamcrest, org.jetbrains, org.jetbrains.kotlin,
+  org.jetbrains.kotlin.jvm (the plugin's marker) and org.jetbrains.kotlinx. On 2026-12-09 all 100
+  artifacts matched the SHA-1 that Maven Central publishes. Kotlin 2.5.0's plugin pins
+  kotlin-build-tools-impl 2.4.0 for its ABI validation, so some 2.4.0 artifacts are there too.
 
 ```
-flock /tmp/claude-1001/s/236535113704/scratchpad/heavy.lock systemd-run --user --scope -q -p MemoryMax=6G -p MemorySwapMax=0 -- env JAVA_HOME="$(tools/install-jdk.sh --path)" android/logic/gradlew -p android/logic --no-daemon --console=plain --write-verification-metadata sha256 build test
+flock -w 900 ~/.cache/speedtrack-heavy.lock systemd-run --user --scope -q -p MemoryMax=2G -p MemorySwapMax=0 -- env JAVA_HOME="$(tools/install-jdk.sh --path)" android/logic/gradlew -p android/logic --no-daemon --console=plain --write-verification-metadata sha256 build test
 ```
 
-- A newer Gradle: regenerate the wrapper with `--gradle-version`, `--distribution-type bin` and
-  `--gradle-distribution-sha256-sum` from gradle.org, delete `gradlew.bat`, compare
-  `gradle-wrapper.jar` with the SHA-256 Gradle publishes for it, and stay inside the compatibility
-  tables named in `build.gradle.kts`.
+- A newer Gradle: run the wrapper task with `--gradle-version`, `--distribution-type bin` and
+  `--gradle-distribution-sha256-sum` from gradle.org, then once more, because the first run keeps
+  the old `gradle-wrapper.jar`. Delete `gradlew.bat`, compare `gradle-wrapper.jar` with the
+  checksum that gradle.org lists for it, and stay inside the compatibility tables named in
+  `build.gradle.kts`.
 - When the Android app's build takes this one in, its own dependency verification has to cover
   these dependencies too, and Android lint may not check this jar's calls against API 28.

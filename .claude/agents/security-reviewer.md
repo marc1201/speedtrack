@@ -114,8 +114,8 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    MapLibre's (i) button; the app itself requests nothing there. Settings' links to the code at
    `https://github.com/marc1201/speedtrack` and to its `PRIVACY.md` and `SUPPORT.md` work the same
    way. `PRIVACY.md` must stay true to what the app does with data: a claim the code contradicts is
-   HIGH. MapLibre Native is the one
-   third-party dependency (invariant 3).
+   HIGH. MapLibre Native is the iOS app's one
+   third-party dependency (invariant 3); invariant 7 covers the build of `android/logic`.
    `App/OverviewMap.dat` is data from Natural Earth, in the public domain, made by
    `tools/build-overview-map.py` from inputs pinned by SHA-256. The label font and MapLibre's
    licence come from `tools/fetch-map-assets.sh`, also pinned by SHA-256. The country files are cut by
@@ -125,6 +125,34 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    of map data is Marc's decision.
 6. **Capabilities.** No new entitlement, capability, URL scheme or App Transport Security exception
    without Marc's decision.
+7. **The build of `android/logic`.** Route A of 2026-12-09 ("Kotlin is fine") builds and tests the
+   Kotlin port on the box, never in an Actions job that holds a secret. `tools/install-jdk.sh`
+   fetches the JDK over HTTPS only and checks its fixed SHA-256 before it unpacks anything, and the
+   Gradle wrapper checks `distributionSha256Sum` in
+   `android/logic/gradle/wrapper/gradle-wrapper.properties`. These two hashes, and the SHA-256 of
+   `android/logic/gradle/wrapper/gradle-wrapper.jar`, are the ones their publishers give. When one
+   changes, fetch with `curl` only the checksum that its publisher gives, never an archive: the
+   `.sha256.txt` beside the JDK's archive in Adoptium's release, `gradle-<version>-bin.zip.sha256`
+   under `https://services.gradle.org/distributions/`, and for the jar the list at
+   `https://gradle.org/release-checksums/`, which holds the jar of every version. `sha256sum` hashes
+   only the committed jar. A mismatch is HIGH, and a comparison you cannot make is reported as not
+   made, never as clean. Plugins and libraries come from Maven Central alone, with project
+   repositories refused, and `android/logic/gradle/verification-metadata.xml` pins each by SHA-256,
+   with `verify-metadata` true. Gradle writes those pins from what it fetched over HTTPS, so compare
+   none of them by download: judge that file by the list that follows. HIGH: another repository or
+   the plugin portal; a dynamic or range version; a pin removed while the build still fetches its
+   artifact, or relaxed by `also-trust` or by `md5`, `sha1` or `pgp` in place of `sha256`;
+   `verify-metadata` false; a `<trust>` or `<trusted-key>` element; verification made lenient or
+   off, by `-F` or `--dependency-verification` on a Gradle command or by the property
+   `org.gradle.dependency.verification`; a download without a fixed hash or over plain HTTP; and a
+   plugin or library newly declared in the build, or a `group` the file did not hold before, until
+   Marc's dated word for it is quoted to you and its group is listed in `android/logic/PORTING.md`.
+   A newer version of anything pinned here is no new dependency, but its code runs on the box beside
+   the window's push token: report when it was published, from the `Last-Modified` header that `curl
+   -sIL` gives for its checksum file or, on Maven Central, for one `.pom` of each group and version.
+   One less than a week old is MED, and waits a week unless Marc says otherwise. No step may have
+   Marc open `android/` in Android Studio or another IDE on the Mac, because a Gradle sync runs code
+   that the push token can change.
 
 Output: a short list of findings, each with severity (HIGH/MED/LOW), file:line, and the concrete
 risk. If the diff is clean against all invariants, say so plainly.
