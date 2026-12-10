@@ -97,8 +97,8 @@ final class CountryMapVectorTests: XCTestCase {
             #""a b.pmtiles""#, #""é.pmtiles""#, #""pt.pmtiles ""#, #""\npt.pmtiles""#, #""pt.pmtiles\t""#,
             #""pt.pmtiles\u0000""#,
         ].map { list(entry(name: $0)) })
-        // Swift's regular expression is ICU's, whose $ also matches before one line terminator at the end.
-        lists("a name may end in one line break", [
+        // The name's pattern ends at \z, as Apple's $ does; Linux's $ would also take one final line break.
+        lists("a name may not end in a line break", [
             #""pt.pmtiles\n""#, #""pt.pmtiles\r""#, #""pt.pmtiles\r\n""#, #""pt.pmtiles\u000b""#,
             #""pt.pmtiles\u000c""#, #""pt.pmtiles\u0085""#, #""pt.pmtiles\u2028""#, #""pt.pmtiles\u2029""#,
             #""pt.pmtiles\n\n""#, #""pt.pmtiles\n\r""#, #""pt.pmtiles\r\r""#,
@@ -138,7 +138,7 @@ final class CountryMapVectorTests: XCTestCase {
         lists("reads a hash of 64 lowercase hex digits", [
             "\"\(digest)\"", "\"\(String(repeating: "0123456789abcdef", count: 4))\"",
         ].map { list(entry(sha256: $0)) })
-        lists("a hash may end in one line break", [
+        lists("a hash may not end in a line break", [
             #""\#(digest)\n""#, #""\#(digest)\r\n""#, #""\#(digest)\u2029""#, #""\#(digest)\n\n""#,
         ].map { list(entry(sha256: $0)) })
 
@@ -154,9 +154,6 @@ final class CountryMapVectorTests: XCTestCase {
         ])
         lists("refuses a name that comes twice", [
             list(entry(), entry()), list(entry(), entry(bytes: "1", title: #""Elsewhere""#)),
-        ])
-        lists("names that differ in a final line break are two maps", [
-            list(entry(), entry(name: #""pt-z12-20261110.pmtiles\n""#)),
         ])
         lists("one wrong entry refuses the whole list", [list(entry(), entry(name: #""x.zip""#))])
         lists("every entry is decoded before any is checked", [

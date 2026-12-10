@@ -105,8 +105,8 @@ data class CountryMap(
             // As JSONDecoder does, every entry is decoded before any is checked.
             val maps = files.mapIndexed { index, entry -> decoded(entry, "files[$index]") }
             for (map in maps) {
-                if (!(namePattern.matchesAsSwift(map.name) && map.bytes > 0 &&
-                        sha256Pattern.matchesAsSwift(map.sha256) && map.title.isNotEmpty())
+                if (!(namePattern.matches(map.name) && map.bytes > 0 &&
+                        sha256Pattern.matches(map.sha256) && map.title.isNotEmpty())
                 ) {
                     throw FormatError()
                 }
@@ -161,21 +161,6 @@ data class CountryMap(
             return CountryMap(name = name, bytes = bytes, sha256 = string("sha256"), title = string("title"))
         }
     }
-}
-
-/**
- * Swift's `range(of: "^...$", options: .regularExpression) != nil` for a pattern that cannot match a
- * line break. ICU's `$` also matches before one line terminator that ends the text, so a name may
- * end in one. Java's `$` does too, but it does not count a vertical tab or a form feed, which ICU
- * does, so this removes the terminator itself, the same on the JVM and on Android.
- */
-private fun Regex.matchesAsSwift(text: String): Boolean {
-    val end = when {
-        text.endsWith("\r\n") -> text.length - 2
-        text.isNotEmpty() && text.last() in "\n\u000B\u000C\r\u0085\u2028\u2029" -> text.length - 1
-        else -> text.length
-    }
-    return matches(text.substring(0, end))
 }
 
 /**

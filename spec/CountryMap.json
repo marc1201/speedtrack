@@ -217,7 +217,7 @@
       }
     },
     {
-      "name": "a name may end in one line break",
+      "name": "a name may not end in a line break",
       "call": "list",
       "input": {
         "texts": [
@@ -236,102 +236,14 @@
       },
       "output": {
         "lists": [
-          {
-            "maps": [
-              {
-                "name": "pt.pmtiles\n",
-                "bytes": 90611760,
-                "sha256": "abababababababababababababababababababababababababababababababab",
-                "title": "Portugal",
-                "id": "pt.pmtiles\n",
-                "url": "https://maps.1201.de/pt.pmtiles%0A"
-              }
-            ]
-          },
-          {
-            "maps": [
-              {
-                "name": "pt.pmtiles\r",
-                "bytes": 90611760,
-                "sha256": "abababababababababababababababababababababababababababababababab",
-                "title": "Portugal",
-                "id": "pt.pmtiles\r",
-                "url": "https://maps.1201.de/pt.pmtiles%0D"
-              }
-            ]
-          },
-          {
-            "maps": [
-              {
-                "name": "pt.pmtiles\r\n",
-                "bytes": 90611760,
-                "sha256": "abababababababababababababababababababababababababababababababab",
-                "title": "Portugal",
-                "id": "pt.pmtiles\r\n",
-                "url": "https://maps.1201.de/pt.pmtiles%0D%0A"
-              }
-            ]
-          },
-          {
-            "maps": [
-              {
-                "name": "pt.pmtiles\u000b",
-                "bytes": 90611760,
-                "sha256": "abababababababababababababababababababababababababababababababab",
-                "title": "Portugal",
-                "id": "pt.pmtiles\u000b",
-                "url": "https://maps.1201.de/pt.pmtiles%0B"
-              }
-            ]
-          },
-          {
-            "maps": [
-              {
-                "name": "pt.pmtiles\u000c",
-                "bytes": 90611760,
-                "sha256": "abababababababababababababababababababababababababababababababab",
-                "title": "Portugal",
-                "id": "pt.pmtiles\u000c",
-                "url": "https://maps.1201.de/pt.pmtiles%0C"
-              }
-            ]
-          },
-          {
-            "maps": [
-              {
-                "name": "pt.pmtiles",
-                "bytes": 90611760,
-                "sha256": "abababababababababababababababababababababababababababababababab",
-                "title": "Portugal",
-                "id": "pt.pmtiles",
-                "url": "https://maps.1201.de/pt.pmtiles%C2%85"
-              }
-            ]
-          },
-          {
-            "maps": [
-              {
-                "name": "pt.pmtiles ",
-                "bytes": 90611760,
-                "sha256": "abababababababababababababababababababababababababababababababab",
-                "title": "Portugal",
-                "id": "pt.pmtiles ",
-                "url": "https://maps.1201.de/pt.pmtiles%E2%80%A8"
-              }
-            ]
-          },
-          {
-            "maps": [
-              {
-                "name": "pt.pmtiles ",
-                "bytes": 90611760,
-                "sha256": "abababababababababababababababababababababababababababababababab",
-                "title": "Portugal",
-                "id": "pt.pmtiles ",
-                "url": "https://maps.1201.de/pt.pmtiles%E2%80%A9"
-              }
-            ]
-          },
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"},
           {"error": "FormatError"},
           {"error": "FormatError"},
           {"error": "FormatError"}
@@ -741,7 +653,7 @@
       }
     },
     {
-      "name": "a hash may end in one line break",
+      "name": "a hash may not end in a line break",
       "call": "list",
       "input": {
         "texts": [
@@ -753,42 +665,9 @@
       },
       "output": {
         "lists": [
-          {
-            "maps": [
-              {
-                "name": "pt-z12-20261110.pmtiles",
-                "bytes": 90611760,
-                "sha256": "abababababababababababababababababababababababababababababababab\n",
-                "title": "Portugal",
-                "id": "pt-z12-20261110.pmtiles",
-                "url": "https://maps.1201.de/pt-z12-20261110.pmtiles"
-              }
-            ]
-          },
-          {
-            "maps": [
-              {
-                "name": "pt-z12-20261110.pmtiles",
-                "bytes": 90611760,
-                "sha256": "abababababababababababababababababababababababababababababababab\r\n",
-                "title": "Portugal",
-                "id": "pt-z12-20261110.pmtiles",
-                "url": "https://maps.1201.de/pt-z12-20261110.pmtiles"
-              }
-            ]
-          },
-          {
-            "maps": [
-              {
-                "name": "pt-z12-20261110.pmtiles",
-                "bytes": 90611760,
-                "sha256": "abababababababababababababababababababababababababababababababab ",
-                "title": "Portugal",
-                "id": "pt-z12-20261110.pmtiles",
-                "url": "https://maps.1201.de/pt-z12-20261110.pmtiles"
-              }
-            ]
-          },
+          {"error": "FormatError"},
+          {"error": "FormatError"},
+          {"error": "FormatError"},
           {"error": "FormatError"}
         ]
       }
@@ -886,39 +765,6 @@
         ]
       },
       "output": {"lists": [{"error": "FormatError"}, {"error": "FormatError"}]}
-    },
-    {
-      "name": "names that differ in a final line break are two maps",
-      "call": "list",
-      "input": {
-        "texts": [
-          "{\"files\": [{\"name\": \"pt-z12-20261110.pmtiles\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}, {\"name\": \"pt-z12-20261110.pmtiles\\n\", \"bytes\": 90611760, \"sha256\": \"abababababababababababababababababababababababababababababababab\", \"title\": \"Portugal\", \"note\": \"ignored\"}]}"
-        ]
-      },
-      "output": {
-        "lists": [
-          {
-            "maps": [
-              {
-                "name": "pt-z12-20261110.pmtiles",
-                "bytes": 90611760,
-                "sha256": "abababababababababababababababababababababababababababababababab",
-                "title": "Portugal",
-                "id": "pt-z12-20261110.pmtiles",
-                "url": "https://maps.1201.de/pt-z12-20261110.pmtiles"
-              },
-              {
-                "name": "pt-z12-20261110.pmtiles\n",
-                "bytes": 90611760,
-                "sha256": "abababababababababababababababababababababababababababababababab",
-                "title": "Portugal",
-                "id": "pt-z12-20261110.pmtiles\n",
-                "url": "https://maps.1201.de/pt-z12-20261110.pmtiles%0A"
-              }
-            ]
-          }
-        ]
-      }
     },
     {
       "name": "one wrong entry refuses the whole list",

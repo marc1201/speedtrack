@@ -27,9 +27,11 @@ struct CountryMap: Decodable, Identifiable, Equatable {
         struct List: Decodable { let files: [CountryMap] }
         let maps = try JSONDecoder().decode(List.self, from: data).files
         for map in maps {
-            guard map.name.range(of: #"^[a-z0-9][a-z0-9-]*\.pmtiles$"#, options: .regularExpression) != nil,
+            // \z, not $: on Apple $ matches only at the very end, but on Linux, where the vectors are
+            // written, it also matches before a final line break, which no name or hash may hold.
+            guard map.name.range(of: #"^[a-z0-9][a-z0-9-]*\.pmtiles\z"#, options: .regularExpression) != nil,
                   map.bytes > 0,
-                  map.sha256.range(of: #"^[0-9a-f]{64}$"#, options: .regularExpression) != nil,
+                  map.sha256.range(of: #"^[0-9a-f]{64}\z"#, options: .regularExpression) != nil,
                   !map.title.isEmpty
             else { throw FormatError() }
         }

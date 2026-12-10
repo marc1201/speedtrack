@@ -37,6 +37,10 @@ and an optional `tolerance`.
 - `tolerance` is only for results of cos, sin, log2, atan2, pow and the like, whose last bits
   differ between Apple, glibc and Android: a double may then be off by tolerance × max(1, |Swift's|).
 - No file is edited by hand.
+- The box writes the vectors with Linux's Swift and Foundation, and the iOS run on Actions checks
+  them against Apple's, which the app uses. A case on which the two differ fails there, as twelve
+  did on 2026-12-10. Apple's answer is the app's: make the Swift give it on both, as `\z` does in
+  CountryMap, or leave out a case whose difference cannot matter to the app.
 
 To write one, model `Tests/<Name>VectorTests.swift` on `Tests/MapZoomVectorTests.swift`: `var spec
 = Spec("<Name>")`, then `spec.add(name, call:, input:, output:, tolerance:)` per case, where `x.spec`
@@ -127,12 +131,11 @@ where Swift writes 1e-05.
   from 0.0. Swift's `==` is IEEE's everywhere.
 - Strings: Swift's `count` counts characters, Kotlin's `length` UTF-16 units. Swift's `==` takes
   precomposed and decomposed é as equal, Kotlin's does not. `Int("٣")` is nil, `"٣".toIntOrNull()`
-  is 3. `.trimmingCharacters(in: .whitespaces)` keeps newlines, `trim()` removes them.
-  `range(of:options: .regularExpression)` searches, and its `$` also matches before a final line
-  terminator. ICU, which Swift and Android's `java.util.regex` use, counts `\u000B` and `\u000C` as
-  such; the JVM's `$` does not. So `Regex(…).containsMatchIn(text)` is not enough, and `matches`,
-  which needs the whole text, is wrong: see `matchesAsSwift` in CountryMap.kt. Swift's
+  is 3. `.trimmingCharacters(in: .whitespaces)` keeps newlines, `trim()` removes them. Swift's
   `.whitespaces` also holds U+200B, which Kotlin's `isWhitespace` lacks: see `isSwiftWhitespace`.
+- `range(of:options: .regularExpression)` searches. Its `$` matches only at the very end on Apple,
+  but on Linux also before a final line break, so a pattern that must reach the end ends in `\z`,
+  the very end on both, as in CountryMap. Kotlin's `matches` needs the whole text, the same.
 - Swift's `Date` compares NaN by IEEE, so `<=` and `>=` are false; `Date.compareTo` in Foundation.kt
   gives 0, so they are true. Compare `timeIntervalSinceReferenceDate` wherever a NaN can reach them.
 - A Swift label that is a Kotlin keyword, such as `in`, keeps its name in backticks.
