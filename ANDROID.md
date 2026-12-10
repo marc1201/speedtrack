@@ -110,9 +110,10 @@ The iOS promises hold. Android adds traps, each with its fix:
 - Updates and the sensor stop in `onStop`. No fix goes into a log or into saved state, which
   Android keeps outside the process, so MapLibre's camera, which follows the user, is not saved
   either. Its ambient cache, which may hold PMTiles tiles since 13.3.0†, is set to zero.
-- Backup includes only the preferences file, in both the cloud and the device-transfer rules,
-  plus the older format for Android 9 to 11. Otherwise Auto Backup takes the app's files and,
-  once they pass 25 MB as one country does, backs up nothing at all ([Auto Backup][backup]).
+- Backup includes only the preferences file and, by Marc's answer c) below, the saved journeys,
+  in both the cloud and the device-transfer rules, plus the older format for Android 9 to 11. The
+  countries stay out: Auto Backup would otherwise take the app's files and, once they pass 25 MB
+  as one country does, back up nothing at all ([Auto Backup][backup]).
 - The download sends its own User-Agent, because the default names the phone's model, and
   `Accept-Encoding: identity`, because Android asks for gzip and then hides the real length
   ([HttpURLConnection][http]). No redirects, no retry. A test records the headers that go out.
@@ -165,7 +166,8 @@ synthetic, never a real trip. The run time, perhaps 10 to 15 minutes, is unmeasu
 
 Google Play never builds from source. Only F-Droid builds and signs on its own side.
 
-- **Stage 0, now:** nothing ships. Actions builds and tests and holds nothing.
+- **Stage 0, now:** nothing ships. Actions builds and tests and holds nothing, until Marc has
+  committed `play.yml` and created its key.
 - **Stage 1, when testers should hold the app:** Play's internal track, the TestFlight
   counterpart: up to 100 testers, builds within minutes, only the first release reviewed.
   - An organisation account for the company: US$25 once, its D-U-N-S number, 1201.de verified,
@@ -188,9 +190,10 @@ Google Play never builds from source. Only F-Droid builds and signs on its own s
   test track, takes days per version and needs a git tag per release, which the box cannot push.
 - **Not recommended:** GitHub Releases, where our own key would be the app's permanent identity.
 
-Marc's trade-offs: the upload key would be Speedtrack's second credential after `ASC_KEY_P8`, with
-a dated row in the deployment table, and the sign job runs a tool on the build next to it. The
-federated identity stores nothing; Cloud KMS would avoid the stored key for about 300 more lines.
+Marc accepted the trade-offs on 2026-12-10: the upload key is Speedtrack's second credential after
+`ASC_KEY_P8`, under the Android row of the shared rules' deployment table, and the sign job runs
+`jarsigner` on the build next to it. The federated identity stores nothing. Cloud KMS, which would
+have avoided the stored key for about 300 more lines, was not chosen.
 
 ## Phases
 
@@ -237,12 +240,13 @@ here:
 
 - **b) Application ID** (decision 9): `vc.einszweinulleins.speedtrack`.
 - **c) Saved journeys** go into Google's backup of the phone, as they go into the iPhone's. This
-  changes the concept's backup rule, which kept only the preferences. The countries stay out,
-  because Auto Backup takes nothing once the app's files pass 25 MB.
+  changes the concept's backup rule, which kept only the preferences. The backup rules leave the
+  countries out, so that the files in the backup stay under Auto Backup's 25 MB, beyond which it
+  backs up nothing at all. That backup lies on Google's servers, which `PRIVACY.md` will say.
 - **d) Distribution** (decision 8): Play's internal testing track from the first build, signed
   with an upload key kept as a GitHub secret. By his word it is Speedtrack's second credential
-  after `ASC_KEY_P8`. It becomes a rule only with its dated row in the deployment table, which the
-  1201-assistant session drafts and he confirms.
+  after `ASC_KEY_P8`. Its dated row in the deployment table of the shared rules is on main since
+  2026-12-10, and `play.yml` carries it out.
 - **e) The release workflow's Google login:** Workload Identity Federation, so the upload job gets
   a short-lived Google login for one run and nothing is stored.
 - **f) The Maps key** lives in a GitHub repository variable that Marc sets himself, so it never
