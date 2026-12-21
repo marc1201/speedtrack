@@ -122,8 +122,8 @@ This checkout lives on a Linux VPS, where nothing Apple compiles. GitHub Actions
 
 Read the Swift carefully before pushing: each push is one compile and takes minutes. Bundle
 several changes into one push. `ci/local-check.sh` runs on the box in about five minutes, capped
-at 3G. The Android app's build does not fit 2G, and on this box, vmi3829000, the shared rules allow
-up to 6G:
+at 3G, on vmi3829000 only: the Android app's build does not fit 2G, and the shared rules allow more
+than 2G there alone, up to 6G. On another box it cannot run whole:
 
 ```
 systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 -- ci/local-check.sh

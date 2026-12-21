@@ -125,14 +125,18 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    of map data is Marc's decision.
 6. **Capabilities.** No new entitlement, capability, URL scheme or App Transport Security exception
    without Marc's decision. The Android app in `android/app` asks for `ACCESS_FINE_LOCATION` and
-   `ACCESS_COARSE_LOCATION` alone, so it has no network at all: its merged manifest, under
-   `android/app/build/intermediates/merged_manifest/release/` after a build, holds those two and the
-   signature permission `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` that AndroidX declares for its
-   own receivers. It follows location only while it is on screen, from the platform's GPS provider,
-   and stores nothing from it but the top speed of the day, as invariant 4 says of iOS. Another
-   permission, `INTERNET` and `ACCESS_BACKGROUND_LOCATION` above all, a service, a receiver or
-   provider in the manifest, an exported component beyond the launcher activity, or cleartext
-   traffic is HIGH until Marc's dated word for it is quoted to you.
+   `ACCESS_COARSE_LOCATION` alone, so it has no network at all. Its merged manifest, under
+   `android/app/build/intermediates/merged_manifest/release/` after a build, holds besides them
+   what AndroidX adds: the signature permission `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` for its
+   own receivers; the provider `androidx.startup.InitializationProvider`, not exported; the
+   receiver `androidx.profileinstaller.ProfileInstallReceiver`, exported but guarded by
+   `android.permission.DUMP`, which only the shell and the system hold; and the optional libraries
+   `androidx.window.extensions` and `androidx.window.sidecar`. It follows location only while it is
+   on screen, from the platform's GPS provider, and stores nothing from it but the top speed of
+   the day, as invariant 4 says of iOS. Another permission, `INTERNET` and
+   `ACCESS_BACKGROUND_LOCATION` above all, a service, another receiver or provider, one of those
+   above unguarded, an exported component beyond the launcher activity and that receiver, or
+   cleartext traffic is HIGH until Marc's dated word for it is quoted to you.
 7. **The builds of `android/logic` and `android/app`.** Route A of 2026-12-09 ("Kotlin is fine")
    builds and tests the Kotlin port on the box, never in an Actions job that holds a secret. `tools/install-jdk.sh`
    fetches the JDK over HTTPS only and checks its fixed SHA-256 before it unpacks anything, and the
@@ -166,21 +170,23 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    under every point above. By Marc's word of 2026-12-21 ("Yes, box and Actions", to the question
    whether the Android app's build may download from Google's servers, on the box and in Actions)
    its plugins and libraries may also come from Google's Maven, `google()`, but only inside an
-   `exclusiveContent` whose filter names Google's own groups: `com.android` and `com.android.*`,
-   `androidx.*`, `com.google.android.*` and `com.google.testing.platform`. Nothing else comes from
-   there, and those groups come from nowhere else. The Android SDK comes only from
+   `exclusiveContent` whose filter names the Android Gradle plugin's and AndroidX's groups:
+   `com.android` and `com.android.*`, and `androidx.*`. Nothing else comes from there, and those
+   groups come from nowhere else. The Android SDK comes only from
    `tools/install-android-sdk.sh`: each archive from `https://dl.google.com/android/repository/`,
    checked against a fixed SHA-256 before it is unpacked, with every entry inside the one directory
    it should hold. `android.builder.sdkDownload=false` in `android/app/gradle.properties` keeps the
    build from fetching a package itself. Google publishes only a SHA-1 of each archive, in
    `https://dl.google.com/android/repository/repository2-3.xml`. To compare a changed pin,
    download that file and the archive into an empty directory of their own, check the archive's
-   SHA-1 against that file and its SHA-256 against the pin, and unpack nothing. HIGH, besides the
-   points above: `google()` or another repository outside that `exclusiveContent`, or its filter
-   widened beyond Google's groups; `android.builder.sdkDownload` true or removed; an SDK package
+   SHA-1 against that file and its SHA-256 against the pin, and unpack nothing. Both come from the
+   same server, so that comparison shows a sound download, not where it came from. HIGH, besides
+   the points above: `google()` or another repository outside that `exclusiveContent`, or its
+   filter widened beyond those groups; `android.builder.sdkDownload` true or removed; an SDK package
    fetched any other way or without a fixed SHA-256; and a plugin or library newly declared in the
-   app's build beyond the Android Gradle plugin, AndroidX, Jetpack Compose and Kotlin's own, until
-   Marc's dated word for it is quoted to you. A group that only these bring in is no new
+   app's build beyond the Android Gradle plugin, AndroidX, Jetpack Compose and Kotlin's own, or any
+   artifact of `com.google.android.*`, Google Play services (`com.google.android.gms`) above all,
+   until Marc's dated word for it is quoted to you. A group that only these bring in is no new
    dependency, but it joins the list in `android/logic/PORTING.md`.
 8. **The Android app's route to Play.** By Marc's decision of 2026-12-10, in the shared rules'
    Android row and its bullet on `play.yml`, the Android app reaches Play's internal testing track

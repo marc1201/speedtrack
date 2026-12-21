@@ -52,7 +52,8 @@ and this is all it does with data:
   that switched on, and the app sends them nowhere.
 - Motion data tells the app when your phone is lying still. It is not stored.
 - It has no map and no downloads, and it does not ask for permission to use the internet, so it
-  cannot send anything.
+  cannot send anything itself. Its links to this policy, to help and to the code open in your
+  browser, as Links below says.
 - Google Play installs and updates it, and Google's privacy policy applies to that.
 - You can turn off the app's access to location at any time in the phone's Settings, and deleting
   the app removes everything it kept on the phone.

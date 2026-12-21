@@ -3,15 +3,15 @@
 // build.gradle.kts says why these versions, ../logic/PORTING.md how the builds are pinned.
 pluginManagement {
     repositories {
-        // Google's own groups come from Google's Maven alone, by Marc's word of 2026-12-21, and
-        // nothing else comes from there. Everything else comes from Maven Central.
+        // The Android Gradle plugin's and AndroidX's groups come from Google's Maven alone, by
+        // Marc's word of 2026-12-21, and nothing else comes from there. Google Play services
+        // (com.google.android.gms) is not among them: it waits for his word. Everything else
+        // comes from Maven Central.
         exclusiveContent {
             forRepository { google() }
             filter {
                 includeGroupByRegex("""com\.android(\..+)?""")
                 includeGroupByRegex("""androidx\..+""")
-                includeGroupByRegex("""com\.google\.android\..+""")
-                includeGroupByRegex("""com\.google\.testing\.platform""")
             }
         }
         mavenCentral()
@@ -26,8 +26,6 @@ dependencyResolutionManagement {
             filter {
                 includeGroupByRegex("""com\.android(\..+)?""")
                 includeGroupByRegex("""androidx\..+""")
-                includeGroupByRegex("""com\.google\.android\..+""")
-                includeGroupByRegex("""com\.google\.testing\.platform""")
             }
         }
         mavenCentral()

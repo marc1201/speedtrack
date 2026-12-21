@@ -177,7 +177,8 @@ flock -w 900 ~/.cache/speedtrack-heavy.lock systemd-run --user --scope -q -p Mem
   with its wrapper. `tools/install-android-sdk.sh` installs the two SDK packages it needs, pinned,
   and `tools/install-android-sdk.sh --path` prints where they are. Its own
   `gradle/verification-metadata.xml` holds the SHA-256 of every artifact that it and this build
-  fetch, 362 on 2026-12-21, and is written the same way. It needs 3G:
+  fetch, 362 on 2026-12-21, and is written the same way. It needs 3G, which the shared rules allow
+  on vmi3829000 only, as they do for `ci/local-check.sh`, which runs it:
 
 ```
 flock -w 900 ~/.cache/speedtrack-heavy.lock systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 -- env JAVA_HOME="$(tools/install-jdk.sh --path)" ANDROID_HOME="$(tools/install-android-sdk.sh --path)" android/logic/gradlew -p android/app --no-daemon --console=plain --write-verification-metadata sha256 testDebugUnitTest bundleRelease lintRelease

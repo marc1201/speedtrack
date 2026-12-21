@@ -76,17 +76,17 @@ fi
 
 for package in "${missing[@]}"; do
   read -r archive sha256 top target <<<"$package"
-  curl -fsSL --proto '=https' --tlsv1.2 -o "$download/$archive" "$url/$archive"
+  curl -fsSL --proto '=https' --proto-redir '=https' --tlsv1.2 -o "$download/$archive" "$url/$archive"
   echo "$sha256  $download/$archive" | sha256sum --check --quiet
-  # Every entry lies inside the one directory, with no absolute path and no "..".
-  if unzip -Z1 "$download/$archive" | grep -v -E "^$top/" | grep -q .; then
-    echo "$archive holds more than $top/" >&2
-    exit 1
-  fi
-  if unzip -Z1 "$download/$archive" | grep -q -E '(^|/)\.\.(/|$)'; then
-    echo "$archive holds a path with .." >&2
-    exit 1
-  fi
+  # Every entry lies inside the one directory, with no absolute path, no ".." and no link. The
+  # lists are read whole, not through a pipe that a grep could end early.
+  names="$(unzip -Z1 "$download/$archive")"
+  while IFS= read -r name; do
+    [[ $name == "$top/"* ]] || { echo "$archive holds more than $top/" >&2; exit 1; }
+    [[ /$name/ != */../* ]] || { echo "$archive holds a path with .." >&2; exit 1; }
+  done <<<"$names"
+  entries="$(unzip -Z "$download/$archive")"
+  [[ $'\n'$entries != *$'\n'l* ]] || { echo "$archive holds a link" >&2; exit 1; }
   mkdir "$download/unpacked"
   unzip -q "$download/$archive" -d "$download/unpacked"
   [ -f "$download/unpacked/$top/source.properties" ] || { echo "$archive holds no $top/source.properties" >&2; exit 1; }
