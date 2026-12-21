@@ -3,8 +3,8 @@
 Planned work since Marc's word of 2026-12-05, with his answers to decisions 1 to 7 of 2026-12-09
 and to the release questions of 2026-12-10 under "Decisions for Marc". The sections from "What the
 port is" to "Phases" are still the concept of 1 December 2026, for iOS 1.0.4; where an answer
-changes them, the answer counts. Of the app, only the logic in `android/logic` is built, since
-2026-12-10, and nothing here is a rule. † marks a fact newer than Claude's training, seen only at
+changes them, the answer counts. The logic in `android/logic` is built since 2026-12-10, and phase
+1 of the app in `android/app` since 2026-12-21; nothing here is a rule. † marks a fact newer than Claude's training, seen only at
 its source on 2026-12-01.
 
 ## What the port is, and what it leaves out
@@ -166,9 +166,9 @@ synthetic, never a real trip. The run time, perhaps 10 to 15 minutes, is unmeasu
 
 Google Play never builds from source. Only F-Droid builds and signs on its own side.
 
-- **Stage 0, now:** nothing ships. Marc committed `play.yml` on 2026-12-20. It starts only on a
-  change to `android/play-internal`, and nothing writes that file until the build script exists
-  and he has created the upload key and Google's side.
+- **Stage 0, now:** nothing ships. Marc committed `play.yml` on 2026-12-20, and set up its upload
+  key and Google's side on 2026-12-21. It starts only on a change to `android/play-internal`. The
+  first such commit makes the signed bundle that he uploads in Play Console by hand, once.
 - **Stage 1, when testers should hold the app:** Play's internal track, the TestFlight
   counterpart: up to 100 testers, builds within minutes, only the first release reviewed.
   - An organisation account for the company: US$25 once, its D-U-N-S number, 1201.de verified,
@@ -201,6 +201,8 @@ have avoided the stored key for about 300 more lines, was not chosen.
 1. **Lean app:** SpeedReading, StillnessDetector and LocationAccess (272 of the 1,060 logic lines)
    with their vectors, location, motion, the speed screen, the unit, the top speed, no native
    library; `android.yml` with the train test. About 1,000 lines, 120 of them CI. Marc: one commit.
+   Built on 2026-12-21 except `android.yml` and the train test, which come next, so that the first
+   bundle can reach Play's internal track first: about 650 lines of app and 140 of scripts.
 2. **Full parity:** airplane mode, both maps, downloads, licences, the flight test, videos and
    screenshots. About 2,000 lines more, 230 of them CI. Marc: nothing.
 3. **Hands-on, optional:** the debug ride, about 50 lines. Marc: a Firebase project and a login.
@@ -252,6 +254,10 @@ here:
   a short-lived Google login for one run and nothing is stored.
 - **f) The Maps key** lives in a GitHub repository variable that Marc sets himself, so it never
   passes through the box, a session or git. The key itself waits for his Google developer account.
+- **g) Google's servers for the build,** asked on 2026-12-21 because Maven Central holds neither
+  the Android Gradle plugin nor AndroidX: "Yes, box and Actions". The plugin, AndroidX and Jetpack
+  Compose come from Google's Maven, for Google's own groups only, and the SDK from dl.google.com,
+  all pinned by SHA-256, and the box builds and tests the app as Actions does.
 
 Until a Maps key exists, Android builds show Outlines and OpenStreetMap only. The Play account
 will belong to his Google account on 1201.de. Decision 10 is done: Marc has a Pixel 8a since

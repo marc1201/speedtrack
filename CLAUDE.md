@@ -40,6 +40,16 @@ project.
   as where Swift stops the app. A new `App/OverviewMap.dat` rewrites the vectors, which sum it up.
   No vector file is written by hand. Where Apple answers otherwise than Linux, the iOS run fails:
   `android/logic/PORTING.md` says what to do then, and holds the conventions, helpers and traps.
+- `android/app` is the Android app, in Kotlin and Jetpack Compose, since 2026-12-21 at phase 1 of
+  `ANDROID.md`: the speed, its unit, the status line and the top speed of the day, from the logic
+  of `android/logic`, which its Gradle build includes. Location comes from the platform's GPS
+  provider, not Google Play services, only while the app is on screen, and nothing from it is
+  stored but the top speed of the day, as on iOS. The app asks for no network permission, so it
+  reaches no network. By Marc's word of 2026-12-21 its build may download from Google's servers,
+  on the box and in Actions: the Android Gradle plugin, AndroidX and Jetpack Compose from Google's
+  Maven, for Google's own groups only, and the SDK from dl.google.com through
+  `tools/install-android-sdk.sh`, all pinned by SHA-256. `ci/android-bundle.sh` builds its release
+  bundle, unsigned, for `play.yml`.
 - Under the speed a compass shows the direction of travel, with the altitude and whether altitude
   and speed are rising or falling. All of it comes from GPS: the direction is the course over the
   ground, because a plane's metal deflects the magnetometer, and the altitude is GPS's, because the
@@ -111,21 +121,24 @@ This checkout lives on a Linux VPS, where nothing Apple compiles. GitHub Actions
    `gh-runs runs`, `gh-runs jobs` and `gh-runs log` go deeper.
 
 Read the Swift carefully before pushing: each push is one compile and takes minutes. Bundle
-several changes into one push. `ci/local-check.sh` runs on the box in two to three minutes, capped
-at 2G, which it fits on every box:
+several changes into one push. `ci/local-check.sh` runs on the box in about five minutes, capped
+at 3G. The Android app's build does not fit 2G, and on this box, vmi3829000, the shared rules allow
+up to 6G:
 
 ```
-systemd-run --user --scope -q -p MemoryMax=2G -p MemorySwapMax=0 -- ci/local-check.sh
+systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 -- ci/local-check.sh
 ```
 
 With the Linux Swift toolchain in `~/.local/share/swift` it parses every Swift file and runs the
 tests of the pure logic, then it runs the Kotlin tests of `android/logic` with the JDK that
-`tools/install-jdk.sh` pins. It runs one at a time on the box by itself: a second run waits for the
-lock that the first holds in `~/.cache`. It cannot see SwiftUI, CoreLocation or CoreMotion, so
-Actions stays the compiler that counts. Actions does not run the Kotlin tests, so until an Android
-workflow does, this is their only run: a push that changes anything under `App/`, `Tests/`, `spec/`
-or `android/`, or `ci/local-check.sh` or `tools/install-jdk.sh`, needs a green run of it on the tree
-that is pushed, made after the last change to those paths.
+`tools/install-jdk.sh` pins, then the Android app's unit tests, its release bundle and lint with the
+SDK that `tools/install-android-sdk.sh` pins. It runs one at a time on the box by itself: a second
+run waits for the lock that the first holds in `~/.cache`. It cannot see SwiftUI, CoreLocation or
+CoreMotion, so Actions stays the compiler that counts for iOS. Actions does not build the Android
+app or run the Kotlin tests on a push, so until an Android workflow does, this is their only run: a
+push that changes anything under `App/`, `Tests/`, `spec/` or `android/`, or `ci/local-check.sh`,
+`tools/install-jdk.sh` or `tools/install-android-sdk.sh`, needs a green run of it on the tree that
+is pushed, made after the last change to those paths.
 
 Keep logic in `ci/*.sh`, because a workflow file cannot be pushed from here. The one exception is a
 job that holds a credential, whose steps stay inline in the workflow file.
@@ -247,9 +260,10 @@ credential.
 
 A change to `ci/`, `ci_scripts/`, `SpeedTrack.xcodeproj`, anything under `android/logic` outside
 `src/` (its build scripts, `gradle.properties`, `gradlew`, the wrapper,
-`gradle/verification-metadata.xml` and `PORTING.md`), `android/play.yml`, `android/play-internal`,
-`tools/install-jdk.sh`, signing, permissions, entitlements or `Info.plist` gets `security-reviewer`
-before the push.
+`gradle/verification-metadata.xml` and `PORTING.md`), anything under `android/app` outside `src/`
+and its `AndroidManifest.xml`, `android/play.yml`, `android/play-internal`, `tools/install-jdk.sh`,
+`tools/install-android-sdk.sh`, signing, permissions, entitlements or `Info.plist` gets
+`security-reviewer` before the push.
 
 ## Identity
 

@@ -50,7 +50,7 @@ the same command writes it again after a deliberate change in Swift (read `git d
 the change):
 
 ```
-systemd-run --user --scope -q -p MemoryMax=2G -p MemorySwapMax=0 -- env WRITE_SPEC=1 ci/local-check.sh --filter MapZoomVectorTests
+systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 -- env WRITE_SPEC=1 ci/local-check.sh --filter MapZoomVectorTests
 ```
 
 Without `WRITE_SPEC=1` the Swift test checks instead: in every run of `ci/local-check.sh`, which
@@ -58,7 +58,7 @@ sets `SPEC_DIR`, and in the simulator run on Actions, which finds `spec/` from `
 Swift vector test of one file, followed by all Kotlin tests:
 
 ```
-systemd-run --user --scope -q -p MemoryMax=2G -p MemorySwapMax=0 -- ci/local-check.sh --filter MapZoomVectorTests
+systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 -- ci/local-check.sh --filter MapZoomVectorTests
 ```
 
 The Kotlin test runs every case through a `when (case.call)` and returns a map shaped like the
@@ -173,6 +173,40 @@ where Swift writes 1e-05.
 flock -w 900 ~/.cache/speedtrack-heavy.lock systemd-run --user --scope -q -p MemoryMax=2G -p MemorySwapMax=0 -- env JAVA_HOME="$(tools/install-jdk.sh --path)" android/logic/gradlew -p android/logic --no-daemon --console=plain --write-verification-metadata sha256 build test
 ```
 
+- The Android app in `android/app` is a Gradle build of its own that includes this one and runs
+  with its wrapper. `tools/install-android-sdk.sh` installs the two SDK packages it needs, pinned,
+  and `tools/install-android-sdk.sh --path` prints where they are. Its own
+  `gradle/verification-metadata.xml` holds the SHA-256 of every artifact that it and this build
+  fetch, 362 on 2026-12-21, and is written the same way. It needs 3G:
+
+```
+flock -w 900 ~/.cache/speedtrack-heavy.lock systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 -- env JAVA_HOME="$(tools/install-jdk.sh --path)" ANDROID_HOME="$(tools/install-android-sdk.sh --path)" android/logic/gradlew -p android/app --no-daemon --console=plain --write-verification-metadata sha256 testDebugUnitTest bundleRelease lintRelease
+```
+
+- By Marc's word of 2026-12-21 the app's build may also fetch from Google's Maven, for Google's own
+  groups only, which `android/app/settings.gradle.kts` names and fetches from nowhere else. The app
+  declares the Android Gradle plugin, Compose's BOM with material3, activity-compose and Kotlin's
+  test library; what they bring in is no new dependency, but its groups are listed here. From
+  Google's Maven on 2026-12-21: androidx.activity, androidx.annotation, androidx.arch.core,
+  androidx.autofill, androidx.collection, androidx.compose and its animation, foundation, material,
+  material3, runtime and ui, androidx.concurrent, androidx.core, androidx.customview,
+  androidx.databinding, androidx.emoji2, androidx.graphics, androidx.interpolator,
+  androidx.lifecycle, androidx.navigationevent, androidx.profileinstaller, androidx.savedstate,
+  androidx.startup, androidx.tracing, androidx.versionedparcelable, androidx.window, com.android,
+  com.android.application (the plugin's marker), com.android.databinding and com.android.tools with
+  its analytics-library, androidtest, build, build.jetifier, ddms, external.com-intellij,
+  external.org-jetbrains, layoutlib, lint and utp. From Maven Central, beyond this build's groups:
+  com.google.auto, com.google.auto.value, com.google.code.findbugs, com.google.crypto.tink,
+  com.google.dagger, com.google.flatbuffers, com.google.guava, com.google.j2objc, com.google.jimfs,
+  com.google.protobuf, com.googlecode.juniversalchardet, com.squareup, com.sun.activation,
+  com.sun.istack, com.sun.xml.bind, com.sun.xml.bind.mvn, com.sun.xml.fastinfoset, commons-codec,
+  commons-io, commons-logging, jakarta.activation, jakarta.xml.bind, javax.inject,
+  net.java.dev.jna, net.sf.jopt-simple, net.sf.kxml, org.apache, org.apache.commons,
+  org.apache.groovy, org.apache.httpcomponents, org.bitbucket.b_c, org.bouncycastle,
+  org.checkerframework, org.eclipse.ee4j, org.glassfish.jaxb, org.jdom,
+  org.jetbrains.kotlin.plugin.compose (the Compose compiler plugin's marker), org.jspecify,
+  org.junit, org.junit.platform, org.jvnet.staxex, org.opentest4j, org.ow2, org.ow2.asm, org.slf4j,
+  org.sonatype.oss and org.tensorflow, almost all for the plugin and its lint.
 - A newer Gradle: run the wrapper task with `--gradle-version`, `--distribution-type bin` and
   `--gradle-distribution-sha256-sum` from gradle.org, then once more, because the first run keeps
   the old `gradle-wrapper.jar`. Delete `gradlew.bat`, compare `gradle-wrapper.jar` with the

@@ -115,7 +115,7 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    `https://github.com/marc1201/speedtrack` and to its `PRIVACY.md` and `SUPPORT.md` work the same
    way. `PRIVACY.md` must stay true to what the app does with data: a claim the code contradicts is
    HIGH. MapLibre Native is the iOS app's one
-   third-party dependency (invariant 3); invariant 7 covers the build of `android/logic`.
+   third-party dependency (invariant 3); invariant 7 covers the Android builds.
    `App/OverviewMap.dat` is data from Natural Earth, in the public domain, made by
    `tools/build-overview-map.py` from inputs pinned by SHA-256. The label font and MapLibre's
    licence come from `tools/fetch-map-assets.sh`, also pinned by SHA-256. The country files are cut by
@@ -124,9 +124,17 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    hand on the VPS, never in CI or on Apple's machines. Another network call, dependency or source
    of map data is Marc's decision.
 6. **Capabilities.** No new entitlement, capability, URL scheme or App Transport Security exception
-   without Marc's decision.
-7. **The build of `android/logic`.** Route A of 2026-12-09 ("Kotlin is fine") builds and tests the
-   Kotlin port on the box, never in an Actions job that holds a secret. `tools/install-jdk.sh`
+   without Marc's decision. The Android app in `android/app` asks for `ACCESS_FINE_LOCATION` and
+   `ACCESS_COARSE_LOCATION` alone, so it has no network at all: its merged manifest, under
+   `android/app/build/intermediates/merged_manifest/release/` after a build, holds those two and the
+   signature permission `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` that AndroidX declares for its
+   own receivers. It follows location only while it is on screen, from the platform's GPS provider,
+   and stores nothing from it but the top speed of the day, as invariant 4 says of iOS. Another
+   permission, `INTERNET` and `ACCESS_BACKGROUND_LOCATION` above all, a service, a receiver or
+   provider in the manifest, an exported component beyond the launcher activity, or cleartext
+   traffic is HIGH until Marc's dated word for it is quoted to you.
+7. **The builds of `android/logic` and `android/app`.** Route A of 2026-12-09 ("Kotlin is fine")
+   builds and tests the Kotlin port on the box, never in an Actions job that holds a secret. `tools/install-jdk.sh`
    fetches the JDK over HTTPS only and checks its fixed SHA-256 before it unpacks anything, and the
    Gradle wrapper checks `distributionSha256Sum` in
    `android/logic/gradle/wrapper/gradle-wrapper.properties`. These two hashes, and the SHA-256 of
@@ -153,6 +161,27 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    One less than a week old is MED, and waits a week unless Marc says otherwise. No step may have
    Marc open `android/` in Android Studio or another IDE on the Mac, because a Gradle sync runs code
    that the push token can change.
+   `android/app`, the Android app, is a Gradle build of its own. It includes `android/logic`, runs
+   with that build's wrapper, and holds its pins in `android/app/gradle/verification-metadata.xml`,
+   under every point above. By Marc's word of 2026-12-21 ("Yes, box and Actions", to the question
+   whether the Android app's build may download from Google's servers, on the box and in Actions)
+   its plugins and libraries may also come from Google's Maven, `google()`, but only inside an
+   `exclusiveContent` whose filter names Google's own groups: `com.android` and `com.android.*`,
+   `androidx.*`, `com.google.android.*` and `com.google.testing.platform`. Nothing else comes from
+   there, and those groups come from nowhere else. The Android SDK comes only from
+   `tools/install-android-sdk.sh`: each archive from `https://dl.google.com/android/repository/`,
+   checked against a fixed SHA-256 before it is unpacked, with every entry inside the one directory
+   it should hold. `android.builder.sdkDownload=false` in `android/app/gradle.properties` keeps the
+   build from fetching a package itself. Google publishes only a SHA-1 of each archive, in
+   `https://dl.google.com/android/repository/repository2-3.xml`. To compare a changed pin,
+   download that file and the archive into an empty directory of their own, check the archive's
+   SHA-1 against that file and its SHA-256 against the pin, and unpack nothing. HIGH, besides the
+   points above: `google()` or another repository outside that `exclusiveContent`, or its filter
+   widened beyond Google's groups; `android.builder.sdkDownload` true or removed; an SDK package
+   fetched any other way or without a fixed SHA-256; and a plugin or library newly declared in the
+   app's build beyond the Android Gradle plugin, AndroidX, Jetpack Compose and Kotlin's own, until
+   Marc's dated word for it is quoted to you. A group that only these bring in is no new
+   dependency, but it joins the list in `android/logic/PORTING.md`.
 8. **The Android app's route to Play.** By Marc's decision of 2026-12-10, in the shared rules'
    Android row and its bullet on `play.yml`, the Android app reaches Play's internal testing track
    through the jobs `build`, `sign` and `upload` of `.github/workflows/play.yml`, which he committed
@@ -187,8 +216,8 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    together with any other file is HIGH, because that file ships a build to the internal testers.
    So is any commit or script that creates, holds or changes the upload key or Google's side, or
    reads or sets this repository's variables, secrets or environments: they are Marc's alone.
-   `ci/android-bundle.sh`, which `build` runs, falls under invariant 7 for its dependencies, and a
-   repository beyond Maven Central there waits for Marc's dated word.
+   `ci/android-bundle.sh`, which `build` runs, falls under invariant 7 for its dependencies,
+   Google's Maven and the Android SDK included.
 
 Output: a short list of findings, each with severity (HIGH/MED/LOW), file:line, and the concrete
 risk. If the diff is clean against all invariants, say so plainly.
