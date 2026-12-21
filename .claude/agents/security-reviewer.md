@@ -155,8 +155,9 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    that the push token can change.
 8. **The Android app's route to Play.** By Marc's decision of 2026-12-10, in the shared rules'
    Android row and its bullet on `play.yml`, the Android app reaches Play's internal testing track
-   through the jobs `build`, `sign` and `upload` of `.github/workflows/play.yml`, drafted as
-   `android/play.yml` until he has committed it. The 1201-assistant session reviews every change to
+   through the jobs `build`, `sign` and `upload` of `.github/workflows/play.yml`, which he committed
+   on 2026-12-20; a change to it is drafted as `android/play.yml` until he has committed it. The
+   1201-assistant session reviews every change to
    that file and matches the hash of his commit; a file on main without that match is a reason to
    tell him to take the key out of `play-sign` and switch the provider off. The one secret it may
    hold is `secrets.PLAY_UPLOAD_KEY` of the environment `play-sign`, in the step Sign of `sign`

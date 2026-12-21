@@ -166,8 +166,9 @@ synthetic, never a real trip. The run time, perhaps 10 to 15 minutes, is unmeasu
 
 Google Play never builds from source. Only F-Droid builds and signs on its own side.
 
-- **Stage 0, now:** nothing ships. Actions builds and tests and holds nothing, until Marc has
-  committed `play.yml` and created its key.
+- **Stage 0, now:** nothing ships. Marc committed `play.yml` on 2026-12-20. It starts only on a
+  change to `android/play-internal`, and nothing writes that file until the build script exists
+  and he has created the upload key and Google's side.
 - **Stage 1, when testers should hold the app:** Play's internal track, the TestFlight
   counterpart: up to 100 testers, builds within minutes, only the first release reviewed.
   - An organisation account for the company: US$25 once, its D-U-N-S number, 1201.de verified,

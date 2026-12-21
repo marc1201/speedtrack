@@ -234,11 +234,11 @@ credential.
 
 - **The Android app:** by Marc's decision of 2026-12-10 it reaches Play's internal testing track
   through the three jobs of `.github/workflows/play.yml`, under the shared rules' Android row, which
-  this file does not repeat. Until Marc has committed that file, its reviewed text is the draft
-  `android/play.yml`. He pastes it into GitHub's web editor from a link pinned to the draft's
-  commit, which the 1201-assistant session gives him, never from a session's chat, as for
-  `store.yml`; that session matches his commit against the text it reviewed, and the push after
-  that removes the draft. A test build is a commit of its own that
+  this file does not repeat. Marc committed its first reviewed text on 2026-12-20 (634c6f3). A
+  change to it is drafted as `android/play.yml`. He pastes the draft into GitHub's web editor from
+  a link pinned to the draft's commit, which the 1201-assistant session gives him, never from a
+  session's chat, as for `store.yml`; that session matches his commit against the text it
+  reviewed, and the push after that removes the draft. A test build is a commit of its own that
   writes one line to `android/play-internal`, the 40-hex commit to build, once that commit's gates
   are green, pushed from a window; no other commit changes that file. The upload key, Google's side
   and the repository's variables, secrets and environments are Marc's alone.
