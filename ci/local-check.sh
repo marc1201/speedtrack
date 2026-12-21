@@ -2,7 +2,8 @@
 # The fast loop on the VPS, before a push spends a compile on Actions. A Linux Swift toolchain
 # cannot see SwiftUI, CoreLocation or CoreMotion, so this parses every Swift file and runs the tests
 # of the pure logic only, then the tests of its Kotlin port in android/logic, which check the same
-# golden vectors in spec/. Actions stays the compiler that counts. Run it capped (see CLAUDE.md).
+# golden vectors in spec/, then the Android app in android/app: its unit tests, its release bundle
+# and lint. Actions stays the compiler that counts for iOS. Run it capped (see CLAUDE.md).
 # Usage: ci/local-check.sh [options for swift test, such as --filter MapZoomVectorTests]
 # With WRITE_SPEC=1 the Swift vector tests write spec/ instead of checking it.
 set -euo pipefail
@@ -64,3 +65,11 @@ jdk="$("$repo/tools/install-jdk.sh" --path)"
 [ -x "$jdk/bin/java" ] || { echo "no JDK in $jdk: tools/install-jdk.sh installs it" >&2; exit 1; }
 cd "$repo/android/logic"
 JAVA_HOME="$jdk" ./gradlew --no-daemon --console=plain --quiet test --rerun
+
+# The Android app, with the SDK that tools/install-android-sdk.sh pins and the wrapper of
+# android/logic. Lint reads the app's code against every Android version it runs on.
+sdk="$("$repo/tools/install-android-sdk.sh" --path)"
+[ -d "$sdk/platforms" ] || { echo "no Android SDK in $sdk: tools/install-android-sdk.sh installs it" >&2; exit 1; }
+cd "$repo"
+JAVA_HOME="$jdk" ANDROID_HOME="$sdk" android/logic/gradlew -p android/app --no-daemon --console=plain --quiet \
+  testDebugUnitTest --rerun bundleRelease lintRelease

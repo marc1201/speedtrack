@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The tab of the speed: the app icon's gauge, small. The tab tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M5.07,17 A8,8 0 1 1 18.93,17"
+        android:strokeWidth="2.5"
+        android:strokeColor="#FF000000" />
+    <path
+        android:pathData="M12,13 L16.77,7.88"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.8"
+        android:strokeColor="#FF000000" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M10.2,13 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0 Z" />
+</vector>

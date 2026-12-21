@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Both together, so that the system's dialog offers precise and approximate, as iOS does.
+         Only FINE gives the GPS's speed; LocationAccess says what COARSE alone means. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+    <!-- Play offers the app only to phones that can measure a speed, as the App Store does on iOS.
+         The accelerometer only corrects a low speed, so a phone without one still gets the app. -->
+    <uses-feature android:name="android.hardware.location.gps" android:required="true" />
+    <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false" />
+
+    <application
+        android:icon="@mipmap/ic_launcher"
+        android:label="Speedtrack"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Speedtrack">
+        <!-- Compose redraws for a new size or orientation itself, so the activity, and with it
+             the speed on screen, survives a rotation. -->
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|density|uiMode"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

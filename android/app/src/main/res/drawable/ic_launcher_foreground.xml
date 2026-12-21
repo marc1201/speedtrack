@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The iOS app's icon, measured from its 1024-pixel PNG and drawn again: a gauge's arc of 240
+     degrees and a needle at 47 degrees. The 1024 pixels fill the 72 dp that a launcher shows of
+     the 108 dp layer, so the viewport is 1536 with the drawing in its middle, and every part stays
+     inside the 66 dp that no launcher's mask cuts. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1536"
+    android:viewportHeight="1536">
+    <group
+        android:translateX="256"
+        android:translateY="256">
+        <path
+            android:pathData="M192.7,758.9 A368.75,368.75 0 1 1 831.3,758.9"
+            android:strokeWidth="112.5"
+            android:strokeColor="#ECF0F5" />
+        <path
+            android:fillColor="#FF7A1A"
+            android:pathData="M528.07,589.53 L748.08,329.79 L740.42,322.61 L495.93,559.47 Z" />
+        <path
+            android:fillColor="#FF7A1A"
+            android:pathData="M460.5,574.5 a51.5,51.5 0 1,0 103,0 a51.5,51.5 0 1,0 -103,0 Z" />
+    </group>
+</vector>
