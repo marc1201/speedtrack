@@ -24,6 +24,9 @@ tools/install-android-sdk.sh >/dev/null
 JAVA_HOME="$(tools/install-jdk.sh --path)"
 ANDROID_HOME="$(tools/install-android-sdk.sh --path)"
 export JAVA_HOME ANDROID_HOME
+# A runner also names its own SDK and NDKs. The Android Gradle plugin refuses a second SDK path,
+# and nothing of the runner's SDK is to reach the build.
+unset ANDROID_SDK_ROOT ANDROID_NDK ANDROID_NDK_HOME ANDROID_NDK_LATEST_HOME ANDROID_NDK_ROOT
 
 # A bundle left by an earlier build must not be taken for this one.
 bundle=android/app/build/outputs/bundle/release/app-release.aab
