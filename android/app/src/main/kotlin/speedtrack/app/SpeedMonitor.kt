@@ -10,6 +10,7 @@ import android.hardware.SensorManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -24,11 +25,13 @@ import speedtrack.logic.SpeedReading
 import speedtrack.logic.Speedometer
 import speedtrack.logic.StillnessDetector
 import speedtrack.logic.TopSpeedStore
+import speedtrack.logic.TravelInstruments
 
 /**
  * Follows the phone's location and motion while the app is on screen, as App/SpeedMonitor.swift
- * does on iOS, and keeps the speed for the screen. Location comes from the platform's GPS provider,
- * not from Google Play services, so the app needs neither. Fixes stay in memory only.
+ * does on iOS, and keeps the speed and the instruments for the screen. Location comes from the
+ * platform's GPS provider, not from Google Play services, so the app needs neither. Fixes stay in
+ * memory only.
  *
  * [askPermission] shows the system's dialog; the activity answers through [permissionAnswered].
  */
@@ -46,9 +49,29 @@ class SpeedMonitor(
     var now by mutableStateOf(Date.now())
         private set
 
-    /** Counts the fixes, so that the screen redraws for each. */
+    /**
+     * Counts the changes to what the screen shows, so that it redraws for each: a fix, an altitude
+     * that comes a moment after its fix, and the loss of access.
+     */
     var fixes by mutableIntStateOf(0)
         private set
+
+    /**
+     * The direction, altitude and trends under the speed, from the fixes of the last half minute,
+     * which stay in memory only and are dropped whenever the app leaves the screen.
+     */
+    var instruments = TravelInstruments()
+        private set
+
+    /** Gives the altitude above sea level from Android 14 on, as iOS does, and is null below. */
+    private val seaLevel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        SeaLevel(context.applicationContext)
+    } else {
+        null
+    }
+
+    /** Counts the drops of [instruments], so that an altitude converted after one records nothing. */
+    private var drops = 0
 
     private val locationManager = context.getSystemService(LocationManager::class.java)
     private val sensorManager = context.getSystemService(SensorManager::class.java)
@@ -86,6 +109,12 @@ class SpeedMonitor(
         stopFollowing()
         sensorManager?.unregisterListener(this)
         stillness = StillnessDetector()
+        dropInstruments()
+    }
+
+    private fun dropInstruments() {
+        instruments = TravelInstruments()
+        drops++
     }
 
     /** The system's dialog came back. */
@@ -106,6 +135,7 @@ class SpeedMonitor(
         // Without permission no fix counts, but the last speed stays on screen.
         if (access != old && access != LocationAccess.precise && access != LocationAccess.approximate) {
             speedometer.forgetLocation()
+            dropInstruments()
             fixes++
         }
         if (isOnScreen) follow()
@@ -162,6 +192,34 @@ class SpeedMonitor(
         )
         speedometer.record(reading)
         fixes++
+        recordInstruments(location, reading)
+    }
+
+    /**
+     * Gives the instruments the fix's course and altitude, with the time of its reading. From
+     * Android 14 on the altitude is converted to sea level first, off the main thread, so it
+     * reaches them a moment after the speed.
+     */
+    private fun recordInstruments(location: Location, reading: SpeedReading) {
+        val bearing = if (location.hasBearing()) location.bearing else null
+        val bearingAccuracy = if (location.hasBearingAccuracy()) location.bearingAccuracyDegrees else null
+        fun record(altitude: Double?, altitudeAccuracy: Float?) {
+            instruments.record(instrumentSample(reading, altitude, altitudeAccuracy, bearing, bearingAccuracy))
+            fixes++
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && seaLevel != null) {
+            // A fix whose altitude comes back after the instruments were dropped went with them.
+            val dropsAtFix = drops
+            seaLevel.altitude(location) { altitude, accuracy ->
+                if (dropsAtFix == drops) record(altitude, accuracy)
+            }
+        } else {
+            // Below Android 14 the altitude is the GPS's own, above the WGS84 ellipsoid.
+            record(
+                if (location.hasAltitude()) location.altitude else null,
+                if (location.hasVerticalAccuracy()) location.verticalAccuracyMeters else null,
+            )
+        }
     }
 
     // Android 9 and 10 have no default for these three, so a phone there calls them as they are.

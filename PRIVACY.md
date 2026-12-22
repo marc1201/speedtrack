@@ -1,7 +1,7 @@
 # Privacy policy
 
 Speedtrack is an iPhone app published by Eins-zwei-null-eins Portugal Unipessoal, Lda, and an
-Android app that is being tested. This policy says what they do with data. Last changed on 21
+Android app that is being tested. This policy says what they do with data. Last changed on 22
 December 2026.
 
 ## In short
@@ -46,7 +46,10 @@ The Android app is in testing on Google Play and not yet public. It does less th
 and this is all it does with data:
 
 - It uses your location only while it is on screen, from the phone's GPS, to show how fast you are
-  moving. It does not use Google Play services for location.
+  moving, which way you are going and how high you are. It does not use Google Play services for
+  location.
+- To show whether your altitude and speed are rising or falling, it compares those of the last half
+  minute. It holds them in memory only and drops them whenever it leaves the screen.
 - It keeps the top speed of the day with the time you reached it, and the unit you chose, in the
   app's own settings on your phone. They are part of your phone's backup to Google, if you have
   that switched on, and the app sends them nowhere.

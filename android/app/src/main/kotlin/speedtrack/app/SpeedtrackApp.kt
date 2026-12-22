@@ -35,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -84,7 +85,10 @@ private enum class Tab(val title: String, val icon: Int) {
     Settings("Settings", R.drawable.tab_settings),
 }
 
-/** The speed, its unit, the line that says why a speed may be missing, and the top speed of the day. */
+/**
+ * The speed, its unit, the line that says why a speed may be missing, the top speed of the day, and
+ * the instruments under them.
+ */
 @Composable
 private fun SpeedScreen(monitor: SpeedMonitor, unit: SpeedUnit) {
     // Read, so that every fix and every second redraws.
@@ -128,6 +132,12 @@ private fun SpeedScreen(monitor: SpeedMonitor, unit: SpeedUnit) {
             style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
             color = secondary,
             maxLines = 1,
+        )
+        // The instruments' row belongs to the numbers, so it too takes room from the speed. It shows
+        // on every trip, by Marc's word of 2026-12-05, which replaced airplane mode.
+        InstrumentPanel(
+            monitor.instruments.shown(`in` = unit, at = now, locale = LocalLocale.current.platformLocale),
+            Modifier.padding(top = 8.dp),
         )
         Spacer(Modifier.weight(0.4f))
     }

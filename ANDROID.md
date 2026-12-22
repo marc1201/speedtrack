@@ -220,7 +220,7 @@ ported already; what is missing is the screens and the platform. Lines are estim
 
 | # | Package | What it brings | Lines | Marc |
 |---|---|---|---|---|
-| 1 | Instruments | compass from the course, GPS altitude above sea level, trends | ~250 | – |
+| 1 | Instruments | compass from the course, GPS altitude above sea level, trends; built on 2026-12-22 | ~250 | – |
 | 2 | Tabs, Settings | three tabs; unit, map; introduction, privacy, support, licences | ~300 | – |
 | 3 | Outlines | MapLibre with the built-in overview, offline; position, zoom, font | ~600 | – |
 | 4 | OpenStreetMap | countries from `maps.1201.de`, resumed, hash-checked; network | ~450 | – |
@@ -228,7 +228,7 @@ ported already; what is missing is the screens and the platform. Lines are estim
 | 6 | Journeys | save or remove at Stop; list; one on the map; in the phone's backup | ~400 | – |
 | 7 | Google's map | the online map, the overview drawn on top | ~300 | key, billing, cap |
 | 8 | CI tests | `android.yml`, the emulator's train and flight, videos | ~250 | one commit |
-| 9 | Polish | landscape, Android 9 to 13, R8, accessibility | ~200 | – |
+| 9 | Polish | landscape, Android 9 to 13, R8, accessibility, iOS's cap on text size | ~200 | – |
 | 10 | Production | Data safety, declarations, listing, release | small | console, decisions |
 
 The order: version 2 of `play.yml` first, so that a test build reaches the Pixel with one commit;
