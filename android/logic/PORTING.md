@@ -168,20 +168,26 @@ where Swift writes 1e-05.
   org.jetbrains.kotlin.jvm (the plugin's marker) and org.jetbrains.kotlinx. On 2026-12-09 all 100
   artifacts matched the SHA-1 that Maven Central publishes. Kotlin 2.5.0's plugin pins
   kotlin-build-tools-impl 2.4.0 for its ABI validation, so some 2.4.0 artifacts are there too.
+- Write the file with an empty Gradle home, as the commands below do, because a runner starts with
+  one. Gradle records only what the build reads, and on the box a file that an earlier build left
+  in `~/.gradle` can go unread and so unrecorded. So the pom of kotlinx-coroutines-bom 1.8.0 was
+  missing from both files until 2026-12-22, when `play.yml`'s first build failed on it. The
+  commands leave their Gradle home in `/tmp`, which can go afterwards.
 
 ```
-flock -w 900 ~/.cache/speedtrack-heavy.lock systemd-run --user --scope -q -p MemoryMax=2G -p MemorySwapMax=0 -- env JAVA_HOME="$(tools/install-jdk.sh --path)" android/logic/gradlew -p android/logic --no-daemon --console=plain --write-verification-metadata sha256 build test
+flock -w 900 ~/.cache/speedtrack-heavy.lock systemd-run --user --scope -q -p MemoryMax=2G -p MemorySwapMax=0 -- env GRADLE_USER_HOME="$(mktemp -d)" JAVA_HOME="$(tools/install-jdk.sh --path)" android/logic/gradlew -p android/logic --no-daemon --console=plain --write-verification-metadata sha256 build test
 ```
 
 - The Android app in `android/app` is a Gradle build of its own that includes this one and runs
   with its wrapper. `tools/install-android-sdk.sh` installs the two SDK packages it needs, pinned,
   and `tools/install-android-sdk.sh --path` prints where they are. Its own
   `gradle/verification-metadata.xml` holds the SHA-256 of every artifact that it and this build
-  fetch, 362 on 2026-12-21, and is written the same way. It needs 3G, which the shared rules allow
-  on vmi3829000 only, as they do for `ci/local-check.sh`, which runs it:
+  fetch, 363 on 2026-12-22, and is written the same way. With the box's Gradle home it needs 3G,
+  as in `ci/local-check.sh`, which runs it; with an empty one, as below, it peaked at 3.9G on
+  2026-12-22 and needs 5G. The shared rules allow more than 2G on vmi3829000 only:
 
 ```
-flock -w 900 ~/.cache/speedtrack-heavy.lock systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 -- env JAVA_HOME="$(tools/install-jdk.sh --path)" ANDROID_HOME="$(tools/install-android-sdk.sh --path)" android/logic/gradlew -p android/app --no-daemon --console=plain --write-verification-metadata sha256 testDebugUnitTest bundleRelease lintRelease
+flock -w 900 ~/.cache/speedtrack-heavy.lock systemd-run --user --scope -q -p MemoryMax=5G -p MemorySwapMax=0 -- env GRADLE_USER_HOME="$(mktemp -d)" JAVA_HOME="$(tools/install-jdk.sh --path)" ANDROID_HOME="$(tools/install-android-sdk.sh --path)" android/logic/gradlew -p android/app --no-daemon --console=plain --write-verification-metadata sha256 testDebugUnitTest bundleRelease lintRelease
 ```
 
 - By Marc's word of 2026-12-21 the app's build may also fetch from Google's Maven, for Google's own
