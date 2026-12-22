@@ -39,10 +39,11 @@
 # track and stops if the track holds this run's number as a versionCode or a higher one, so that an
 # older run, re-run or queued, never replaces a newer build. It uploads the bundle, checks that Play
 # read this run's number as its versionCode and the signed bundle's SHA-256, sets the internal track
-# to one release of that versionCode with the status completed, and commits the edit. If Play
-# refuses a call or a check fails, upload logs Play's reason or the check's, discards the edit and
-# ends red. A re-run keeps the run's number: after a commit the track's check stops it, and after a
-# failure it can succeed. A new test build is a new commit to android/play-internal.
+# to one release of that versionCode with the status completed, and commits the edit with
+# ERROR_IF_IN_REVIEW: Play's default would first cancel any change of the app that is in review. If
+# Play refuses a call or a check fails, upload logs Play's reason or the check's, discards the edit
+# and ends red. A re-run keeps the run's number: after a commit the track's check stops it, and
+# after a failure it can succeed. A new test build is a new commit to android/play-internal.
 #
 # Google documents that its API changes only an app with at least one upload made in Play Console.
 # Play Console's Create app takes the package name, so version 1 could open edits before that upload
@@ -73,7 +74,9 @@
 #                                                             uploads speedtrack.aab
 #   PUT    /androidpublisher/v3/{app}/edits/{id}/tracks/internal
 #                                                             sets the internal track to its release
-#   POST   /androidpublisher/v3/{app}/edits/{id}:commit       commits the edit
+#   POST   /androidpublisher/v3/{app}/edits/{id}:commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW
+#                                                             commits the edit, or fails if a
+#                                                             change of the app is in review
 #   DELETE /androidpublisher/v3/{app}/edits/{id}              discards the edit, when anything after
 #                                                             its opening fails
 #
@@ -363,7 +366,8 @@ jobs:
           [[ $code == 200 ]] || refused "Play, setting the track $track,"
           show
 
-          call "Authorization: Bearer $tok" -H @- --max-time 60 --data '' "$api/edits/${edit}:commit"
+          call "Authorization: Bearer $tok" -H @- --max-time 60 --data '' \
+            "$api/edits/${edit}:commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW"
           [[ $code == 200 ]] || refused "Play, committing the edit,"
           edit=""
           unset tok
