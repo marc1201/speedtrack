@@ -60,7 +60,7 @@ and this is all it does with data:
   nowhere. Those files are part of your phone's backup to Google if you have that switched on and
   have set a screen lock, with which your phone encrypts the backup end to end. Without a screen
   lock, the app leaves them out of that backup. When you copy your phone's data straight to a new
-  phone, they go with it.
+  phone, they go with it. Deleting the journey in the app removes it from your phone.
 - To show whether your altitude and speed are rising or falling, it compares those of the last half
   minute. It holds them in memory only and drops them whenever it leaves the screen.
 - It keeps the top speed of the day with the time you reached it, and the unit you chose, in the

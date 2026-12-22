@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -76,7 +77,7 @@ fun SpeedtrackApp(monitor: SpeedMonitor, settings: Settings) {
                 places.SaveableStateProvider(tab.name) {
                     when (tab) {
                         Tab.Speed -> SpeedScreen(monitor, unit)
-                        Tab.Journeys -> JourneysScreen()
+                        Tab.Journeys -> JourneysScreen(monitor.journeys, unit)
                         Tab.Settings -> SettingsTab(unit) {
                             unit = it
                             settings.unit = it
@@ -102,18 +103,30 @@ fun TabTitle(title: String) {
 
 /**
  * A page that a tab opens, as iOS pushes one onto the tab's navigation stack: an arrow back beside
- * its title, above its content. The system's back gesture leaves it too, before back reaches the
- * tabs.
+ * its title, and its [actions] at the other end, as in iOS's toolbar, above its content. The
+ * system's back gesture leaves it too, before back reaches the tabs.
  */
 @Composable
-fun Page(title: String, back: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+fun Page(
+    title: String,
+    back: () -> Unit,
+    actions: @Composable RowScope.() -> Unit = {},
+    content: @Composable ColumnScope.() -> Unit,
+) {
     BackHandler(onBack = back)
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = back) {
                 Icon(painterResource(R.drawable.arrow_back), contentDescription = "Back")
             }
-            Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                title,
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            actions()
         }
         content()
     }

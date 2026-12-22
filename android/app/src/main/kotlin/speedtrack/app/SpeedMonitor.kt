@@ -79,6 +79,16 @@ class SpeedMonitor private constructor(
     var route by mutableStateOf(RouteTrack())
         private set
 
+    /**
+     * The saved journeys: the process's one library, which [saveJourney] saves into and the
+     * Journeys tab lists. It reads their files on a thread of its own.
+     */
+    val journeys = JourneyLibrary(
+        JourneyStore(File(context.filesDir, journeysFolder)),
+        reader = { Thread(it, "Journeys").start() },
+        main = context.mainExecutor,
+    )
+
     /** Shows the system's dialog for location: the activity that is the screen sets it. */
     var askPermission: (() -> Unit)? = null
 
@@ -92,7 +102,6 @@ class SpeedMonitor private constructor(
     /** Counts the drops of [instruments], so that an altitude converted after one records nothing. */
     private var drops = 0
 
-    private val journeys = JourneyStore(File(context.filesDir, journeysFolder))
     private val locationManager = context.getSystemService(LocationManager::class.java)
     private val sensorManager = context.getSystemService(SensorManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
@@ -157,8 +166,8 @@ class SpeedMonitor private constructor(
     fun stopTracking() = changeTracking { it.stop() }
 
     /**
-     * Saves the path as a journey, and only then stops tracking, so a failure loses nothing. False
-     * when it could not be saved.
+     * Saves the path as a journey, which Journeys then lists at once, and only then stops tracking,
+     * so a failure loses nothing. False when it could not be saved.
      */
     fun saveJourney(): Boolean {
         writeJourney(route, journeys, endedAt = Date.now()) ?: return false

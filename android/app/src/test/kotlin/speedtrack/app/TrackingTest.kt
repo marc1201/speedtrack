@@ -1,7 +1,7 @@
 package speedtrack.app
 
 import java.io.File
-import java.nio.file.Files
+import java.util.concurrent.Executor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -16,34 +16,9 @@ import speedtrack.logic.RouteTrack
 import speedtrack.logic.SpeedReading
 
 class TrackingTest {
-    private val startTime = 817_692_800.0
-
-    /** A point [step] thousandths of a degree north of the equator, about 111 metres apart. */
-    private fun point(step: Int) = RouteTrack.Point(
-        position = GeoPoint(latitude = step / 1_000.0, longitude = 0.0),
-        speed = step.toDouble(),
-        altitude = step * 10.0,
-    )
-
-    /** A path of two stretches with a pause between them, still recording, as Stop finds one. */
-    private fun recordedRoute() = RouteTrack().apply {
-        start(at = Date(startTime))
-        record(point(0), accuracy = 5.0)
-        record(point(1), accuracy = 5.0)
-        pause()
-        resume()
-        record(point(5), accuracy = 5.0)
-        record(point(6), accuracy = 5.0)
-    }
-
-    private fun <T> inTemporaryFolder(body: (File) -> T): T {
-        val folder = Files.createTempDirectory("tracking-test").toFile()
-        try {
-            return body(folder)
-        } finally {
-            folder.deleteRecursively()
-        }
-    }
+    /** A library of [store] that these tests never ask to read the files. */
+    private fun library(store: JourneyStore) =
+        JourneyLibrary(store, reader = Executor(Runnable::run), main = Executor(Runnable::run))
 
     @Test
     fun startNeedsPreciseLocation() {
@@ -93,30 +68,40 @@ class TrackingTest {
         assertEquals(StopQuestion(offersSave = false, message = "There is no path to save yet."), stopQuestion(hasPath = false))
     }
 
-    /** One file named by the journey's id, which reads back as the path was, with no time per point. */
+    /**
+     * One file named by the journey's id, which reads back as the path was, with no time per point,
+     * and which Journeys lists at once.
+     */
     @Test
     fun aSavedJourneyIsOneFileThatReadsBack() = inTemporaryFolder { root ->
         val store = JourneyStore(File(root, journeysFolder))
+        val journeys = library(store)
         val route = recordedRoute()
-        val journey = assertNotNull(writeJourney(route, store, endedAt = Date(startTime + 600)))
+        val journey = assertNotNull(writeJourney(route, journeys, endedAt = Date(startTime + 600)))
         assertEquals(listOf("${journey.id.toString().uppercase()}.json"), store.directory.list()?.toList())
         assertEquals(listOf(journey), store.load())
+        assertEquals(listOf(journey), journeys.journeys)
         assertEquals(startTime, journey.startedAt.timeIntervalSinceReferenceDate)
         assertEquals(startTime + 600, journey.endedAt.timeIntervalSinceReferenceDate)
-        assertEquals(listOf(listOf(point(0), point(1)), listOf(point(5), point(6))), journey.segments)
+        assertEquals(listOf(listOf(stepPoint(0), stepPoint(1)), listOf(stepPoint(5), stepPoint(6))), journey.segments)
         // Tracking goes on until SpeedMonitor stops it, once the journey is saved.
         assertEquals(RouteTrack.State.recording, route.state)
     }
 
-    /** A save that fails writes nothing and leaves the path as it was, so the user can try again. */
+    /**
+     * A save that fails writes and lists nothing and leaves the path as it was, so the user can try
+     * again.
+     */
     @Test
     fun aFailedSaveKeepsThePath() = inTemporaryFolder { root ->
         // A file where the folder should be, so that the folder cannot be made.
         val folder = File(root, journeysFolder)
         folder.writeText("not a folder")
+        val journeys = library(JourneyStore(folder))
         val route = recordedRoute()
         val segments = route.segments
-        assertNull(writeJourney(route, JourneyStore(folder), endedAt = Date(startTime + 600)))
+        assertNull(writeJourney(route, journeys, endedAt = Date(startTime + 600)))
+        assertEquals(emptyList(), journeys.journeys)
         assertEquals(RouteTrack.State.recording, route.state)
         assertEquals(segments, route.segments)
         assertEquals(listOf(journeysFolder), root.list()?.toList())
@@ -129,19 +114,20 @@ class TrackingTest {
      */
     @Test
     fun aRemovedPathLeavesNothing() = inTemporaryFolder { root ->
-        val store = JourneyStore(File(root, journeysFolder))
+        val journeys = library(JourneyStore(File(root, journeysFolder)))
         val removed = recordedRoute()
         assertTrue(removed.hasPath)
         removed.stop()
         assertEquals(RouteTrack.State.off, removed.state)
         assertFalse(removed.hasPath)
-        assertNull(writeJourney(removed, store, endedAt = Date(startTime + 600)))
+        assertNull(writeJourney(removed, journeys, endedAt = Date(startTime + 600)))
         val short = RouteTrack().apply {
             start(at = Date(startTime))
-            record(point(0), accuracy = 5.0)
+            record(stepPoint(0), accuracy = 5.0)
         }
-        assertNull(writeJourney(short, store, endedAt = Date(startTime + 60)))
+        assertNull(writeJourney(short, journeys, endedAt = Date(startTime + 60)))
         assertEquals(emptyList<String>(), root.list()?.toList())
+        assertEquals(emptyList(), journeys.journeys)
     }
 
     /** A point keeps the fix's speed, and an altitude only with a vertical accuracy above 0. */

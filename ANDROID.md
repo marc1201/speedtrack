@@ -229,7 +229,7 @@ ported already; what is missing is the screens and the platform. Lines are estim
 | 3 | Outlines | MapLibre with the built-in overview, offline; position, zoom, font | ~600 | – |
 | 4 | OpenStreetMap | countries from `maps.1201.de`, resumed, hash-checked; network | ~450 | – |
 | 5 | Route tracking | Start, Pause, Resume, Stop; path on the map; recording off screen; built on 2026-12-22 without the path on the map, which comes with 3 and 7 | ~500 | declaration |
-| 6 | Journeys | save or remove at Stop; list; one on the map; in the phone's backup | ~400 | – |
+| 6 | Journeys | list, newest first; a page for each; delete after a question; one on the map; built on 2026-12-22 without the map, which comes with 3 and 7 | ~400 | – |
 | 7 | Google's map | the online map, the overview drawn on top | ~300 | key, billing, cap |
 | 8 | CI tests | `android.yml`, the emulator's train and flight, videos | ~250 | one commit |
 | 9 | Polish | landscape, Android 9 to 13, R8, accessibility, iOS's cap on text size | ~200 | – |

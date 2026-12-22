@@ -3,7 +3,6 @@ package speedtrack.app
 import speedtrack.logic.Date
 import speedtrack.logic.GeoPoint
 import speedtrack.logic.Journey
-import speedtrack.logic.JourneyStore
 import speedtrack.logic.LocationAccess
 import speedtrack.logic.RouteTrack
 import speedtrack.logic.SpeedReading
@@ -55,21 +54,20 @@ data class StopQuestion(val offersSave: Boolean, val message: String)
 
 fun stopQuestion(hasPath: Boolean) = StopQuestion(
     offersSave = hasPath,
-    // iOS's texts, with "this phone" for "this iPhone". Journeys lists the saved ones from work
-    // package 6 of ANDROID.md on.
+    // iOS's texts, with "this phone" for "this iPhone".
     message = if (hasPath) "A saved journey stays on this phone, under Journeys." else "There is no path to save yet.",
 )
 
 /**
- * Writes the path being tracked into [store] as a journey that ended at [endedAt], as
- * App/TrackingControls.swift saves it: the journey once its file is written, or null when the path
- * has no line to save or its file could not be written. The path itself stays as it is: tracking
- * stops only once the journey is saved, so a failure loses nothing.
+ * Saves the path being tracked into [journeys] as a journey that ended at [endedAt], as
+ * App/TrackingControls.swift saves it: the journey once its file is written and the library lists
+ * it, or null when the path has no line to save or its file could not be written. The path itself
+ * stays as it is: tracking stops only once the journey is saved, so a failure loses nothing.
  */
-fun writeJourney(route: RouteTrack, store: JourneyStore, endedAt: Date): Journey? {
+fun writeJourney(route: RouteTrack, journeys: JourneyLibrary, endedAt: Date): Journey? {
     val journey = Journey(route = route, endedAt = endedAt) ?: return null
     return try {
-        store.save(journey)
+        journeys.save(journey)
         journey
     } catch (_: Exception) {
         // Whatever went wrong, as on iOS, such as a full disk or a folder that cannot be made.

@@ -140,8 +140,8 @@ class Journey private constructor(
  *
  * On Android there is no complete file protection: a file in the app's own storage, which Android
  * encrypts with the screen lock, can be read from the first unlock after the phone starts, also
- * while it is locked again. Whether the folder goes into Google's backup is Marc's open decision
- * (ANDROID.md), which the app's backup rules carry out.
+ * while it is locked again. By Marc's "B-d Ok" of 2026-12-10 the folder goes into Google's backup
+ * of the phone and onto a new phone, on the terms of the app's backup rules.
  */
 class JourneyStore(val directory: File) {
     /**
