@@ -41,9 +41,11 @@ project.
   No vector file is written by hand. Where Apple answers otherwise than Linux, the iOS run fails:
   `android/logic/PORTING.md` says what to do then, and holds the conventions, helpers and traps.
 - `android/app` is the Android app, in Kotlin and Jetpack Compose, since 2026-12-21 at phase 1 of
-  `ANDROID.md` and since 2026-12-22 with its work package 1: the speed, its unit, the status line,
-  the top speed of the day and the instruments under them, from the logic of `android/logic`,
-  which its Gradle build includes. Location comes from the platform's GPS
+  `ANDROID.md` and since 2026-12-22 with its work packages 1 and 2: the three tabs of iOS. Speed
+  shows the speed, its unit, the status line, the top speed of the day and the instruments under
+  them, from the logic of `android/logic`, which its Gradle build includes; Journeys stays empty
+  until the app can save one; Settings introduces the app, chooses the unit, and links the privacy
+  policy, the support page and the licences. Location comes from the platform's GPS
   provider, not Google Play services, only while the app is on screen, and nothing from it is
   stored but the top speed of the day, as on iOS. The app asks for no network permission, so it
   reaches no network. By Marc's word of 2026-12-21 its build may download from Google's servers,

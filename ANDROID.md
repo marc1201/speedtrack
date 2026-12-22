@@ -221,7 +221,7 @@ ported already; what is missing is the screens and the platform. Lines are estim
 | # | Package | What it brings | Lines | Marc |
 |---|---|---|---|---|
 | 1 | Instruments | compass from the course, GPS altitude above sea level, trends; built on 2026-12-22 | ~250 | – |
-| 2 | Tabs, Settings | three tabs; unit, map; introduction, privacy, support, licences | ~300 | – |
+| 2 | Tabs, Settings | three tabs; unit, map; introduction, privacy, support, licences; built on 2026-12-22 without the map, which comes with 3, 4 and 7 | ~300 | – |
 | 3 | Outlines | MapLibre with the built-in overview, offline; position, zoom, font | ~600 | – |
 | 4 | OpenStreetMap | countries from `maps.1201.de`, resumed, hash-checked; network | ~450 | – |
 | 5 | Route tracking | Start, Pause, Resume, Stop; path on the map; recording off screen | ~500 | declaration |

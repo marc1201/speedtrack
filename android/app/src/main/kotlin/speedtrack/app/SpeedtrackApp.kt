@@ -1,30 +1,25 @@
 package speedtrack.app
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -32,13 +27,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,13 +40,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import speedtrack.logic.SpeedUnit
 
-/** The two tabs, as on iOS: the speed, and Settings, which holds the unit since Marc's word of 2026-12-01. */
+/**
+ * The three tabs, as on iOS: the speed, the saved journeys, and Settings, which holds the unit since
+ * Marc's word of 2026-12-01. Location follows the activity, not the tab: it goes on while another
+ * tab shows, as on iOS, and only while the app is on screen.
+ */
 @Composable
 fun SpeedtrackApp(monitor: SpeedMonitor, settings: Settings) {
     val colors = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
     MaterialTheme(colorScheme = colors) {
         var unit by remember { mutableStateOf(settings.unit) }
         var tab by rememberSaveable { mutableStateOf(Tab.Speed) }
+        // Each tab keeps its place while another shows, such as the page open in Settings, as on iOS.
+        val places = rememberSaveableStateHolder()
+        // Back leads from another tab to the speed, and from there out of the app, as in Android's
+        // own apps. A page open in a tab takes it first, being the inner one.
+        BackHandler(enabled = tab != Tab.Speed) { tab = Tab.Speed }
         Scaffold(
             bottomBar = {
                 NavigationBar {
@@ -68,11 +71,14 @@ fun SpeedtrackApp(monitor: SpeedMonitor, settings: Settings) {
             },
         ) { padding ->
             Box(Modifier.padding(padding)) {
-                when (tab) {
-                    Tab.Speed -> SpeedScreen(monitor, unit)
-                    Tab.Settings -> SettingsScreen(unit) {
-                        unit = it
-                        settings.unit = it
+                places.SaveableStateProvider(tab.name) {
+                    when (tab) {
+                        Tab.Speed -> SpeedScreen(monitor, unit)
+                        Tab.Journeys -> JourneysScreen()
+                        Tab.Settings -> SettingsTab(unit) {
+                            unit = it
+                            settings.unit = it
+                        }
                     }
                 }
             }
@@ -82,7 +88,33 @@ fun SpeedtrackApp(monitor: SpeedMonitor, settings: Settings) {
 
 private enum class Tab(val title: String, val icon: Int) {
     Speed("Speed", R.drawable.tab_speed),
+    Journeys("Journeys", R.drawable.tab_journeys),
     Settings("Settings", R.drawable.tab_settings),
+}
+
+/** The title at the top of a tab, as iOS's large navigation title. */
+@Composable
+fun TabTitle(title: String) {
+    Text(title, Modifier.padding(16.dp), style = MaterialTheme.typography.headlineMedium)
+}
+
+/**
+ * A page that a tab opens, as iOS pushes one onto the tab's navigation stack: an arrow back beside
+ * its title, above its content. The system's back gesture leaves it too, before back reaches the
+ * tabs.
+ */
+@Composable
+fun Page(title: String, back: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    BackHandler(onBack = back)
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = back) {
+                Icon(painterResource(R.drawable.arrow_back), contentDescription = "Back")
+            }
+            Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        content()
+    }
 }
 
 /**
@@ -141,63 +173,4 @@ private fun SpeedScreen(monitor: SpeedMonitor, unit: SpeedUnit) {
         )
         Spacer(Modifier.weight(0.4f))
     }
-}
-
-/** What the app is, the unit, and the links that App Review asks of the iOS app too. */
-@Composable
-private fun SettingsScreen(unit: SpeedUnit, choose: (SpeedUnit) -> Unit) {
-    val uri = LocalUriHandler.current
-    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 16.dp)) {
-        Text("Settings", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 16.dp))
-        Spacer(Modifier.height(16.dp))
-        Text(
-            "Speedtrack is an open source project. Its code is public on GitHub under the MIT License, so " +
-                "anyone can read how it works, report a problem or suggest a change.",
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
-        TextButton(onClick = { uri.openUri(ProjectPage.repository) }, modifier = Modifier.padding(horizontal = 4.dp)) {
-            Text("Speedtrack on GitHub")
-        }
-        Text(
-            "Made for train and plane travel, and also for walking, running and cycling. Do not use it while driving.",
-            style = MaterialTheme.typography.bodySmall,
-            color = secondary,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
-        Spacer(Modifier.height(24.dp))
-        Text("Speed", style = MaterialTheme.typography.titleSmall, color = secondary, modifier = Modifier.padding(horizontal = 16.dp))
-        Column(Modifier.selectableGroup()) {
-            SpeedUnit.allCases.forEach { option ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .selectable(selected = option == unit, role = Role.RadioButton) { choose(option) }
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    RadioButton(selected = option == unit, onClick = null)
-                    Text(option.title, style = MaterialTheme.typography.bodyLarge)
-                }
-            }
-        }
-        HorizontalDivider()
-        TextButton(onClick = { uri.openUri(ProjectPage.privacyPolicy) }, modifier = Modifier.padding(horizontal = 4.dp)) {
-            Text("Privacy policy")
-        }
-        TextButton(onClick = { uri.openUri(ProjectPage.support) }, modifier = Modifier.padding(horizontal = 4.dp)) {
-            Text("Help and contact")
-        }
-    }
-}
-
-/**
- * The app's pages in its public repository, the same as the iOS app's. The browser opens them on a
- * tap, and the app itself requests nothing there.
- */
-private object ProjectPage {
-    const val repository = "https://github.com/marc1201/speedtrack"
-    const val privacyPolicy = "$repository/blob/main/PRIVACY.md"
-    const val support = "$repository/blob/main/SUPPORT.md"
 }

@@ -1,0 +1,214 @@
+package speedtrack.app
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.content.res.AssetManager
+import android.net.Uri
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import java.io.IOException
+import speedtrack.logic.SpeedUnit
+
+/**
+ * The third tab, as App/SettingsView.swift: what the app is, the unit, and the links that App
+ * Review asks of the iOS app too, with the Licences page. The map and the countries for
+ * OpenStreetMap come with work packages 3, 4 and 7 of ANDROID.md, as sections between the unit and
+ * the links, where iOS has them.
+ */
+@Composable
+fun SettingsTab(unit: SpeedUnit, choose: (SpeedUnit) -> Unit) {
+    var showsLicences by rememberSaveable { mutableStateOf(false) }
+    // Kept here, so that Settings is where it was when the page closes, as on iOS.
+    val scroll = rememberScrollState()
+    if (showsLicences) {
+        LicencesPage(back = { showsLicences = false })
+    } else {
+        SettingsScreen(unit, choose, scroll, openLicences = { showsLicences = true })
+    }
+}
+
+@Composable
+private fun SettingsScreen(unit: SpeedUnit, choose: (SpeedUnit) -> Unit, scroll: ScrollState, openLicences: () -> Unit) {
+    val context = LocalContext.current
+    Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
+        TabTitle("Settings")
+        SettingsSection(
+            footer = "Made for train and plane travel, and also for walking, running and cycling. Do not use it " +
+                "while driving.",
+        ) {
+            Text(
+                "Speedtrack is an open source project. Its code is public on GitHub under the MIT License, so " +
+                    "anyone can read how it works, report a problem or suggest a change.",
+                Modifier.padding(horizontal = 16.dp),
+            )
+            LinkRow("Speedtrack on GitHub") { context.openInBrowser(ProjectPage.repository) }
+        }
+        // iOS's text but for "on most phones": a phone's maker may have airplane mode turn GPS off
+        // too, as ANDROID.md says.
+        SettingsSection(
+            header = "Speed",
+            footer = "Under the speed, a compass shows your direction of travel, with your altitude and whether " +
+                "altitude and speed are rising or falling. All of it comes from GPS, which on most phones keeps " +
+                "working in airplane mode. With mph or min/mi the altitude is in feet.",
+        ) {
+            UnitChoice(unit, choose)
+        }
+        // The sections of the map and of the countries for OpenStreetMap come here.
+        SettingsSection {
+            LinkRow("Privacy policy") { context.openInBrowser(ProjectPage.privacyPolicy) }
+            LinkRow("Help and contact") { context.openInBrowser(ProjectPage.support) }
+            LinkRow("Licences", openLicences)
+        }
+    }
+}
+
+/**
+ * A group of Settings, as a section of iOS's form: a header above its rows, and a footer that
+ * explains them.
+ */
+@Composable
+private fun SettingsSection(header: String? = null, footer: String? = null, rows: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+        if (header != null) SectionHeader(header)
+        rows()
+        if (footer != null) {
+            Text(
+                footer,
+                Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SectionHeader(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.titleSmall,
+    )
+}
+
+/** A row in the colour of a link that opens a page, in the browser or in the app. */
+@Composable
+private fun LinkRow(text: String, open: () -> Unit) {
+    Text(
+        text,
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = open)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        color = MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.bodyLarge,
+    )
+}
+
+/** The units, one to choose, as iOS's picker offers them. */
+@Composable
+private fun UnitChoice(unit: SpeedUnit, choose: (SpeedUnit) -> Unit) {
+    Column(Modifier.selectableGroup()) {
+        SpeedUnit.allCases.forEach { option ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .selectable(selected = option == unit, role = Role.RadioButton) { choose(option) }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                RadioButton(selected = option == unit, onClick = null)
+                Text(option.title, style = MaterialTheme.typography.bodyLarge)
+            }
+        }
+    }
+}
+
+/**
+ * The app's pages in its public repository, the same as the iOS app's. The browser opens them on a
+ * tap, and the app itself requests nothing there. LinksTest checks that each file named here exists.
+ */
+private object ProjectPage {
+    const val repository = "https://github.com/marc1201/speedtrack"
+    const val privacyPolicy = "$repository/blob/main/PRIVACY.md"
+    const val support = "$repository/blob/main/SUPPORT.md"
+}
+
+/**
+ * Hands a fixed address to the browser, as a link on iOS hands it to Safari. The app has no
+ * permission to use the network, so only the browser loads the page.
+ */
+private fun Context.openInBrowser(address: String) {
+    try {
+        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address)))
+    } catch (_: ActivityNotFoundException) {
+        // A phone without a browser opens nothing.
+    }
+}
+
+/**
+ * The licences of what the app ships besides its own code, as App/SettingsView.swift's
+ * LicencesView shows them: each under a header, in paragraphs. The map data's credit comes first
+ * once the app has maps.
+ */
+@Composable
+private fun LicencesPage(back: () -> Unit) {
+    val assets = LocalContext.current.assets
+    val texts = remember { licences.map { paragraphs(read(assets, it.asset)) } }
+    Page("Licences", back) {
+        LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
+            licences.forEachIndexed { index, licence ->
+                item { SectionHeader(licence.title, Modifier.padding(top = 8.dp)) }
+                licence.note?.let { note ->
+                    item { Text(note, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
+                }
+                items(texts[index]) { paragraph ->
+                    Text(
+                        paragraph,
+                        Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** A text from the app's assets. */
+private fun read(assets: AssetManager, name: String): String = try {
+    assets.open(name).bufferedReader().use { it.readText() }
+} catch (_: IOException) {
+    "Missing from the app."
+}
