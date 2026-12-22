@@ -135,21 +135,31 @@ repository. The beginning needs no phone, no account, no credential and no money
 ### The beginning
 
 1. **Session:** builds the logic, the vectors and their tests; the box runs them.
-2. **Session:** drafts `.github/workflows/android.yml`, a thin wrapper like `ios.yml`: a push to
-   main, a Linux runner, `contents: read`, no secret, actions pinned by hash, one step running
-   `ci/android-build-test.sh`. The 1201-assistant session reviews it and prints it for Marc.
+2. **Session:** drafts `.github/workflows/android.yml` as `android/android.yml`, done on
+   2026-12-22: a thin wrapper like `ios.yml`, on every push to main with no `paths` filter, a
+   Linux runner with KVM enabled, `contents: read`, no secret, environment or `id-token`, no cache,
+   GitHub's own actions pinned by hash, one step running `ci/android-build-test.sh`, and the
+   artifact `emulator-test`, also when a test fails. The 1201-assistant session reviews it and
+   prints it for Marc.
 3. **Marc, once, about 5 minutes:** commits it. Expected: the next push shows a job `android`.
-4. **Every push:** a debug APK, the JVM tests, then a headless emulator (Android 16, x86_64,
-   software GPU). Tests feed one fix a second through a test location provider and check the
-   screen: a train to 300 km/h with a 10-second tunnel gap, and from phase 2 a flight at 900 km/h
-   and 11,000 m that must switch airplane mode on after about 40 seconds and show "NE 45°". The
-   job records the screen and prints a text summary that the session reads with `gh-runs`.
+4. **Every push:** the JVM tests, a debug APK and the APK of the emulator test, then a headless
+   emulator: Android 16 without Google's apps, x86_64, software GPU, which
+   `tools/install-android-sdk.sh --emulator` installs, pinned. The test, `EmulatorTest` in
+   `android/app/src/androidTest`, is an `Instrumentation` from the framework alone, with no test
+   library. It feeds one full fix a second through a test location provider, which the app-op
+   `mock_location` lets in, and reads and taps the screen through its accessibility nodes. A
+   train to 300 km/h with a 10-second tunnel gap checks the speed and the status line; a flight
+   at 900 km/h and 11,000 m heading north-east checks "NE 45°" and "11,000 m" under the speed;
+   route tracking goes from Start tracking through "Save the journey" to the journey in Journeys.
+   The job records each as a video and prints a text summary that the session reads with
+   `gh-runs`.
 5. **Marc, when he likes:** opens the run on GitHub, signed in, on the iPhone or the Mac, and
    plays the video of the ride. Nothing is due per build.
 
-The job never downloads from `maps.1201.de`, whose 10 GB a day are for users; it uses a local
-server and a small fixture file. Any signed-in GitHub user can read the artifacts, so routes are
-synthetic, never a real trip. The run time, perhaps 10 to 15 minutes, is unmeasured.
+The job never downloads from `maps.1201.de`, whose 10 GB a day are for users: the app has no
+downloads yet, and once package 4 brings them, their test uses a local server and a small fixture
+file. Any signed-in GitHub user can read the artifacts, so routes are synthetic, never a real
+trip. The run time, perhaps 10 to 15 minutes, is unmeasured.
 
 ### Later
 
@@ -231,7 +241,7 @@ ported already; what is missing is the screens and the platform. Lines are estim
 | 5 | Route tracking | Start, Pause, Resume, Stop; path on the map; recording off screen; built on 2026-12-22 without the path on the map, which comes with 3 and 7 | ~500 | declaration |
 | 6 | Journeys | list, newest first; a page for each; delete after a question; one on the map; built on 2026-12-22 without the map, which comes with 3 and 7 | ~400 | – |
 | 7 | Google's map | the online map, the overview drawn on top | ~300 | key, billing, cap |
-| 8 | CI tests | `android.yml`, the emulator's train and flight, videos | ~250 | one commit |
+| 8 | CI tests | `android.yml`, the emulator's train, flight and route tracking, videos; drafted on 2026-12-22 as `android/android.yml`, which waits for Marc's commit | ~250 | one commit |
 | 9 | Polish | landscape, Android 9 to 13, R8, accessibility, iOS's cap on text size | ~200 | – |
 | 10 | Production | Data safety, declarations, listing, release | small | console, decisions |
 

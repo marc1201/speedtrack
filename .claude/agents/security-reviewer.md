@@ -164,7 +164,13 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    provider, one of those above unguarded, an exported component beyond the launcher activity and
    that receiver, or cleartext traffic is HIGH until Marc's dated word for it is quoted to you.
 7. **The builds of `android/logic` and `android/app`.** Route A of 2026-12-09 ("Kotlin is fine")
-   builds and tests the Kotlin port on the box, never in an Actions job that holds a secret. `tools/install-jdk.sh`
+   builds and tests the Kotlin port on the box, never in an Actions job that holds a secret. Once
+   Marc has committed the draft `android/android.yml`, `.github/workflows/android.yml` builds and
+   tests them on every push to main as well, in a job that runs `ci/android-build-test.sh` with
+   `contents: read` alone. HIGH, in that file or its draft: a secret, an environment, `id-token` or
+   another permission; an action other than GitHub's own `checkout`, with `persist-credentials:
+   false`, and `upload-artifact`, or one not pinned by commit hash; a cache; and a `${{ }}`
+   expression inside a `run:` script. `tools/install-jdk.sh`
    fetches the JDK over HTTPS only and checks its fixed SHA-256 before it unpacks anything, and the
    Gradle wrapper checks `distributionSha256Sum` in
    `android/logic/gradle/wrapper/gradle-wrapper.properties`. These two hashes, and the SHA-256 of
@@ -201,19 +207,24 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    groups come from nowhere else. The Android SDK comes only from
    `tools/install-android-sdk.sh`: each archive from `https://dl.google.com/android/repository/`,
    checked against a fixed SHA-256 before it is unpacked, with every entry inside the one directory
-   it should hold. `android.builder.sdkDownload=false` in `android/app/gradle.properties` keeps the
-   build from fetching a package itself. Google publishes only a SHA-1 of each archive, in
-   `https://dl.google.com/android/repository/repository2-3.xml`. To compare a changed pin,
-   download that file and the archive into an empty directory of their own, check the archive's
-   SHA-1 against that file and its SHA-256 against the pin, and unpack nothing. Both come from the
-   same server, so that comparison shows a sound download, not where it came from. HIGH, besides
-   the points above: `google()` or another repository outside that `exclusiveContent`, or its
-   filter widened beyond those groups; `android.builder.sdkDownload` true or removed; an SDK package
-   fetched any other way or without a fixed SHA-256; and a plugin or library newly declared in the
-   app's build beyond the Android Gradle plugin, AndroidX, Jetpack Compose and Kotlin's own, or any
-   artifact of `com.google.android.*`, Google Play services (`com.google.android.gms`) above all,
-   until Marc's dated word for it is quoted to you. A group that only these bring in is no new
-   dependency, but it joins the list in `android/logic/PORTING.md`.
+   it should hold. Its option `--emulator`, which only `ci/android-build-test.sh` gives and only
+   where `/dev/kvm` opens, so never on the box, adds platform-tools, the emulator and one system
+   image, Android 16 for x86_64 without Google's apps, under the same checks.
+   `android.builder.sdkDownload=false` in `android/app/gradle.properties` keeps the build from
+   fetching a package itself. Google publishes only a SHA-1 of each archive, in
+   `https://dl.google.com/android/repository/repository2-3.xml`, and of a system image in
+   `https://dl.google.com/android/repository/sys-img/android/sys-img2-3.xml`. To compare a
+   changed pin, download the file that lists the archive and the archive into an empty directory
+   of their own, check the archive's SHA-1 against that file and its SHA-256 against the pin, and
+   unpack nothing. Both come from the same server, so that comparison shows a sound download, not
+   where it came from. HIGH, besides the points above: `google()` or another repository outside
+   that `exclusiveContent`, or its filter widened beyond those groups;
+   `android.builder.sdkDownload` true or removed; an SDK package fetched any other way or without
+   a fixed SHA-256; a system image with Google's apps; and a plugin or library newly declared in
+   the app's build beyond the Android Gradle plugin, AndroidX, Jetpack Compose and Kotlin's own,
+   or any artifact of `com.google.android.*`, Google Play services (`com.google.android.gms`)
+   above all, until Marc's dated word for it is quoted to you. A group that only these bring in is
+   no new dependency, but it joins the list in `android/logic/PORTING.md`.
 8. **The Android app's route to Play.** By Marc's decision of 2026-12-10, in the shared rules'
    Android row and its bullet on `play.yml`, the Android app reaches Play's internal testing track
    through the jobs `build`, `sign` and `upload` of `.github/workflows/play.yml`, which he committed

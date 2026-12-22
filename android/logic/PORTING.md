@@ -180,7 +180,10 @@ flock -w 900 ~/.cache/speedtrack-heavy.lock systemd-run --user --scope -q -p Mem
 
 - The Android app in `android/app` is a Gradle build of its own that includes this one and runs
   with its wrapper. `tools/install-android-sdk.sh` installs the two SDK packages it needs, pinned,
-  and `tools/install-android-sdk.sh --path` prints where they are. Its own
+  and `tools/install-android-sdk.sh --path` prints where they are. With `--emulator` the script
+  also installs platform-tools, the emulator and an Android 16 system image, about 1.2 GB, for the
+  emulator test of `ci/android-build-test.sh`, which asks for them only where KVM is, so never on
+  the box. The app's own
   `gradle/verification-metadata.xml` holds the SHA-256 of every artifact that it and this build
   fetch, 363 on 2026-12-22, and is written the same way. With the box's Gradle home it needs 3G,
   as in `ci/local-check.sh`, which runs it; with an empty one, as below, it peaked at 3.9G on

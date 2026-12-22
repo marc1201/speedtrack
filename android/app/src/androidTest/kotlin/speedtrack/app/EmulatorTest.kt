@@ -1,0 +1,389 @@
+package speedtrack.app
+
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.app.Activity
+import android.app.Instrumentation
+import android.content.Context
+import android.content.Intent
+import android.location.Location
+import android.location.LocationManager
+import android.location.altitude.AltitudeConverter
+import android.location.provider.ProviderProperties
+import android.os.Bundle
+import android.os.SystemClock
+import android.view.accessibility.AccessibilityNodeInfo
+import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import speedtrack.logic.Date
+import speedtrack.logic.GeoPoint
+import speedtrack.logic.Journey
+import speedtrack.logic.LocationAccess
+import speedtrack.logic.RouteTrack
+import speedtrack.logic.SpeedReading
+import speedtrack.logic.SpeedUnit
+import speedtrack.logic.Speedometer
+import speedtrack.logic.TopSpeedStore
+import speedtrack.logic.TravelInstruments
+import speedtrack.logic.distance
+
+/**
+ * The emulator test of ci/android-build-test.sh, which runs it on Actions in a headless emulator of
+ * Android 16, once for each scenario: `am instrument -w -e scenario train|flight|tracking`. It runs
+ * in the app's own process and needs nothing but the Android framework, so no test library: it
+ * feeds the platform's GPS provider one full fix a second through a test provider, which the script
+ * allows with the app-op mock_location, and it reads and taps the app's screen through the
+ * accessibility nodes that UiAutomation sees, as a screen reader would. Each check and each tap is
+ * a line that am instrument prints for the summary, and the last line says whether the scenario
+ * passed. The rides are synthetic, never a real trip, because anyone signed in to GitHub can read
+ * the run.
+ *
+ * The texts it expects come from where the app takes them: the logic of android/logic, given what
+ * the fixes carry, and the labels of [TrackingButton]. Only the texts that the app writes inline
+ * stand here as its screen shows them.
+ */
+class EmulatorTest : Instrumentation() {
+    private var scenario = ""
+    private var checks = 0
+    private var failures = 0
+    private lateinit var gps: LocationManager
+    private val converter by lazy { AltitudeConverter() }
+
+    /** The unit of the rides, which [run] sets in the app whatever the locale's measurement system. */
+    private val unit = SpeedUnit.kilometersPerHour
+
+    /** The locale that the app formats its numbers for: the emulator's, in the app's own process. */
+    private val locale: Locale
+        get() = Locale.getDefault()
+
+    /** Metres in a degree of latitude, as RouteTrack measures the distance between two points. */
+    private val metersPerDegree =
+        GeoPoint(latitude = 0.0, longitude = 0.0).distance(to = GeoPoint(latitude = 1.0, longitude = 0.0))
+
+    /** Where the next fix is, and when the last one went out, on the clock that counts since boot. */
+    private var latitude = 0.0
+    private var longitude = 0.0
+    private var lastFix = 0L
+
+    override fun onCreate(arguments: Bundle?) {
+        super.onCreate(arguments)
+        scenario = arguments?.getString("scenario").orEmpty()
+        start()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val passed = try {
+            run()
+            failures == 0
+        } catch (failure: Exception) {
+            report("  FAIL  ${failure.message ?: failure}")
+            false
+        } finally {
+            // The emulator's own GPS comes back, if the test provider was ever added.
+            try {
+                if (::gps.isInitialized) gps.removeTestProvider(LocationManager.GPS_PROVIDER)
+            } catch (_: IllegalArgumentException) {
+            }
+        }
+        val result = if (passed) "$scenario: passed, $checks checks" else "$scenario: failed"
+        finish(
+            if (passed) Activity.RESULT_OK else Activity.RESULT_CANCELED,
+            Bundle().apply { putString(REPORT_KEY_STREAMRESULT, result) },
+        )
+    }
+
+    private fun run() {
+        val ride: () -> Unit = when (scenario) {
+            "train" -> ::train
+            "flight" -> ::flight
+            "tracking" -> ::tracking
+            else -> error("there is no scenario \"$scenario\"")
+        }
+        // Each scenario starts as a new day would: no top speed yet, and in the test's unit.
+        targetContext.getSharedPreferences(settingsFile, Context.MODE_PRIVATE).edit()
+            .remove(TopSpeedStore.speedKey)
+            .remove(TopSpeedStore.timeKey)
+            .commit()
+        Settings(targetContext).unit = unit
+        // The test provider takes the place of the emulator's GPS before the app asks it for fixes,
+        // so that no fix but the test's reaches the app.
+        gps = targetContext.getSystemService(LocationManager::class.java)
+        gps.addTestProvider(
+            LocationManager.GPS_PROVIDER,
+            ProviderProperties.Builder()
+                .setHasSatelliteRequirement(true)
+                .setHasAltitudeSupport(true)
+                .setHasSpeedSupport(true)
+                .setHasBearingSupport(true)
+                .setPowerUsage(ProviderProperties.POWER_USAGE_HIGH)
+                .setAccuracy(ProviderProperties.ACCURACY_FINE)
+                .build(),
+        )
+        gps.setTestProviderEnabled(LocationManager.GPS_PROVIDER, true)
+        // Every window, so that a dialog counts too, and every node, also those a screen reader skips.
+        uiAutomation.serviceInfo = uiAutomation.serviceInfo.apply {
+            flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or
+                AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS
+        }
+        startActivitySync(
+            Intent(Intent.ACTION_MAIN)
+                .setClass(targetContext, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+        )
+        ride()
+        // The video ends on what the app shows last.
+        SystemClock.sleep(2_000)
+    }
+
+    /** A train that accelerates to 300 km/h, then goes through a tunnel where no fix comes for 10 seconds. */
+    private fun train() {
+        report("train: from a standstill to 300 km/h, then 10 seconds in a tunnel without a fix")
+        startAt(50.79, 7.2)
+        val course = 135.0
+        expect("before the first fix", status(sinceFix = null), topSpeed(kmh = null), seconds = 10.0)
+        fix(0.0, course, 60.0)
+        expect("standing", speed(0.0), status(sinceFix = 0.0))
+        for (second in 1..30) {
+            fix(second * 10.0, course, 60.0)
+            if (second == 15) expect("accelerating", speed(150.0))
+        }
+        expect("at full speed", speed(300.0), status(sinceFix = 0.0))
+        repeat(10) { fix(300.0, course, 60.0) }
+        // After 5 seconds without a fix the speed is no longer current: it stays on screen, in grey,
+        // and the line under it says why.
+        expect("in the tunnel", speed(300.0), status(sinceFix = SpeedReading.maximumAge + 1), seconds = 8.0)
+        fix(300.0, course, 60.0, afterSeconds = 10)
+        expect("out of the tunnel", speed(300.0), status(sinceFix = 0.0))
+        repeat(9) { fix(300.0, course, 60.0) }
+        expect("at the end", topSpeed(kmh = 300.0))
+    }
+
+    /** A flight at 900 km/h and 11,000 m above sea level, heading north-east. */
+    private fun flight() {
+        report("flight: 900 km/h at 11,000 m, heading north-east")
+        startAt(50.05, 8.57)
+        val kmh = 900.0
+        val course = 45.0
+        val altitude = 11_000.0
+        val steady = steadyInstruments(kmh, course, altitude)
+        for (second in 0..19) {
+            fix(kmh, course, altitude)
+            // The app converts the altitude to sea level on a thread of its own, the first time
+            // after loading the geoid's model, so it may come a while after the speed. The trends
+            // need fixes over 10 seconds.
+            if (second == 0) expect("the first fix", speed(kmh), steady.direction, steady.altitude, seconds = 5.0)
+            if (second == 12) expect("12 seconds on", steady.climb, steady.speedChange)
+        }
+        expect("at the end", topSpeed(kmh))
+    }
+
+    /** Start tracking, ten fixes 25 metres apart, Stop, save the journey, and the Journeys tab lists it. */
+    private fun tracking() {
+        report("tracking: Start tracking, ten fixes at 90 km/h, Stop, save the journey, then Journeys")
+        startAt(38.72, -9.14)
+        fix(90.0, 0.0, 20.0)
+        expect("the first fix", speed(90.0), status(sinceFix = 0.0))
+        tap(TrackingButton.Start.spokenLabel)
+        expect("tracking", TrackingButton.Pause.spokenLabel)
+        // The fixes since Start, recorded as the app records them, make the journey it is to save.
+        val path = RouteTrack().apply { start() }
+        repeat(10) { fix(90.0, 0.0, 20.0, path = path) }
+        // The app writes Stop's label, its question and the tabs' names inline, in
+        // TrackingControls.kt and SpeedtrackApp.kt, so they stand here as its screen shows them.
+        tap("Stop tracking")
+        expect("the question at Stop", "Stop tracking?", "Save the journey", seconds = 3.0)
+        tap("Save the journey")
+        expect("saved", TrackingButton.Start.spokenLabel, seconds = 3.0)
+        tap("Journeys")
+        val journey = checkNotNull(Journey(route = path, endedAt = Date.now())) { "the fixes made no path" }
+        expect("on Journeys", journey.summary(`in` = unit, locale = locale), seconds = 5.0)
+    }
+
+    private fun startAt(latitude: Double, longitude: Double) {
+        this.latitude = latitude
+        this.longitude = longitude
+    }
+
+    /**
+     * Sends a fix [afterSeconds] after the last one, the first at once, at [kmh] on [course] degrees
+     * and [aboveSeaLevel] metres, having moved on at that speed meanwhile. A GPS gives the height
+     * above the WGS84 ellipsoid, so the fix carries that, which the app converts back to sea level.
+     * A [path] records the fix as the app's path does while tracking.
+     */
+    private fun fix(
+        kmh: Double,
+        course: Double,
+        aboveSeaLevel: Double,
+        afterSeconds: Int = 1,
+        path: RouteTrack? = null,
+    ) {
+        val first = lastFix == 0L
+        if (!first) {
+            val wait = lastFix + afterSeconds * 1_000L - SystemClock.elapsedRealtime()
+            if (wait > 0) SystemClock.sleep(wait)
+            move(metersPerSecond(kmh) * afterSeconds, course)
+        }
+        val location = Location(LocationManager.GPS_PROVIDER).also {
+            it.latitude = latitude
+            it.longitude = longitude
+            it.altitude = aboveSeaLevel + geoidHeight()
+            it.speed = metersPerSecond(kmh).toFloat()
+            it.bearing = course.toFloat()
+            it.accuracy = 4f
+            it.verticalAccuracyMeters = 6f
+            it.speedAccuracyMetersPerSecond = 0.3f
+            it.bearingAccuracyDegrees = 2f
+            it.time = System.currentTimeMillis()
+            it.elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
+        }
+        lastFix = SystemClock.elapsedRealtime()
+        gps.setTestProviderLocation(LocationManager.GPS_PROVIDER, location)
+        path?.record(
+            RouteTrack.Point(
+                position = GeoPoint(latitude = latitude, longitude = longitude),
+                speed = location.speed.toDouble(),
+                altitude = aboveSeaLevel,
+            ),
+            accuracy = location.accuracy.toDouble(),
+        )
+        // Android drops a test fix without a word while mock locations are not allowed.
+        if (first) {
+            check(waitUntil(2.0) { gps.getLastKnownLocation(LocationManager.GPS_PROVIDER)?.isMock == true }) {
+                "the GPS took no test fix: the app-op mock_location is not allowed"
+            }
+        }
+    }
+
+    /** Moves the position [meters] on [course] degrees, on the sphere that RouteTrack measures on. */
+    private fun move(meters: Double, course: Double) {
+        latitude += meters * cos(course * PI / 180) / metersPerDegree
+        longitude += meters * sin(course * PI / 180) / (metersPerDegree * cos(latitude * PI / 180))
+    }
+
+    /** Metres of the geoid above the WGS84 ellipsoid where the position is, from the system's model. */
+    private fun geoidHeight(): Double {
+        val probe = Location("geoid").also {
+            it.latitude = latitude
+            it.longitude = longitude
+            it.altitude = 0.0
+        }
+        converter.addMslAltitudeToLocation(targetContext, probe)
+        return -probe.mslAltitudeMeters
+    }
+
+    /** Metres per second at [kmh], which a fix carries. */
+    private fun metersPerSecond(kmh: Double) = kmh / 3.6
+
+    /** The speed on screen at [kmh], as SpeedUnit writes it. */
+    private fun speed(kmh: Double): String = unit.label(metersPerSecond = metersPerSecond(kmh))
+
+    /**
+     * The line under the speed with precise access, as LocationAccess words it, [sinceFix] seconds
+     * after the newest fix, or before any fix where that is null.
+     */
+    private fun status(sinceFix: Double?): String {
+        val now = Date.now()
+        val newest = sinceFix?.let { SpeedReading(rawSpeed = 0.0, measuredAt = now.addingTimeInterval(-it)) }
+        return LocationAccess.precise.message(`for` = newest ?: SpeedReading.unknown, at = now)
+    }
+
+    /**
+     * The line of the day's top speed, as Speedometer words it, once a fix had [kmh], or before any
+     * fix where that is null.
+     */
+    private fun topSpeed(kmh: Double?): String {
+        val now = Date.now()
+        val speedometer = Speedometer()
+        if (kmh != null) speedometer.record(SpeedReading(rawSpeed = metersPerSecond(kmh), measuredAt = now))
+        return speedometer.topSpeedLine(`in` = unit, at = now)
+    }
+
+    /**
+     * The row under the speed, as TravelInstruments fills it, after steady fixes at [kmh] on [course]
+     * degrees and [altitude] metres above sea level that span as many seconds as a trend needs. The
+     * direction and the altitude are the same from the first such fix on.
+     */
+    private fun steadyInstruments(kmh: Double, course: Double, altitude: Double): TravelInstruments.Shown {
+        val instruments = TravelInstruments()
+        val now = Date.now()
+        for (second in TravelInstruments.minimumSpan.toInt() downTo 0) {
+            val measuredAt = now.addingTimeInterval(-second.toDouble())
+            val reading = SpeedReading(rawSpeed = metersPerSecond(kmh), measuredAt = measuredAt)
+            instruments.record(
+                TravelInstruments.Sample(
+                    reading,
+                    altitude = altitude,
+                    verticalAccuracy = 6.0,
+                    course = course,
+                    courseAccuracy = 2.0,
+                ),
+            )
+        }
+        return instruments.shown(`in` = unit, at = now, locale = locale)
+    }
+
+    /**
+     * Checks that the app's screen shows every one of [texts] within [seconds], as one line of the
+     * summary for [moment]. A number must be a node's whole text, such as the speed; other texts may
+     * stand inside a node's text, where Compose merges a column into one node.
+     */
+    private fun expect(moment: String, vararg texts: String, seconds: Double = 0.9) {
+        checks++
+        var shown = emptyList<String>()
+        val found = waitUntil(seconds) {
+            shown = screen().map { it.first }
+            texts.all { text -> shown.any { it == text || text.any { c -> !c.isDigit() } && text in it } }
+        }
+        val expected = texts.joinToString { "\"$it\"" }
+        if (found) {
+            report("  ok    $moment: $expected")
+        } else {
+            failures++
+            val showed = shown.distinct().joinToString(" | ").ifEmpty { "nothing" }
+            report("  FAIL  $moment: $expected; the app showed $showed")
+        }
+    }
+
+    /** Taps what says [label], or the nearest node around it that takes a tap, once it is enabled. */
+    private fun tap(label: String) {
+        val tapped = waitUntil(5.0) {
+            var node = screen().firstOrNull { it.first == label }?.second
+            while (node != null && !node.isClickable) node = node.parent
+            node != null && node.isEnabled && node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        }
+        check(tapped) { "nothing that says \"$label\" could be tapped" }
+        report("  tap   \"$label\"")
+    }
+
+    /** Every text, description and state that the app's windows show, a dialog's included, with its node. */
+    private fun screen(): List<Pair<String, AccessibilityNodeInfo>> {
+        val found = mutableListOf<Pair<String, AccessibilityNodeInfo>>()
+        fun collect(node: AccessibilityNodeInfo) {
+            for (label in listOf(node.text, node.contentDescription, node.stateDescription)) {
+                if (!label.isNullOrEmpty()) found += label.toString() to node
+            }
+            for (index in 0 until node.childCount) node.getChild(index)?.let(::collect)
+        }
+        for (window in uiAutomation.windows) {
+            window.root?.takeIf { it.packageName?.toString() == targetContext.packageName }?.let(::collect)
+        }
+        return found
+    }
+
+    /** Whether [condition] holds within [seconds], asked every 100 ms. */
+    private fun waitUntil(seconds: Double, condition: () -> Boolean): Boolean {
+        val deadline = SystemClock.uptimeMillis() + (seconds * 1_000).toLong()
+        while (!condition()) {
+            if (SystemClock.uptimeMillis() >= deadline) return false
+            SystemClock.sleep(100)
+        }
+        return true
+    }
+
+    /** A line of the summary, which am instrument prints at once. */
+    private fun report(line: String) {
+        sendStatus(0, Bundle().apply { putString(REPORT_KEY_STREAMRESULT, "$line\n") })
+    }
+}

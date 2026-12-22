@@ -147,12 +147,15 @@ systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 -- ci/local-che
 
 With the Linux Swift toolchain in `~/.local/share/swift` it parses every Swift file and runs the
 tests of the pure logic, then it runs the Kotlin tests of `android/logic` with the JDK that
-`tools/install-jdk.sh` pins, then the Android app's unit tests, its release bundle and lint with the
-SDK that `tools/install-android-sdk.sh` pins. It runs one at a time on the box by itself: a second
-run waits for the lock that the first holds in `~/.cache`. It cannot see SwiftUI, CoreLocation or
-CoreMotion, so Actions stays the compiler that counts for iOS. Actions does not build the Android
-app or run the Kotlin tests on a push, so until an Android workflow does, this is their only run: a
-push that changes anything under `App/`, `Tests/`, `spec/` or `android/`, or `ci/local-check.sh`,
+`tools/install-jdk.sh` pins, then the Android app's unit tests, its release bundle, lint and the APK
+of its emulator test with the SDK that `tools/install-android-sdk.sh` pins. It runs one at a time on
+the box by itself: a second run waits for the lock that the first holds in `~/.cache`. It cannot see
+SwiftUI, CoreLocation or CoreMotion, so Actions stays the compiler that counts for iOS. Actions does
+not build the Android app or run the Kotlin tests on a push until Marc commits the draft
+`android/android.yml` as `.github/workflows/android.yml`, which runs `ci/android-build-test.sh`:
+those tests, the debug APK and the emulator test of `android/app/src/androidTest`, which the box,
+having no KVM, cannot run. Until then this is their only run: a push that changes anything under
+`App/`, `Tests/`, `spec/` or `android/`, or `ci/local-check.sh`, `ci/android-gradle.sh`,
 `tools/install-jdk.sh` or `tools/install-android-sdk.sh`, needs a green run of it on the tree that
 is pushed, made after the last change to those paths.
 
@@ -277,9 +280,9 @@ credential.
 A change to `ci/`, `ci_scripts/`, `SpeedTrack.xcodeproj`, anything under `android/logic` outside
 `src/` (its build scripts, `gradle.properties`, `gradlew`, the wrapper,
 `gradle/verification-metadata.xml` and `PORTING.md`), anything under `android/app` outside `src/`
-and its `AndroidManifest.xml`, `android/play.yml`, `android/play-internal`, `tools/install-jdk.sh`,
-`tools/install-android-sdk.sh`, signing, permissions, entitlements or `Info.plist` gets
-`security-reviewer` before the push.
+and its `AndroidManifest.xml`, `android/play.yml`, `android/android.yml`, `android/play-internal`,
+`tools/install-jdk.sh`, `tools/install-android-sdk.sh`, signing, permissions, entitlements or
+`Info.plist` gets `security-reviewer` before the push.
 
 ## Identity
 

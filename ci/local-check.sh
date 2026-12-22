@@ -59,17 +59,10 @@ PATH="$swift_home/bin:$bin:$PATH" \
   SPEC_DIR="$repo/spec" \
   "$bin/swift" test --build-system native "$@"
 
-# The Kotlin port, with the JDK that tools/install-jdk.sh pins. --rerun runs the tests even when
-# nothing changed, as the Swift tests above run every time.
-jdk="$("$repo/tools/install-jdk.sh" --path)"
-[ -x "$jdk/bin/java" ] || { echo "no JDK in $jdk: tools/install-jdk.sh installs it" >&2; exit 1; }
-cd "$repo/android/logic"
-JAVA_HOME="$jdk" ./gradlew --no-daemon --console=plain --quiet test --rerun
-
-# The Android app, with the SDK that tools/install-android-sdk.sh pins and the wrapper of
-# android/logic. Lint reads the app's code against every Android version it runs on.
-sdk="$("$repo/tools/install-android-sdk.sh" --path)"
-[ -d "$sdk/platforms" ] || { echo "no Android SDK in $sdk: tools/install-android-sdk.sh installs it" >&2; exit 1; }
+# The Kotlin port and the Android app, with the JDK and the SDK that ci/android-gradle.sh sets up:
+# their tests, which run every time, as the Swift tests above do, then the app's release bundle,
+# lint, which reads the app's code against every Android version it runs on, and the APK of the
+# emulator test, which only Actions can run, so that a change to the app that breaks it shows here.
 cd "$repo"
-JAVA_HOME="$jdk" ANDROID_HOME="$sdk" android/logic/gradlew -p android/app --no-daemon --console=plain --quiet \
-  testDebugUnitTest --rerun bundleRelease lintRelease
+. ci/android-gradle.sh
+jvm_tests bundleRelease lintRelease assembleDebugAndroidTest

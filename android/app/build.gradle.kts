@@ -35,6 +35,9 @@ android {
         // play.yml passes its run's number, so each upload to Play has a higher one.
         versionCode = providers.gradleProperty("speedtrack.versionCode").map { it.toInt() }.getOrElse(1)
         versionName = "0.1.0"
+        // The emulator test of ci/android-build-test.sh, in src/androidTest: an Instrumentation of
+        // the framework's own, with no test library.
+        testInstrumentationRunner = "speedtrack.app.EmulatorTest"
     }
 
     buildTypes {
