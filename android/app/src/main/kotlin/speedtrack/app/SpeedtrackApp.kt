@@ -1,16 +1,17 @@
 package speedtrack.app
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
@@ -31,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -43,7 +45,7 @@ import speedtrack.logic.SpeedUnit
 /**
  * The three tabs, as on iOS: the speed, the saved journeys, and Settings, which holds the unit since
  * Marc's word of 2026-12-01. Location follows the activity, not the tab: it goes on while another
- * tab shows, as on iOS, and only while the app is on screen.
+ * tab shows, as on iOS, and off screen only while a path is recorded.
  */
 @Composable
 fun SpeedtrackApp(monitor: SpeedMonitor, settings: Settings) {
@@ -118,8 +120,8 @@ fun Page(title: String, back: () -> Unit, content: @Composable ColumnScope.() ->
 }
 
 /**
- * The speed, its unit, the line that says why a speed may be missing, the top speed of the day, and
- * the instruments under them.
+ * The speed, its unit, the line that says why a speed may be missing, the top speed of the day and
+ * the instruments under them, and below them the place of the map, with the tracking buttons.
  */
 @Composable
 private fun SpeedScreen(monitor: SpeedMonitor, unit: SpeedUnit) {
@@ -128,49 +130,64 @@ private fun SpeedScreen(monitor: SpeedMonitor, unit: SpeedUnit) {
     val now = monitor.now
     val shown = monitor.speedometer.shown(`in` = unit, at = now)
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(
-        Modifier.fillMaxSize().padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        // The speed takes the room that is left and shrinks to it, so a pace, which is wider, never
-        // pushes the lines below. Grey marks the last speed measured, and the line below says why
-        // no current one comes in.
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            BasicText(
-                text = shown.label,
-                style = MaterialTheme.typography.displayLarge.copy(
-                    color = if (shown.isCurrent) MaterialTheme.colorScheme.onSurface else secondary,
-                    fontWeight = FontWeight.Bold,
-                    fontFeatureSettings = "tnum",
-                    textAlign = TextAlign.Center,
-                ),
+    // The numbers and the map always get the same height, by Marc's word of 2026-11-18: on a short or
+    // wide screen the speed shrinks, not the map.
+    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(
+            Modifier.weight(1f).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            // The speed takes the room that is left and shrinks to it, so a pace, which is wider,
+            // never pushes the lines below. Grey marks the last speed measured, and the line below
+            // says why no current one comes in.
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                BasicText(
+                    text = shown.label,
+                    style = MaterialTheme.typography.displayLarge.copy(
+                        color = if (shown.isCurrent) MaterialTheme.colorScheme.onSurface else secondary,
+                        fontWeight = FontWeight.Bold,
+                        fontFeatureSettings = "tnum",
+                        textAlign = TextAlign.Center,
+                    ),
+                    maxLines = 1,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = 220.sp),
+                )
+            }
+            Text(unit.title, style = MaterialTheme.typography.headlineSmall, color = secondary)
+            Text(
+                monitor.access.message(`for` = monitor.speedometer.latest, at = now),
+                style = MaterialTheme.typography.bodyLarge,
+                color = secondary,
+                textAlign = TextAlign.Center,
+                minLines = 2,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                monitor.speedometer.topSpeedLine(`in` = unit, at = now),
+                style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                color = secondary,
                 maxLines = 1,
-                autoSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = 220.sp),
+            )
+            // The instruments' row belongs to the numbers, so it too takes room from the speed. It
+            // shows on every trip, by Marc's word of 2026-12-05, which replaced airplane mode.
+            InstrumentPanel(
+                monitor.instruments.shown(`in` = unit, at = now, locale = LocalLocale.current.platformLocale),
+                Modifier.padding(top = 8.dp),
             )
         }
-        Text(unit.title, style = MaterialTheme.typography.headlineSmall, color = secondary)
-        Text(
-            monitor.access.message(`for` = monitor.speedometer.latest, at = now),
-            style = MaterialTheme.typography.bodyLarge,
-            color = secondary,
-            textAlign = TextAlign.Center,
-            minLines = 2,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            monitor.speedometer.topSpeedLine(`in` = unit, at = now),
-            style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
-            color = secondary,
-            maxLines = 1,
-        )
-        // The instruments' row belongs to the numbers, so it too takes room from the speed. It shows
-        // on every trip, by Marc's word of 2026-12-05, which replaced airplane mode.
-        InstrumentPanel(
-            monitor.instruments.shown(`in` = unit, at = now, locale = LocalLocale.current.platformLocale),
-            Modifier.padding(top = 8.dp),
-        )
-        Spacer(Modifier.weight(0.4f))
+        // The place of the map, which comes with work packages 3 and 7 of ANDROID.md and draws the
+        // path being tracked here. The tracking buttons act on the path, so they sit on it, within
+        // the thumb's reach, as high above its bottom edge as on iOS, clear of the map's credits.
+        Box(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+        ) {
+            TrackingControls(monitor, Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp))
+        }
     }
 }

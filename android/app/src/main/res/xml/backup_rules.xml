@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Android 9 to 11 back up, to Google and to a new phone: the settings and the saved
+     journeys, as data_extraction_rules.xml says for Android 12 and later. The first pair lets them
+     into Google's backup only where the phone's screen lock encrypts it end to end, the second
+     into a device transfer, which does not pass Google's servers. A rule lets a file in only when
+     a transfer has every flag it requires, and Android checks each rule by itself, so either pair
+     suffices. -->
+<full-backup-content>
+    <include domain="sharedpref" path="settings.xml" requireFlags="clientSideEncryption" />
+    <include domain="file" path="Journeys" requireFlags="clientSideEncryption" />
+    <include domain="sharedpref" path="settings.xml" requireFlags="deviceToDeviceTransfer" />
+    <include domain="file" path="Journeys" requireFlags="deviceToDeviceTransfer" />
+</full-backup-content>

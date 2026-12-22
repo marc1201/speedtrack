@@ -1,5 +1,6 @@
 package speedtrack.app
 
+import android.content.Context
 import android.content.SharedPreferences
 import android.icu.util.LocaleData
 import android.icu.util.ULocale
@@ -7,13 +8,19 @@ import speedtrack.logic.MeasurementSystem
 import speedtrack.logic.SpeedUnit
 import speedtrack.logic.UserDefaults
 
+/** The settings' file in the app's own storage, settings.xml, which the backup rules name. */
+const val settingsFile = "settings"
+
 /**
  * The app's own settings on the phone, under the keys the iOS app uses: the unit, and the top speed
- * of the day with its time, which TopSpeedStore keeps. Nothing else from location is stored, by
- * Marc's decision of 2026-11-08. They are inside Android's backup of the phone, as the iOS app's
- * settings are inside the iPhone's.
+ * of the day with its time, which TopSpeedStore keeps. Of location they hold nothing else, by
+ * Marc's decision of 2026-11-08; the journeys the user saves have files of their own. They are
+ * inside Android's backup of the phone, as the iOS app's settings are inside the iPhone's, where a
+ * screen lock encrypts it end to end, as the backup rules say.
  */
 class Settings(private val preferences: SharedPreferences) {
+    constructor(context: Context) : this(context.getSharedPreferences(settingsFile, Context.MODE_PRIVATE))
+
     /** The unit until one is chosen: mph where the phone measures in miles, else km/h. */
     var unit: SpeedUnit
         get() = preferences.getString(unitKey, null)?.let { SpeedUnit(rawValue = it) }

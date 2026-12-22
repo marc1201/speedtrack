@@ -14,21 +14,24 @@ class MainActivity : ComponentActivity() {
     private val permissionRequest =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { monitor.permissionAnswered() }
 
+    private val askPermission = {
+        permissionRequest.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // The screen stays on while the app shows, as on iOS.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        val settings = Settings(getSharedPreferences("settings", MODE_PRIVATE))
-        monitor = SpeedMonitor(this, settings) {
-            permissionRequest.launch(
-                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
-            )
-        }
+        // The process's monitor, in which a path being recorded outlives this activity.
+        monitor = SpeedMonitor.shared(this)
+        monitor.askPermission = askPermission
+        val settings = Settings(this)
         setContent { SpeedtrackApp(monitor, settings) }
     }
 
-    // Location and motion only while the app is on screen.
+    // Location and motion while the app is on screen, and location off screen only while a path is
+    // recorded.
     override fun onStart() {
         super.onStart()
         monitor.start()
@@ -37,5 +40,11 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         monitor.stop()
         super.onStop()
+    }
+
+    override fun onDestroy() {
+        // The monitor outlives this activity, so it must not keep it.
+        if (monitor.askPermission === askPermission) monitor.askPermission = null
+        super.onDestroy()
     }
 }

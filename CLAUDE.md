@@ -41,18 +41,30 @@ project.
   No vector file is written by hand. Where Apple answers otherwise than Linux, the iOS run fails:
   `android/logic/PORTING.md` says what to do then, and holds the conventions, helpers and traps.
 - `android/app` is the Android app, in Kotlin and Jetpack Compose, since 2026-12-21 at phase 1 of
-  `ANDROID.md` and since 2026-12-22 with its work packages 1 and 2: the three tabs of iOS. Speed
+  `ANDROID.md` and since 2026-12-22 with its work packages 1, 2 and 5: the three tabs of iOS. Speed
   shows the speed, its unit, the status line, the top speed of the day and the instruments under
-  them, from the logic of `android/logic`, which its Gradle build includes; Journeys stays empty
-  until the app can save one; Settings introduces the app, chooses the unit, and links the privacy
-  policy, the support page and the licences. Location comes from the platform's GPS
-  provider, not Google Play services, only while the app is on screen, and nothing from it is
-  stored but the top speed of the day, as on iOS. The app asks for no network permission, so it
-  reaches no network. By Marc's word of 2026-12-21 its build may download from Google's servers,
-  on the box and in Actions: the Android Gradle plugin, AndroidX and Jetpack Compose from Google's
-  Maven, for Google's own groups only, and the SDK from dl.google.com through
-  `tools/install-android-sdk.sh`, all pinned by SHA-256. `ci/android-bundle.sh` builds its release
-  bundle, unsigned, for `play.yml`.
+  them, from the logic of `android/logic`, which its Gradle build includes, and below them, where
+  the map will be, iOS's tracking buttons; Journeys stays empty until package 6 lists the saved
+  journeys; Settings introduces the app, chooses the unit, and links the privacy policy, the
+  support page and the licences. Location comes from the platform's GPS provider, not Google Play
+  services, while the app is on screen, and off screen only while a path is recorded, as on iOS.
+  By Marc's word of 2026-12-22, "go for 5 and 7 (as long as the maps.google.com we use is free)",
+  the foreground service `RecordingService`, of type location, keeps it then: the app starts it on
+  the screen when tracking starts or resumes, it shows its notification, which says that a journey
+  is being recorded and nothing more, and it ends when the path pauses or stops. It uses the
+  access granted while the app is in use, never background location. The path stays in memory in
+  the process's one `SpeedMonitor`, which outlives the activity while the service runs. Nothing
+  from location is stored but the top speed of the day and the journeys the user saves, which
+  `JourneyStore` writes to `Journeys` in the app's own files. The backup rules let these and the
+  settings, and nothing else, into Google's backup of the phone and onto a new phone, by his
+  "B-d Ok" of 2026-12-10, which put saved journeys into Google's backup as into the iPhone's.
+  Google's backup takes them only where the phone's screen lock encrypts it end to end, a default
+  of 2026-12-22 that is not his word, so that Google cannot read them. The app asks for no network
+  permission, so it reaches no network. By Marc's word of 2026-12-21 its build may download from
+  Google's servers, on the box and in Actions: the Android Gradle plugin, AndroidX and Jetpack
+  Compose from Google's Maven, for Google's own groups only, and the SDK from dl.google.com
+  through `tools/install-android-sdk.sh`, all pinned by SHA-256. `ci/android-bundle.sh` builds its
+  release bundle, unsigned, for `play.yml`.
 - Under the speed a compass shows the direction of travel, with the altitude and whether altitude
   and speed are rising or falling. All of it comes from GPS: the direction is the course over the
   ground, because a plane's metal deflects the magnetometer, and the altitude is GPS's, because the

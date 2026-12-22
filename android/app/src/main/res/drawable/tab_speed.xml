@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The tab of the speed: the app icon's gauge, small. The tab tints it. -->
+<!-- The tab of the speed, and the notification's icon while a path is recorded: the app icon's
+     gauge, small. The tab tints it, and the status bar draws it in its own colour. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"

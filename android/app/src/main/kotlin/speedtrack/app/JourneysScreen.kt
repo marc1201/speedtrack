@@ -17,9 +17,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 /**
- * The second tab, as App/JourneysView.swift shows it while no journey is saved. The app saves none
- * until route tracking and journeys come, in work packages 5 and 6 of ANDROID.md, and iOS's text
- * here already speaks of them.
+ * The second tab, as App/JourneysView.swift shows it while no journey is saved. Tracking under
+ * Speed saves journeys since work package 5 of ANDROID.md, and this tab lists them from package 6
+ * on; until then it shows only this.
  */
 @Composable
 fun JourneysScreen() {

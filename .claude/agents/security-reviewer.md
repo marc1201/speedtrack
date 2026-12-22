@@ -100,7 +100,28 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    but in memory, including UserDefaults, other files or state restoration, except as the saved
    `Journey` above. Storing anything from location beyond the top speed of the day and the saved
    `Journey`, or sending location anywhere else, is HIGH. The usage string says what the app really
-   does.
+   does. The Android app in `android/app` keeps these rules, by Marc's word of 2026-12-22, "go for 5
+   and 7 (as long as the maps.google.com we use is free)": location goes on off screen only while
+   `RouteTrack` records, through `RecordingService`, a foreground service of type location that the
+   app starts on the screen when tracking starts or resumes and that ends when the path pauses or
+   stops, and `SpeedMonitor` pauses the path once access is no longer precise. The service shows its
+   notification meanwhile, as iOS shows its indicator, and uses the access granted while the app is
+   in use. The notification says that a journey is being recorded and nothing more, because it
+   shows on the lock screen. The path stays in memory only, in the process's one `SpeedMonitor`,
+   which outlives the activity while the service runs. `JourneyStore` writes a saved journey to
+   `Journeys` in the app's own files. The backup rules, `res/xml/data_extraction_rules.xml` for
+   Android 12 and later and `res/xml/backup_rules.xml` for 9 to 11, let in that folder and the
+   settings file `settings.xml` alone, for the cloud and for a device transfer, by his "B-d Ok" of
+   2026-12-10, which took in answer c): saved journeys go into Google's backup of the phone, as they
+   go into the iPhone's. Google's backup takes them only where the phone's screen lock encrypts it
+   end to end, a default of 2026-12-22 that is not his word: `disableIfNoEncryptionCapabilities`
+   `true` on `<cloud-backup>` from Android 12 on, and before that each include twice, once with
+   `requireFlags` `clientSideEncryption` and once with `deviceToDeviceTransfer`. HIGH on Android
+   besides: location off screen while no path is recorded, or through anything but that service; a
+   speed, place or time in its notification; the path written anywhere before the user saves it,
+   saved instance state and logs included; a backup rule that lets anything else in; and one that
+   lets them into Google's backup without that encryption, until Marc's dated word for it is
+   quoted to you.
 5. **The app's network and its one dependency.** The app's own code makes one kind of network
    call, by Marc's decision of 2026-11-11: a tap in Settings downloads a file that
    `App/CountryMaps.json` names, from `https://maps.1201.de/` only, and the app uses it only after
@@ -125,18 +146,23 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    of map data is Marc's decision.
 6. **Capabilities.** No new entitlement, capability, URL scheme or App Transport Security exception
    without Marc's decision. The Android app in `android/app` asks for `ACCESS_FINE_LOCATION` and
-   `ACCESS_COARSE_LOCATION` alone, so it has no network at all. Its merged manifest, under
+   `ACCESS_COARSE_LOCATION`, and, for route tracking off screen by Marc's word of 2026-12-22 that
+   invariant 4 quotes, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` and, for Android 13 and
+   later, `POST_NOTIFICATIONS`, so it has no network at all. Its one service, `RecordingService`, is
+   not exported and has the `foregroundServiceType` location alone, and its `<application>` names
+   the backup rules of invariant 4. Its merged manifest, under
    `android/app/build/intermediates/merged_manifest/release/` after a build, holds besides them
    what AndroidX adds: the signature permission `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` for its
    own receivers; the provider `androidx.startup.InitializationProvider`, not exported; the
    receiver `androidx.profileinstaller.ProfileInstallReceiver`, exported but guarded by
    `android.permission.DUMP`, which only the shell and the system hold; and the optional libraries
-   `androidx.window.extensions` and `androidx.window.sidecar`. It follows location only while it is
-   on screen, from the platform's GPS provider, and stores nothing from it but the top speed of
-   the day, as invariant 4 says of iOS. Another permission, `INTERNET` and
-   `ACCESS_BACKGROUND_LOCATION` above all, a service, another receiver or provider, one of those
-   above unguarded, an exported component beyond the launcher activity and that receiver, or
-   cleartext traffic is HIGH until Marc's dated word for it is quoted to you.
+   `androidx.window.extensions` and `androidx.window.sidecar`. It follows location from the
+   platform's GPS provider while it is on screen, and off screen only through that service while a
+   path is recorded, and stores nothing from it but the top speed of the day and the journeys the
+   user saves, as invariant 4 says. Another permission, `INTERNET` and `ACCESS_BACKGROUND_LOCATION`
+   above all, another service, another type for this one or this one exported, another receiver or
+   provider, one of those above unguarded, an exported component beyond the launcher activity and
+   that receiver, or cleartext traffic is HIGH until Marc's dated word for it is quoted to you.
 7. **The builds of `android/logic` and `android/app`.** Route A of 2026-12-09 ("Kotlin is fine")
    builds and tests the Kotlin port on the box, never in an Actions job that holds a secret. `tools/install-jdk.sh`
    fetches the JDK over HTTPS only and checks its fixed SHA-256 before it unpacks anything, and the

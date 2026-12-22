@@ -1,6 +1,7 @@
 package speedtrack.app
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.hardware.Sensor
@@ -19,8 +20,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.io.File
 import speedtrack.logic.Date
+import speedtrack.logic.JourneyStore
 import speedtrack.logic.LocationAccess
+import speedtrack.logic.RouteTrack
 import speedtrack.logic.SpeedReading
 import speedtrack.logic.Speedometer
 import speedtrack.logic.StillnessDetector
@@ -33,12 +37,16 @@ import speedtrack.logic.TravelInstruments
  * platform's GPS provider, not from Google Play services, so the app needs neither. Fixes stay in
  * memory only.
  *
+ * While a path is recorded, location goes on when the app leaves the screen, with [RecordingService]
+ * and its notification, and then feeds only the path and the top speed of the day, as on iOS. The
+ * process has one monitor, [shared], which outlives the activity while that service runs, also when
+ * the user swipes the app away, so that the screen finds the path again when it comes back.
+ *
  * [askPermission] shows the system's dialog; the activity answers through [permissionAnswered].
  */
-class SpeedMonitor(
+class SpeedMonitor private constructor(
     private val context: Context,
     settings: Settings,
-    private val askPermission: () -> Unit,
 ) : LocationListener, SensorEventListener {
     val speedometer = Speedometer(store = TopSpeedStore(defaults = settings.defaults))
 
@@ -63,9 +71,20 @@ class SpeedMonitor(
     var instruments = TravelInstruments()
         private set
 
+    /**
+     * The path while tracking, which stays in memory only, as RouteTrack describes, and is written
+     * nowhere until the user saves it. Each change replaces it with a changed copy, as a change to
+     * the Swift struct does, so that the screen redraws.
+     */
+    var route by mutableStateOf(RouteTrack())
+        private set
+
+    /** Shows the system's dialog for location: the activity that is the screen sets it. */
+    var askPermission: (() -> Unit)? = null
+
     /** Gives the altitude above sea level from Android 14 on, as iOS does, and is null below. */
     private val seaLevel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-        SeaLevel(context.applicationContext)
+        SeaLevel(context)
     } else {
         null
     }
@@ -73,6 +92,7 @@ class SpeedMonitor(
     /** Counts the drops of [instruments], so that an altitude converted after one records nothing. */
     private var drops = 0
 
+    private val journeys = JourneyStore(File(context.filesDir, journeysFolder))
     private val locationManager = context.getSystemService(LocationManager::class.java)
     private val sensorManager = context.getSystemService(SensorManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
@@ -81,6 +101,7 @@ class SpeedMonitor(
     private var isFollowing = false
     private var isAsking = false
     private var answered = false
+    private var askedForNotifications = false
 
     private val tick = object : Runnable {
         override fun run() {
@@ -106,7 +127,9 @@ class SpeedMonitor(
     fun stop() {
         isOnScreen = false
         handler.removeCallbacks(tick)
-        stopFollowing()
+        // While a path is recorded, location goes on, which RecordingService allows; otherwise it
+        // ends with the screen.
+        if (route.state != RouteTrack.State.recording) stopFollowing()
         sensorManager?.unregisterListener(this)
         stillness = StillnessDetector()
         dropInstruments()
@@ -124,6 +147,64 @@ class SpeedMonitor(
         refreshAccess()
     }
 
+    fun startTracking() = changeTracking { it.start() }
+
+    fun pauseTracking() = changeTracking { it.pause() }
+
+    fun resumeTracking() = changeTracking { it.resume() }
+
+    /** Removes the path, when the user chose so at Stop, or after it was saved. */
+    fun stopTracking() = changeTracking { it.stop() }
+
+    /**
+     * Saves the path as a journey, and only then stops tracking, so a failure loses nothing. False
+     * when it could not be saved.
+     */
+    fun saveJourney(): Boolean {
+        writeJourney(route, journeys, endedAt = Date.now()) ?: return false
+        stopTracking()
+        return true
+    }
+
+    /**
+     * Whether Start asks now whether the app may show notifications: on its first tap in this run,
+     * as the app asks for location once a run, from Android 13 on, while they are not allowed.
+     */
+    fun asksForNotifications(): Boolean {
+        if (askedForNotifications) return false
+        askedForNotifications = true
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !granted(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    /**
+     * Notifications were allowed: while a path is recorded, its notification shows from now on.
+     * Android hands the dialog's answer to the activity while it is visible, so the service starts
+     * on the screen here too, as [RecordingService.start] requires.
+     */
+    fun notificationsAllowed() {
+        if (route.state == RouteTrack.State.recording) RecordingService.start(context)
+    }
+
+    private fun changeTracking(change: (RouteTrack) -> Unit) {
+        route = route.copy().also(change)
+        recordOffScreen()
+    }
+
+    /**
+     * While a path is recorded, location goes on when the app leaves the screen, by Marc's decision
+     * of 2026-12-05: the path then has no gap, and GPS keeps its signal, which on a plane takes long
+     * to find again. RecordingService keeps it meanwhile and shows its notification, as iOS shows
+     * its indicator. Paused or stopped, location ends with the screen, as it did before.
+     */
+    private fun recordOffScreen() {
+        if (route.state == RouteTrack.State.recording) {
+            RecordingService.start(context)
+        } else {
+            RecordingService.stop()
+            if (!isOnScreen) stopFollowing()
+        }
+    }
+
     private fun refreshAccess() {
         val old = access
         access = locationAccess(
@@ -138,6 +219,9 @@ class SpeedMonitor(
             dropInstruments()
             fixes++
         }
+        // Without precise fixes the path cannot go on, so it waits, paused, and location no longer
+        // goes on off screen.
+        if (access != LocationAccess.precise && route.state == RouteTrack.State.recording) pauseTracking()
         if (isOnScreen) follow()
     }
 
@@ -149,9 +233,10 @@ class SpeedMonitor(
         when (access) {
             LocationAccess.undecided -> {
                 stopFollowing()
-                if (!isAsking) {
+                val ask = askPermission
+                if (!isAsking && ask != null) {
                     isAsking = true
-                    askPermission()
+                    ask()
                 }
             }
             LocationAccess.precise -> startFollowing()
@@ -190,32 +275,43 @@ class SpeedMonitor(
             measuredAt = measuredAt,
             deviceIsStill = stillness.isStill(at = measuredAt),
         )
+        // Off screen, which happens only while a path is recorded, the speed still counts towards
+        // the top speed, and the path keeps each point's speed and altitude, by Marc's word of
+        // 2026-12-05.
         speedometer.record(reading)
         fixes++
-        recordInstruments(location, reading)
+        val latitude = location.latitude
+        val longitude = location.longitude
+        val accuracy = location.accuracy.toDouble()
+        val bearing = if (location.hasBearing()) location.bearing else null
+        val bearingAccuracy = if (location.hasBearingAccuracy()) location.bearingAccuracyDegrees else null
+        val dropsAtFix = drops
+        altitude(location) { altitude, altitudeAccuracy ->
+            if (route.state == RouteTrack.State.recording) {
+                route = route.copy().also {
+                    it.record(pathPoint(latitude, longitude, reading, altitude, altitudeAccuracy), accuracy)
+                }
+            }
+            // The instruments are for the screen only. A fix whose altitude comes back after they
+            // were dropped went with them.
+            if (isOnScreen && dropsAtFix == drops) {
+                instruments.record(instrumentSample(reading, altitude, altitudeAccuracy, bearing, bearingAccuracy))
+                fixes++
+            }
+        }
     }
 
     /**
-     * Gives the instruments the fix's course and altitude, with the time of its reading. From
-     * Android 14 on the altitude is converted to sea level first, off the main thread, so it
-     * reaches them a moment after the speed.
+     * Gives [done] the fix's altitude and its accuracy, each null where the fix lacks it. From
+     * Android 14 on the altitude is converted to sea level first, off the main thread, so it comes a
+     * moment after the speed, in the order of the fixes. Below Android 14 it is the GPS's own, above
+     * the WGS84 ellipsoid.
      */
-    private fun recordInstruments(location: Location, reading: SpeedReading) {
-        val bearing = if (location.hasBearing()) location.bearing else null
-        val bearingAccuracy = if (location.hasBearingAccuracy()) location.bearingAccuracyDegrees else null
-        fun record(altitude: Double?, altitudeAccuracy: Float?) {
-            instruments.record(instrumentSample(reading, altitude, altitudeAccuracy, bearing, bearingAccuracy))
-            fixes++
-        }
+    private fun altitude(location: Location, done: (altitude: Double?, accuracy: Float?) -> Unit) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && seaLevel != null) {
-            // A fix whose altitude comes back after the instruments were dropped went with them.
-            val dropsAtFix = drops
-            seaLevel.altitude(location) { altitude, accuracy ->
-                if (dropsAtFix == drops) record(altitude, accuracy)
-            }
+            seaLevel.altitude(location, done)
         } else {
-            // Below Android 14 the altitude is the GPS's own, above the WGS84 ellipsoid.
-            record(
+            done(
                 if (location.hasAltitude()) location.altitude else null,
                 if (location.hasVerticalAccuracy()) location.verticalAccuracyMeters else null,
             )
@@ -228,7 +324,11 @@ class SpeedMonitor(
 
     override fun onProviderEnabled(provider: String) {}
 
-    override fun onProviderDisabled(provider: String) {}
+    /**
+     * Location turned off for the whole phone. On screen the clock reads the access again every
+     * second; off screen this alone tells, so that the path pauses there too.
+     */
+    override fun onProviderDisabled(provider: String) = refreshAccess()
 
     override fun onSensorChanged(event: SensorEvent) {
         val g = SensorManager.STANDARD_GRAVITY.toDouble()
@@ -241,4 +341,15 @@ class SpeedMonitor(
     }
 
     override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) {}
+
+    companion object {
+        /** The process's one monitor. It holds the application's context, never an activity's. */
+        @SuppressLint("StaticFieldLeak")
+        private var instance: SpeedMonitor? = null
+
+        fun shared(context: Context): SpeedMonitor =
+            instance ?: SpeedMonitor(context.applicationContext, Settings(context.applicationContext)).also {
+                instance = it
+            }
+    }
 }

@@ -6,12 +6,24 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
+    <!-- Route tracking off screen, by Marc's word of 2026-12-22: RecordingService, a foreground
+         service of type location, which uses the access granted while the app is in use. The app
+         never asks for background location. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <!-- Its notification, which Android 13 and later let the user refuse. Recording works then too. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- Play offers the app only to phones that can measure a speed, as the App Store does on iOS.
          The accelerometer only corrects a low speed, so a phone without one still gets the app. -->
     <uses-feature android:name="android.hardware.location.gps" android:required="true" />
     <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false" />
 
+    <!-- The backup holds the settings and the saved journeys alone: data_extraction_rules.xml from
+         Android 12 on, backup_rules.xml before. -->
     <application
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="Speedtrack"
         android:supportsRtl="true"
@@ -27,5 +39,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <service
+            android:name=".RecordingService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
     </application>
 </manifest>

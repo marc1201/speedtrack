@@ -45,14 +45,27 @@ what you send.
 The Android app is in testing on Google Play and not yet public. It does less than the iPhone app,
 and this is all it does with data:
 
-- It uses your location only while it is on screen, from the phone's GPS, to show how fast you are
+- It uses your location while it is on screen, from the phone's GPS, to show how fast you are
   moving, which way you are going and how high you are. It does not use Google Play services for
   location.
+- While you track a route, it also uses your location when it is not on screen, until you pause or
+  stop, so that the path has no gaps, and the top speed of the day counts meanwhile too. A
+  notification shows meanwhile, if you allow the app's notifications, and it says only that a
+  journey is being recorded. The app asks only for access to location while you use it, never in
+  the background: Android lets tracking that you started in the app go on with that access.
+- The path you take while you track a route, with the speed and altitude at each of its points, is
+  held in memory only. When you stop, you choose whether to save it as a journey or to remove it.
+- A journey you save keeps that path, with the speed and altitude at each of its points, and when
+  tracking started and stopped. It stays in the app's own files on your phone, and the app sends it
+  nowhere. Those files are part of your phone's backup to Google if you have that switched on and
+  have set a screen lock, with which your phone encrypts the backup end to end. Without a screen
+  lock, the app leaves them out of that backup. When you copy your phone's data straight to a new
+  phone, they go with it.
 - To show whether your altitude and speed are rising or falling, it compares those of the last half
   minute. It holds them in memory only and drops them whenever it leaves the screen.
 - It keeps the top speed of the day with the time you reached it, and the unit you chose, in the
-  app's own settings on your phone. They are part of your phone's backup to Google, if you have
-  that switched on, and the app sends them nowhere.
+  app's own settings on your phone, and the app sends them nowhere. They go into your phone's
+  backup to Google, and to a new phone, on the same terms as saved journeys.
 - Motion data tells the app when your phone is lying still. It is not stored.
 - It has no map and no downloads, and it does not ask for permission to use the internet, so it
   cannot send anything itself. Its links to this policy, to help and to the code open in your

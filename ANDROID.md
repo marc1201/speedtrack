@@ -106,15 +106,19 @@ Route A in detail:
 The iOS promises hold. Android adds traps, each with its fix:
 
 - Permissions, checked in the merged manifest: FINE and COARSE location, INTERNET and
-  ACCESS_NETWORK_STATE. MapLibre's ACCESS_WIFI_STATE is removed. Never background location, never
-  a foreground service.
-- Updates and the sensor stop in `onStop`. No fix goes into a log or into saved state, which
-  Android keeps outside the process, so MapLibre's camera, which follows the user, is not saved
-  either. Its ambient cache, which may hold PMTiles tiles since 13.3.0†, is set to zero.
+  ACCESS_NETWORK_STATE, and, for route tracking off screen by Marc's answer to package 5 below,
+  FOREGROUND_SERVICE, FOREGROUND_SERVICE_LOCATION and POST_NOTIFICATIONS. MapLibre's
+  ACCESS_WIFI_STATE is removed. Never background location. One foreground service, of type
+  location and not exported, which runs only while a path is recorded.
+- The sensor stops in `onStop`, and location updates too unless a path is recorded. No fix goes
+  into a log or into saved state, which Android keeps outside the process, so MapLibre's camera,
+  which follows the user, is not saved either. Its ambient cache, which may hold PMTiles tiles
+  since 13.3.0†, is set to zero.
 - Backup includes only the preferences file and, by Marc's answer c) below, the saved journeys,
   in both the cloud and the device-transfer rules, plus the older format for Android 9 to 11. The
-  countries stay out: Auto Backup would otherwise take the app's files and, once they pass 25 MB
-  as one country does, back up nothing at all ([Auto Backup][backup]).
+  cloud's rules take them only where a screen lock encrypts the backup end to end. The countries
+  stay out: Auto Backup would otherwise take the app's files and, once they pass 25 MB as one
+  country does, back up nothing at all ([Auto Backup][backup]).
 - The download sends its own User-Agent, because the default names the phone's model, and
   `Accept-Encoding: identity`, because Android asks for gzip and then hides the real length
   ([HttpURLConnection][http]). No redirects, no retry. A test records the headers that go out.
@@ -224,7 +228,7 @@ ported already; what is missing is the screens and the platform. Lines are estim
 | 2 | Tabs, Settings | three tabs; unit, map; introduction, privacy, support, licences; built on 2026-12-22 without the map, which comes with 3, 4 and 7 | ~300 | – |
 | 3 | Outlines | MapLibre with the built-in overview, offline; position, zoom, font | ~600 | – |
 | 4 | OpenStreetMap | countries from `maps.1201.de`, resumed, hash-checked; network | ~450 | – |
-| 5 | Route tracking | Start, Pause, Resume, Stop; path on the map; recording off screen | ~500 | declaration |
+| 5 | Route tracking | Start, Pause, Resume, Stop; path on the map; recording off screen; built on 2026-12-22 without the path on the map, which comes with 3 and 7 | ~500 | declaration |
 | 6 | Journeys | save or remove at Stop; list; one on the map; in the phone's backup | ~400 | – |
 | 7 | Google's map | the online map, the overview drawn on top | ~300 | key, billing, cap |
 | 8 | CI tests | `android.yml`, the emulator's train and flight, videos | ~250 | one commit |
@@ -293,7 +297,7 @@ maps.google.com we use is free)". What they mean here:
 - **Package 5:** while a path is recorded, location goes on off screen through a foreground service
   of type location, which the app starts on the screen when tracking starts and which shows its
   notification, as iOS shows its indicator. The app asks for no background location: the service
-  uses the access granted while the app is in use. This replaces "never a foreground service"
+  uses the access granted while the app is in use. This replaced "never a foreground service"
   under Privacy. Play asks for a declaration of the service in the Console, which is Marc's.
 - **Package 7:** Google's map, on his condition that it costs nothing. Google's price list, last
   updated on 2026-12-16, lists the SDK's map loads as the SKU "Maps SDK", Essentials, with
