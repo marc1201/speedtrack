@@ -1,11 +1,12 @@
 # Android port: the plan
 
-Planned work since Marc's word of 2026-12-05, with his answers to decisions 1 to 7 of 2026-12-09
-and to the release questions of 2026-12-10 under "Decisions for Marc". The sections from "What the
-port is" to "Phases" are still the concept of 1 December 2026, for iOS 1.0.4; where an answer
-changes them, the answer counts. The logic in `android/logic` is built since 2026-12-10, and phase
-1 of the app in `android/app` since 2026-12-21; nothing here is a rule. † marks a fact newer than Claude's training, seen only at
-its source on 2026-12-01.
+Planned work since Marc's word of 2026-12-05, with his answers to decisions 1 to 7 of 2026-12-09,
+to the release questions of 2026-12-10 and to the work packages of 2026-12-22 under "Decisions for
+Marc". The sections from "What the port is" to "Phases" are still the concept of 1 December 2026,
+for iOS 1.0.4; where an answer changes them, the answer counts, and the work packages replace its
+phase 2. The logic in `android/logic` is built since 2026-12-10, and phase 1 of the app in
+`android/app` since 2026-12-21; nothing here is a rule. † marks a fact newer than Claude's
+training, seen only at its source on 2026-12-01.
 
 ## What the port is, and what it leaves out
 
@@ -204,12 +205,35 @@ have avoided the stored key for about 300 more lines, was not chosen.
    Built on 2026-12-21 except `android.yml` and the train test, which come next, so that the first
    bundle can reach Play's internal track first: about 650 lines of app and 140 of scripts.
 2. **Full parity:** airplane mode, both maps, downloads, licences, the flight test, videos and
-   screenshots. About 2,000 lines more, 230 of them CI. Marc: nothing.
+   screenshots. About 2,000 lines more, 230 of them CI. Marc: nothing. Replaced on 2026-12-22 by
+   the work packages below.
 3. **Hands-on, optional:** the debug ride, about 50 lines. Marc: a Firebase project and a login.
 4. **Test phone:** no code. Marc: buys one.
 5. **Play internal track:** `play.yml`, about 250 inline lines, and a build script of about 80.
    Marc: about 20 console steps over days of verification, US$25 and the upload key.
 6. **Production or F-Droid:** a few dozen lines each.
+
+## Work packages
+
+Phase 2 became these packages on 2026-12-22: what iOS has and Android lacks. The logic of each is
+ported already; what is missing is the screens and the platform. Lines are estimates of app code.
+
+| # | Package | What it brings | Lines | Marc |
+|---|---|---|---|---|
+| 1 | Instruments | compass from the course, GPS altitude above sea level, trends | ~250 | – |
+| 2 | Tabs, Settings | three tabs; unit, map; introduction, privacy, support, licences | ~300 | – |
+| 3 | Outlines | MapLibre with the built-in overview, offline; position, zoom, font | ~600 | – |
+| 4 | OpenStreetMap | countries from `maps.1201.de`, resumed, hash-checked; network | ~450 | – |
+| 5 | Route tracking | Start, Pause, Resume, Stop; path on the map; recording off screen | ~500 | declaration |
+| 6 | Journeys | save or remove at Stop; list; one on the map; in the phone's backup | ~400 | – |
+| 7 | Google's map | the online map, the overview drawn on top | ~300 | key, billing, cap |
+| 8 | CI tests | `android.yml`, the emulator's train and flight, videos | ~250 | one commit |
+| 9 | Polish | landscape, Android 9 to 13, R8, accessibility | ~200 | – |
+| 10 | Production | Data safety, declarations, listing, release | small | console, decisions |
+
+The order: version 2 of `play.yml` first, so that a test build reaches the Pixel with one commit;
+then 1 to 6, with the tests of 8 growing alongside; 7 as soon as the key exists; 9 last. Parity
+is reached after 9; 10 is Marc's decision when it is due.
 
 ## Decisions for Marc
 
@@ -263,6 +287,25 @@ Until a Maps key exists, Android builds show Outlines and OpenStreetMap only. Th
 will belong to his Google account on 1201.de. Decision 10 is done: Marc has a Pixel 8a since
 2026-12-09.
 
+On 2026-12-22 he answered the two questions of the work packages: "go for 5 and 7 (as long as the
+maps.google.com we use is free)". What they mean here:
+
+- **Package 5:** while a path is recorded, location goes on off screen through a foreground service
+  of type location, which the app starts on the screen when tracking starts and which shows its
+  notification, as iOS shows its indicator. The app asks for no background location: the service
+  uses the access granted while the app is in use. This replaces "never a foreground service"
+  under Privacy. Play asks for a declaration of the service in the Console, which is Marc's.
+- **Package 7:** Google's map, on his condition that it costs nothing. Google's price list, last
+  updated on 2026-12-16, lists the SDK's map loads as the SKU "Maps SDK", Essentials, with
+  "Unlimited" free usage and no price ([pricing][gprice]). A map ID would bill them as "Dynamic
+  Maps", free for 10,000 a month and US$7 per 1,000 above, so the app uses none; the SDK's Dynamic
+  Street View is free for 5,000 a month and US$14 per 1,000 above. Google still requires a billing
+  account on the project. It stays at no cost with a Cloud project of its own, not the one of the
+  Play login; only the Maps SDK for Android enabled; the key restricted to that API, to this app
+  and to its signing certificate; no map ID; the quota of Dynamic Street View at its lowest; and a
+  budget alert as a tripwire, because a budget caps nothing. Marc sets them, and the key as the
+  repository variable `MAPS_API_KEY`, which `play.yml` already passes to the build.
+
 The decisions as they were put on 2026-12-01:
 
 Before phase 1:
@@ -315,3 +358,4 @@ Later:
 [commit]: https://developers.google.com/android-publisher/api-ref/rest/v3/edits/commit
 [fine]: https://support.google.com/googleplay/android-developer/answer/17033915
 [verify]: https://developer.android.com/developer-verification
+[gprice]: https://developers.google.com/maps/billing-and-pricing/pricing
