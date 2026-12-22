@@ -94,10 +94,10 @@ final class CountryMapTests: XCTestCase {
     }
 
     /// The list in the app, which the map server also publishes from.
-    func testTheBundledListOffersTheSixCountries() {
+    func testTheBundledListOffersTheSevenCountries() {
         XCTAssertEqual(
             CountryMap.all.map(\.title),
-            ["Japan", "South Korea", "Portugal", "Germany", "France", "Spain"]
+            ["Japan", "South Korea", "Portugal", "Germany", "France", "Spain", "Netherlands"]
         )
     }
     #endif

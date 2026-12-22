@@ -35,6 +35,12 @@
       "bytes": 305726850,
       "sha256": "b532ff093bb5ac7fd5b837c218b6a4a10fb3d1ec633a5961aed58c856a1deccd",
       "title": "Spain"
+    },
+    {
+      "name": "nl-z12-20261222.pmtiles",
+      "bytes": 132247381,
+      "sha256": "5b2505c019bd337b58062b1e397fc30ba5732a32c5c0acdedb790e43165a877e",
+      "title": "Netherlands"
     }
   ]
 }
