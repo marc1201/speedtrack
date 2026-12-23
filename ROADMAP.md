@@ -29,6 +29,13 @@ journey, which stays on the phone (`Journey`, `JourneysView`). Open:
 
 ## Android
 
-On 2026-12-01 Marc asked for a concept of an Android port, concept only for now, and for a way to
-test it without an Android phone. `ANDROID.md` holds the concept and the decisions it needs from
-him. Nothing is built.
+On 2026-12-01 Marc asked for a concept of an Android port and for a way to test it without an
+Android phone, and on 2026-12-09 he answered its decisions, "full parity" first. `ANDROID.md` holds
+the concept, his answers and the work packages, of which 1 to 8 are built: the features of iOS, and
+the emulator's test of them in Actions. Open:
+
+- **Polish:** package 9, with landscape, Android 9 to 13, R8, accessibility, iOS's cap on text size
+  and Google's map in dark mode.
+- **Production:** package 10, with Play's Data safety form, the declarations, the listing, a
+  support page that speaks of Android as `SUPPORT.md` does of the iPhone, and the release, in Play
+  Console and by his decisions.
