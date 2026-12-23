@@ -205,7 +205,7 @@ private class OutlinesDrawing(
     /**
      * Whether outlines went to the map, and whether MapLibre took them in, which it does a moment
      * later, once it has read their GeoJSON on a thread of its own, and says as a change of their
-     * source. Only a map drawn in full after that shows them.
+     * source. Only a map that MapLibre has drawn in full after that shows them.
      */
     private var outlinesHanded = false
     private var outlinesTaken = false
@@ -221,7 +221,10 @@ private class OutlinesDrawing(
         view.addOnSourceChangedListener { id ->
             if (id == LibreStyle.outlineSource && outlinesHanded) outlinesTaken = true
         }
-        view.addOnDidFinishRenderingMapListener { fully -> if (fully && outlinesTaken) drawn() }
+        // MapLibre says that it finished rendering the map once per style only, as its first load
+        // ends, which comes before the outlines. Idle it says it is each time it has drawn the map
+        // in full with nothing left to load.
+        view.addOnDidBecomeIdleListener { if (outlinesTaken) drawn() }
         // A map that is not laid out yet has no size to fit an area to, and a new size, as when the
         // phone turns, fits it again and shows more or less of the outlines.
         view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
