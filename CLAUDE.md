@@ -116,8 +116,9 @@ project.
 - `tools/build-overview-map.py` makes the overview from pinned downloads, by hand on the VPS, and its
   docstring has the steps. `tools/fetch-map-assets.sh` fetches, pinned, the label font into
   `App/MapGlyphs/` (Noto Sans under the SIL Open Font License, all 256 glyph ranges, because MapLibre
-  stops drawing a tile while a label waits for a range it cannot load) and MapLibre's licence into
-  `App/Licences/`. Settings shows both licences and the map data's credit, and the OpenStreetMap
+  stops drawing a tile while a label waits for a range it cannot load), and MapLibre's licence and
+  ICU's into `App/Licences/`, because MapLibre's binary holds parts of ICU that its own licence does
+  not name. Settings shows these three licences and the map data's credit, and the OpenStreetMap
   map carries a visible "© OpenStreetMap", as the data's licence asks. Both credits link to
   OpenStreetMap's copyright page, which Safari opens on a tap.
 - Settings opens by introducing the app as an open source project, with a link to its code on

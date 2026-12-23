@@ -75,3 +75,4 @@ test -x "$app/Frameworks/MapLibre.framework/MapLibre"
 test "$(find "$app" -maxdepth 1 -name 'NotoSans-*.pbf' | wc -l)" -eq 256
 test -f "$app/OFL.txt"
 test -f "$app/MapLibreLicense.txt"
+test -f "$app/ICULicense.txt"

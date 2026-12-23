@@ -156,8 +156,8 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    HIGH. MapLibre Native is the iOS app's one
    third-party dependency (invariant 3); invariant 7 covers the Android builds.
    `App/OverviewMap.dat` is data from Natural Earth, in the public domain, made by
-   `tools/build-overview-map.py` from inputs pinned by SHA-256. The label font and MapLibre's
-   licence come from `tools/fetch-map-assets.sh`, also pinned by SHA-256. The country files are cut by
+   `tools/build-overview-map.py` from inputs pinned by SHA-256. The label font, MapLibre's licence
+   and ICU's come from `tools/fetch-map-assets.sh`, also pinned by SHA-256. The country files are cut by
    `tools/extract-country-map.py` from Protomaps' daily OpenStreetMap build, which is too large to
    pin by hash: its output is what is pinned, in `App/CountryMaps.json`. These tools run only by
    hand on the VPS, never in CI or on Apple's machines. Another network call, dependency or source

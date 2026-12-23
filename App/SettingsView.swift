@@ -136,8 +136,8 @@ private extension CountryMapStore.State {
     }
 }
 
-/// The licences of what the app ships besides its own code: the map data, MapLibre Native and the
-/// label font.
+/// The licences of what the app ships besides its own code: the map data, MapLibre Native with the
+/// parts of ICU that it holds, and the label font.
 private struct LicencesView: View {
     var body: some View {
         List {
@@ -151,6 +151,12 @@ private struct LicencesView: View {
                     Text(Self.mapLibre[index]).font(.caption.monospaced())
                 }
             }
+            Section("ICU") {
+                Text("MapLibre Native holds parts of ICU 61, for text that runs from right to left and for Arabic letters, under this licence.")
+                ForEach(Self.icu.indices, id: \.self) { index in
+                    Text(Self.icu[index]).font(.caption.monospaced())
+                }
+            }
             Section("Noto Sans") {
                 ForEach(Self.notoSans.indices, id: \.self) { index in
                     Text(Self.notoSans[index]).font(.caption.monospaced())
@@ -161,6 +167,7 @@ private struct LicencesView: View {
     }
 
     private static let mapLibre = paragraphs(of: "MapLibreLicense")
+    private static let icu = paragraphs(of: "ICULicense")
     private static let notoSans = paragraphs(of: "OFL")
 
     /// A licence as paragraphs, one row each: MapLibre's runs to 100 KB, far more than one view can
