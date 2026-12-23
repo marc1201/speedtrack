@@ -320,6 +320,24 @@ maps.google.com we use is free)". What they mean here:
   budget alert as a tripwire, because a budget caps nothing. Marc sets them, and the key as the
   repository variable `MAPS_API_KEY`, which `play.yml` already passes to the build.
 
+On 2026-12-23 he answered the three questions that packages 7, 3 and 4 waited for, "Yes to 1-3".
+They were put to him as: "1. May Google Play services' map library go into the Android build?
+2. May MapLibre for Android go into the Android build? 3. May Google's map keep its cache inside
+the app on the phone, as Apple's map does on the iPhone?" What they mean here:
+
+- **Google's map library:** `com.google.android.gms:play-services-maps` at an exact version from
+  Google's Maven, with the artifacts of its own group that it brings in, pinned by SHA-256. Not
+  Google's Compose wrapper `maps-compose` or its other map utilities, whose group comes from
+  Maven Central, and no other library of Google Play services: location still comes from the
+  platform's GPS provider, and the position on Google's map from the app's own fixes.
+- **MapLibre:** MapLibre Native Android as `android-sdk-opengl`, at an exact version from Maven
+  Central, with the libraries it brings in, pinned by SHA-256.
+- **The map's cache:** the Maps SDK keeps what it loaded in the app's own storage on the phone,
+  which the backup rules leave out, as iOS may cache Apple's map. The app itself stores nothing
+  from Google's map.
+
+The order: 7, then 3, then 4, each with its tests in the emulator.
+
 The decisions as they were put on 2026-12-01:
 
 Before phase 1:
