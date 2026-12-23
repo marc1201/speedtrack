@@ -153,7 +153,7 @@ This checkout lives on a Linux VPS, where nothing Apple compiles. GitHub Actions
 Read the Swift carefully before pushing: each push is one compile and takes minutes. Bundle
 several changes into one push. `ci/local-check.sh` runs on the box in about five minutes, capped
 at 3G, on vmi3829000 only: the Android app's build does not fit 2G, and the shared rules allow more
-than 2G there alone, up to 6G. On another box it cannot run whole:
+than 2G there alone, up to 12G since 2026-12-22. On another box it cannot run whole:
 
 ```
 systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 -- ci/local-check.sh
@@ -164,14 +164,16 @@ tests of the pure logic, then it runs the Kotlin tests of `android/logic` with t
 `tools/install-jdk.sh` pins, then the Android app's unit tests, its release bundle, lint and the APK
 of its emulator test with the SDK that `tools/install-android-sdk.sh` pins. It runs one at a time on
 the box by itself: a second run waits for the lock that the first holds in `~/.cache`. It cannot see
-SwiftUI, CoreLocation or CoreMotion, so Actions stays the compiler that counts for iOS. Actions does
-not build the Android app or run the Kotlin tests on a push until Marc commits the draft
-`android/android.yml` as `.github/workflows/android.yml`, which runs `ci/android-build-test.sh`:
-those tests, the debug APK and the emulator test of `android/app/src/androidTest`, which the box,
-having no KVM, cannot run. Until then this is their only run: a push that changes anything under
-`App/`, `Tests/`, `spec/` or `android/`, or `ci/local-check.sh`, `ci/android-gradle.sh`,
-`tools/install-jdk.sh` or `tools/install-android-sdk.sh`, needs a green run of it on the tree that
-is pushed, made after the last change to those paths.
+SwiftUI, CoreLocation or CoreMotion, so Actions stays the compiler that counts for iOS. Since Marc
+committed it on 2026-12-23 (195734a), `.github/workflows/android.yml` runs
+`ci/android-build-test.sh` on every push to main: those tests, the debug APK and the emulator test
+of `android/app/src/androidTest`, in Google's emulator with an Android 16 system image, which the
+box, having no KVM, cannot run. A change to it is drafted as `android/android.yml` and goes the way
+that a change to `play.yml` goes, below. Actions runs only after a push, so this check stays the one
+before it: a push that changes anything under `App/`, `Tests/`, `spec/` or `android/`, or
+`ci/local-check.sh`, `ci/android-gradle.sh`, `tools/install-jdk.sh` or
+`tools/install-android-sdk.sh`, needs a green run of it on the tree that is pushed, made after the
+last change to those paths.
 
 Keep logic in `ci/*.sh`, because a workflow file cannot be pushed from here. The one exception is a
 job that holds a credential, whose steps stay inline in the workflow file.
@@ -280,14 +282,15 @@ credential.
 
 - **The Android app:** by Marc's decision of 2026-12-10 it reaches Play's internal testing track
   through the three jobs of `.github/workflows/play.yml`, under the shared rules' Android row, which
-  this file does not repeat. Marc committed its first reviewed text on 2026-12-20 (634c6f3). A
-  change to it is drafted as `android/play.yml`. He pastes the draft into GitHub's web editor from
-  a link pinned to the draft's commit, which the 1201-assistant session gives him, never from a
-  session's chat, as for `store.yml`; that session matches his commit against the text it
-  reviewed, and the push after that removes the draft. A test build is a commit of its own that
-  writes one line to `android/play-internal`, the 40-hex commit to build, once that commit's gates
-  are green, pushed from a window; no other commit changes that file. The upload key, Google's side
-  and the repository's variables, secrets and environments are Marc's alone.
+  this file does not repeat. Marc committed its first reviewed text on 2026-12-20 (634c6f3), and
+  version 2, whose `upload` puts the signed bundle on the track, on 2026-12-23 (f487eab). A change
+  to it is drafted as `android/play.yml`. He pastes the draft into GitHub's web editor from a link
+  pinned to the draft's commit, which the 1201-assistant session gives him, never from a session's
+  chat, as for `store.yml`; that session matches his commit against the text it reviewed, and the
+  push after that removes the draft. A test build is a commit of its own that writes one line to
+  `android/play-internal`, the 40-hex commit to build, once that commit's gates are green, pushed
+  from a window; no other commit changes that file. The upload key, Google's side and the
+  repository's variables, secrets and environments are Marc's alone.
 
 ## How we develop here
 

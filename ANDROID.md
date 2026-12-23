@@ -154,6 +154,7 @@ repository. The beginning needs no phone, no account, no credential and no money
    artifact `emulator-test`, also when a test fails. The 1201-assistant session reviews it and
    prints it for Marc.
 3. **Marc, once, about 5 minutes:** commits it. Expected: the next push shows a job `android`.
+   Done on 2026-12-23 (195734a), after the 1201-assistant session's review.
 4. **Every push:** the JVM tests, a debug APK and the APK of the emulator test, then a headless
    emulator: Android 16 without Google's apps, x86_64, software GPU, which
    `tools/install-android-sdk.sh --emulator` installs, pinned. The test, `EmulatorTest` in
@@ -257,11 +258,12 @@ ported already; what is missing is the screens and the platform. Lines are estim
 | 5 | Route tracking | Start, Pause, Resume, Stop; path on the map; recording off screen; built on 2026-12-22, and the path on Google's map with 7 on 2026-12-23 | ~500 | declaration |
 | 6 | Journeys | list, newest first; a page for each; delete after a question; one on the map; built on 2026-12-22, and its map with 7 on 2026-12-23 | ~400 | – |
 | 7 | Google's map | the online map, the overview drawn on top; built on 2026-12-23, shown only where the build has the key and the phone Google Play services | ~300 | key, billing, cap |
-| 8 | CI tests | `android.yml`, the emulator's train, flight and route tracking, videos; drafted on 2026-12-22 as `android/android.yml`, which waits for Marc's commit | ~250 | one commit |
+| 8 | CI tests | `android.yml`, the emulator's train, flight and route tracking, videos; drafted on 2026-12-22, committed by Marc on 2026-12-23 (195734a) | ~250 | one commit |
 | 9 | Polish | landscape, Android 9 to 13, R8, accessibility, iOS's cap on text size, Google's map in dark mode | ~200 | – |
 | 10 | Production | Data safety, declarations, listing, release | small | console, decisions |
 
-The order: version 2 of `play.yml` first, so that a test build reaches the Pixel with one commit;
+The order: version 2 of `play.yml` first, so that a test build reaches the Pixel with one commit
+(committed by Marc on 2026-12-23, f487eab);
 then 1 to 6, with the tests of 8 growing alongside; 7 as soon as the key exists; 9 last. Parity
 is reached after 9; 10 is Marc's decision when it is due.
 

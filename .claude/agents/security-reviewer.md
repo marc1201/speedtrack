@@ -204,13 +204,13 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    unguarded, an exported component beyond the launcher activity and that receiver, or cleartext
    traffic is HIGH until Marc's dated word for it is quoted to you.
 7. **The builds of `android/logic` and `android/app`.** Route A of 2026-12-09 ("Kotlin is fine")
-   builds and tests the Kotlin port on the box, never in an Actions job that holds a secret. Once
-   Marc has committed the draft `android/android.yml`, `.github/workflows/android.yml` builds and
-   tests them on every push to main as well, in a job that runs `ci/android-build-test.sh` with
-   `contents: read` alone. HIGH, in that file or its draft: a secret, an environment, `id-token` or
-   another permission; an action other than GitHub's own `checkout`, with `persist-credentials:
-   false`, and `upload-artifact`, or one not pinned by commit hash; a cache; and a `${{ }}`
-   expression inside a `run:` script. `tools/install-jdk.sh`
+   builds and tests the Kotlin port on the box, never in an Actions job that holds a secret. Since
+   Marc committed it on 2026-12-23, `.github/workflows/android.yml` builds and tests them on every
+   push to main as well, in a job that runs `ci/android-build-test.sh` with `contents: read` alone;
+   a change to it is drafted as `android/android.yml`. HIGH, in that file or its draft: a secret,
+   an environment, `id-token` or another permission; an action other than GitHub's own
+   `checkout`, with `persist-credentials: false`, and `upload-artifact`, or one not pinned by
+   commit hash; a cache; and a `${{ }}` expression inside a `run:` script. `tools/install-jdk.sh`
    fetches the JDK over HTTPS only and checks its fixed SHA-256 before it unpacks anything, and the
    Gradle wrapper checks `distributionSha256Sum` in
    `android/logic/gradle/wrapper/gradle-wrapper.properties`. These two hashes, and the SHA-256 of
@@ -251,10 +251,14 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    unpacked, with every entry inside the one directory it should hold. Its option `--emulator`,
    which only `ci/android-build-test.sh` gives and only where `/dev/kvm` opens, so never on the box,
    adds platform-tools, the emulator and one system image, Android 16 for x86_64 without Google's
-   apps, under the same checks. `android.builder.sdkDownload=false` in
-   `android/app/gradle.properties` keeps the build from fetching a package itself. Google publishes
-   only a SHA-1 of each archive, in `https://dl.google.com/android/repository/repository2-3.xml`,
-   and of a system image in
+   apps, under the same checks. Unlike the rest of the SDK these run as programs, not as inputs of
+   a build: the job boots Google's emulator with that image and runs the app and its test in it,
+   in a job that holds nothing. That Marc's word of 2026-12-21 on the SDK from dl.google.com covers
+   them is the 1201-assistant session's reading of 2026-12-23, not a word of his: it put that
+   reading to him with the steps of his commit of `android.yml`, and he committed the file after it.
+   `android.builder.sdkDownload=false` in `android/app/gradle.properties` keeps the build from
+   fetching a package itself. Google publishes only a SHA-1 of each archive, in
+   `https://dl.google.com/android/repository/repository2-3.xml`, and of a system image in
    `https://dl.google.com/android/repository/sys-img/android/sys-img2-3.xml`. To compare a changed
    pin, download the file that lists the archive and the archive into an empty directory of their
    own, check the archive's SHA-1 against that file and its SHA-256 against the pin, and unpack
@@ -276,8 +280,8 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
 8. **The Android app's route to Play.** By Marc's decision of 2026-12-10, in the shared rules'
    Android row and its bullet on `play.yml`, the Android app reaches Play's internal testing track
    through the jobs `build`, `sign` and `upload` of `.github/workflows/play.yml`, which he committed
-   on 2026-12-20; a change to it is drafted as `android/play.yml` until he has committed it. The
-   1201-assistant session reviews every change to
+   on 2026-12-20, and version 2 on 2026-12-23; a change to it is drafted as `android/play.yml`
+   until he has committed it. The 1201-assistant session reviews every change to
    that file and matches the hash of his commit; a file on main without that match is a reason to
    tell him to take the key out of `play-sign` and switch the provider off. The one secret it may
    hold is `secrets.PLAY_UPLOAD_KEY` of the environment `play-sign`, in the step Sign of `sign`
