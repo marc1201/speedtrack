@@ -27,6 +27,16 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 // app has no fragment and MainActivity is no FragmentActivity. So fragment is pinned at 1.8.9
 // (2025-08-13), the newest whose dependencies the app already has at the same version or newer,
 // so that it changes no other library: 1.9 would raise androidx.tracing to 2.0.0 for the whole app.
+//
+// Outlines, work package 3, by the same "Yes to 1-3", to "2. May MapLibre for Android go into the
+// Android build?": MapLibre Native Android as android-sdk-opengl 13.8.0 (2026-11-25), from Maven
+// Central, the newest stable release that is a week old, since 13.8.1 came out on 2026-12-22. Its
+// 64-bit native libraries are 16 KB aligned, which ci/check-native-alignment.py checks in the
+// bundle. The default android-sdk renders with Vulkan alone and declares it required. It brings in
+// MapLibre's geojson, turf and gestures libraries, OkHttp, Okio, Gson, Timber and Kotlin's
+// coroutines from Maven Central, and AndroidX from Google's Maven, and it raises Kotlin's
+// coroutines from 1.9.0 to 1.10.2 for the whole app. No plugin or annotation library of MapLibre's
+// comes in.
 
 plugins {
     id("com.android.application") version "9.4.1"
@@ -74,6 +84,14 @@ android {
             // would need rules for what Compose and the logic keep; phase 2 can turn it on.
             isMinifyEnabled = false
         }
+        debug {
+            // MapLibre's native code for phones, arm64-v8a, and for the emulator, x86_64, alone, in
+            // the debug APK and the emulator test's, as ANDROID.md plans. The release bundle keeps
+            // every ABI that MapLibre ships, and Play gives each phone the one it needs.
+            ndk {
+                abiFilters += listOf("arm64-v8a", "x86_64")
+            }
+        }
     }
 
     buildFeatures {
@@ -100,13 +118,16 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("com.google.android.gms:play-services-maps:20.1.0")
     implementation("androidx.fragment:fragment:1.8.9")
+    implementation("org.maplibre.gl:android-sdk-opengl:13.8.0")
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.5.0")
 }
 
 /**
  * The assets that the app takes from outside src/main/assets at build time, each from its one
  * source: App/OverviewMap.dat, the built-in overview that both apps draw on the online map
- * without internet, and the open source notices that the AARs of Google Play services carry.
+ * without internet and as the Outlines map; App/MapGlyphs, the label font of Outlines with its
+ * licence, which MapLibre reads as asset://MapGlyphs/; and the open source notices that the AARs
+ * of Google Play services carry.
  * Each such AAR holds third_party_licenses.txt, the notices one after another, each under a line
  * with its name, and third_party_licenses.json, which says where each starts and how long it is.
  * They come from the AARs that the build resolved and checked against
@@ -117,6 +138,10 @@ abstract class SharedAssets : DefaultTask() {
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val overview: RegularFileProperty
+
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val glyphs: DirectoryProperty
 
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.NAME_ONLY)
@@ -131,6 +156,7 @@ abstract class SharedAssets : DefaultTask() {
         folder.deleteRecursively()
         File(folder, "licences").mkdirs()
         overview.get().asFile.copyTo(File(folder, "OverviewMap.dat"))
+        glyphs.get().asFile.copyRecursively(File(folder, "MapGlyphs"))
         File(folder, "licences/play-services.txt").writeText(notices(playServices.files.sortedBy { it.name }))
     }
 
@@ -170,6 +196,7 @@ androidComponents {
     onVariants { variant ->
         val assets = tasks.register<SharedAssets>("${variant.name}SharedAssets") {
             overview = layout.projectDirectory.file("../../App/OverviewMap.dat")
+            glyphs = layout.projectDirectory.dir("../../App/MapGlyphs")
             // The AARs themselves, as Gradle fetched and checked them for this variant.
             playServices.from(
                 variant.runtimeConfiguration.incoming.artifactView {

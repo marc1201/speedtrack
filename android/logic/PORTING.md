@@ -184,10 +184,10 @@ flock -w 900 ~/.cache/speedtrack-heavy.lock systemd-run --user --scope -q -p Mem
   also installs platform-tools, the emulator and an Android 16 system image, about 1.2 GB, for the
   emulator test of `ci/android-build-test.sh`, which asks for them only where KVM is, so never on
   the box. The app's own `gradle/verification-metadata.xml` holds the SHA-256 of every artifact that
-  it and this build fetch, 630 files of 381 components on 2026-12-23, and is written the same way.
-  With the box's Gradle home it needs 3G, as in `ci/local-check.sh`, which runs it; with an empty
-  one, as below, it peaked at 3.9G on 2026-12-22 and needs 5G. The shared rules allow more than 2G
-  on vmi3829000 only:
+  it and this build fetch, 664 files of 403 components on 2026-12-23, with MapLibre, and is written
+  the same way. With the box's Gradle home it needs 3G, as in `ci/local-check.sh`, which runs it;
+  with an empty one, as below, it peaked at 3.9G on 2026-12-22 and needs 5G. The shared rules allow
+  more than 2G on vmi3829000 only:
 
 ```
 flock -w 900 ~/.cache/speedtrack-heavy.lock systemd-run --user --scope -q -p MemoryMax=5G -p MemorySwapMax=0 -- env GRADLE_USER_HOME="$(mktemp -d)" JAVA_HOME="$(tools/install-jdk.sh --path)" ANDROID_HOME="$(tools/install-android-sdk.sh --path)" android/logic/gradlew -p android/app --no-daemon --console=plain --write-verification-metadata sha256 testDebugUnitTest bundleRelease lintRelease
@@ -221,7 +221,12 @@ flock -w 900 ~/.cache/speedtrack-heavy.lock systemd-run --user --scope -q -p Mem
   versions that Google Play services asks for, as `android/app/build.gradle.kts` says why. From
   Google's Maven for them: com.google.android.gms, the group of Google Play services, for
   play-services-maps and the three libraries of its group that it brings in, and androidx.fragment,
-  androidx.loader and androidx.viewpager.
+  androidx.loader and androidx.viewpager. By the same "Yes to 1-3", the app declares MapLibre Native
+  Android, `org.maplibre.gl:android-sdk-opengl`, for the Outlines map. From Maven Central for it:
+  org.maplibre.gl, for it and MapLibre's GeoJSON, Turf and gestures libraries, com.squareup.okhttp3,
+  com.squareup.okio and com.jakewharton.timber. Its other new artifacts are of groups already here:
+  other versions of Gson, of Kotlin's standard library and coroutines and of JetBrains'
+  annotations, and from Google's Maven androidx.annotation 1.8.2.
 - A newer Gradle: run the wrapper task with `--gradle-version`, `--distribution-type bin` and
   `--gradle-distribution-sha256-sum` from gradle.org, then once more, because the first run keeps
   the old `gradle-wrapper.jar`. Delete `gradlew.bat`, compare `gradle-wrapper.jar` with the

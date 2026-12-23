@@ -41,24 +41,30 @@ import speedtrack.logic.SpeedUnit
 
 /**
  * The third tab, as App/SettingsView.swift: what the app is, the unit, the map, and the links that
- * App Review asks of the iOS app too, with the Licences page. The map's section, between the unit
- * and the links, where iOS has it, names Google's map alone: the choice of map and the countries
- * for OpenStreetMap come with work packages 3 and 4 of ANDROID.md.
+ * App Review asks of the iOS app too, with the Licences page. The countries for OpenStreetMap come
+ * with work package 4 of ANDROID.md.
  */
 @Composable
-fun SettingsTab(unit: SpeedUnit, choose: (SpeedUnit) -> Unit) {
+fun SettingsTab(unit: SpeedUnit, chooseUnit: (SpeedUnit) -> Unit, map: MapChoice, chooseMap: (MapChoice) -> Unit) {
     var showsLicences by rememberSaveable { mutableStateOf(false) }
     // Kept here, so that Settings is where it was when the page closes, as on iOS.
     val scroll = rememberScrollState()
     if (showsLicences) {
         LicencesPage(back = { showsLicences = false })
     } else {
-        SettingsScreen(unit, choose, scroll, openLicences = { showsLicences = true })
+        SettingsScreen(unit, chooseUnit, map, chooseMap, scroll, openLicences = { showsLicences = true })
     }
 }
 
 @Composable
-private fun SettingsScreen(unit: SpeedUnit, choose: (SpeedUnit) -> Unit, scroll: ScrollState, openLicences: () -> Unit) {
+private fun SettingsScreen(
+    unit: SpeedUnit,
+    chooseUnit: (SpeedUnit) -> Unit,
+    map: MapChoice,
+    chooseMap: (MapChoice) -> Unit,
+    scroll: ScrollState,
+    openLicences: () -> Unit,
+) {
     val context = LocalContext.current
     Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
         TabTitle("Settings")
@@ -81,24 +87,22 @@ private fun SettingsScreen(unit: SpeedUnit, choose: (SpeedUnit) -> Unit, scroll:
                 "altitude and speed are rising or falling. All of it comes from GPS, which on most phones keeps " +
                 "working in airplane mode. With mph or min/mi the altitude is in feet.",
         ) {
-            UnitChoice(unit, choose)
+            Choice(SpeedUnit.allCases, unit, { it.title }, chooseUnit)
         }
-        // iOS's explanation of Apple's map, for Google's, and the notice that 3.2.2 of the Google
-        // Maps Platform EEA Terms of Service, which a billing address in Portugal makes the ones that
-        // apply, asks of an app with Google's map, as the global terms do: that it has Google Maps
-        // features and content, and that Google's two pages, linked here, govern their use. The app
-        // has no terms of service of its own, so the notice stands here and in PRIVACY.md.
+        // iOS's choice of map, with Google's where iOS has Apple's, and under it the chosen map's
+        // explanation.
+        SettingsSection(header = "Map", footer = map.explanation) {
+            Choice(MapChoice.entries, map, { it.title }, chooseMap)
+        }
+        // The notice that 3.2.2 of the Google Maps Platform EEA Terms of Service, which a billing
+        // address in Portugal makes the ones that apply, asks of an app with Google's map, as the
+        // global terms do: that it has Google Maps features and content, and that Google's two
+        // pages, linked here, govern their use. The app has no terms of service of its own, so the
+        // notice stands here, whichever map is chosen, and in PRIVACY.md.
         SettingsSection(
-            header = "Map",
-            footer = "Google's map, loaded over the internet. Without internet the app draws its built-in outlines " +
-                "on it. This app includes Google Maps features and content, whose use is subject to the Google " +
-                "Maps End User Additional Terms of Service and the Google Privacy Policy.",
+            footer = "This app includes Google Maps features and content, whose use is subject to the Google Maps " +
+                "End User Additional Terms of Service and the Google Privacy Policy.",
         ) {
-            Text(
-                "Google Maps",
-                Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                style = MaterialTheme.typography.bodyLarge,
-            )
             LinkRow("Google Maps End User Additional Terms of Service") { context.openInBrowser(GooglePage.mapsTerms) }
             LinkRow("Google Privacy Policy") { context.openInBrowser(GooglePage.privacyPolicy) }
         }
@@ -155,21 +159,23 @@ private fun LinkRow(text: String, open: () -> Unit) {
     )
 }
 
-/** The units, one to choose, as iOS's picker offers them. */
+/**
+ * The [options], of which one is [chosen], as iOS's inline picker offers the units and the maps.
+ */
 @Composable
-private fun UnitChoice(unit: SpeedUnit, choose: (SpeedUnit) -> Unit) {
+private fun <T> Choice(options: List<T>, chosen: T, title: (T) -> String, choose: (T) -> Unit) {
     Column(Modifier.selectableGroup()) {
-        SpeedUnit.allCases.forEach { option ->
+        options.forEach { option ->
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .selectable(selected = option == unit, role = Role.RadioButton) { choose(option) }
+                    .selectable(selected = option == chosen, role = Role.RadioButton) { choose(option) }
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                RadioButton(selected = option == unit, onClick = null)
-                Text(option.title, style = MaterialTheme.typography.bodyLarge)
+                RadioButton(selected = option == chosen, onClick = null)
+                Text(title(option), style = MaterialTheme.typography.bodyLarge)
             }
         }
     }

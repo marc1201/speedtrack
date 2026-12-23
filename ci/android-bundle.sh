@@ -6,11 +6,13 @@
 # ci/android-gradle.sh sets up, so the bundle comes from the same tools on Actions as on the box,
 # and the build's dependencies are pinned by android/app/gradle/verification-metadata.xml.
 # It reads the Maps key of Google's map from MAPS_API_KEY, which play.yml sets from the repository
-# variable that Marc sets: empty or unset, the bundle has no key and shows no Google map, which is a
-# valid build, and anything else that is not a Maps key fails it. The key is no credential, because
-# every installed copy of the app carries it, but it is printed nowhere all the same: one line says
-# whether it is set, and the build alone gets it, as SPEEDTRACK_MAPS_API_KEY, for the meta-data
-# com.google.android.geo.API_KEY of the app's manifest.
+# variable that Marc sets: empty or unset, the bundle has no key and shows the built-in outlines in
+# place of Google's map, which is a valid build, and anything else that is not a Maps key fails it.
+# The key is no credential, because every installed copy of the app carries it, but it is printed
+# nowhere all the same: one line says whether it is set, and the build alone gets it, as
+# SPEEDTRACK_MAPS_API_KEY, for the meta-data com.google.android.geo.API_KEY of the app's manifest.
+# Play refuses a bundle whose 64-bit native libraries, MapLibre's, do not suit phones with 16 KB
+# memory pages, so ci/check-native-alignment.py checks the bundle before it is handed on.
 # Usage: ci/android-bundle.sh <versionCode> <file>, the file being an absolute path that does not
 # exist yet.
 set -euo pipefail
@@ -29,7 +31,7 @@ maps_key=${MAPS_API_KEY-}
 maps_key=${maps_key#"${maps_key%%[![:space:]]*}"}
 maps_key=${maps_key%"${maps_key##*[![:space:]]}"}
 if [ -z "$maps_key" ]; then
-  echo "Maps key: not set, so the bundle shows no Google map"
+  echo "Maps key: not set, so the bundle shows the built-in outlines in place of Google's map"
 elif (LC_ALL=C; [[ $maps_key =~ ^AIza[0-9A-Za-z_-]{35}$ ]]); then
   echo "Maps key: set"
 else
@@ -45,4 +47,5 @@ bundle=android/app/build/outputs/bundle/release/app-release.aab
 rm -f "$bundle"
 SPEEDTRACK_MAPS_API_KEY="$maps_key" gradlew -p android/app -Pspeedtrack.versionCode="$version_code" bundleRelease
 [ -f "$bundle" ] || { echo "the build left no $bundle" >&2; exit 1; }
+python3 -I ci/check-native-alignment.py "$bundle"
 cp "$bundle" "$out"

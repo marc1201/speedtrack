@@ -1,24 +1,12 @@
 package speedtrack.app
 
 import android.content.Context
-import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.os.Build
-import android.os.Parcelable
-import android.util.SparseArray
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -26,21 +14,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.createBitmap
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.compose.LifecycleStartEffect
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.GoogleMapOptions
@@ -61,8 +39,6 @@ import com.google.android.gms.maps.model.Polyline
 import com.google.android.gms.maps.model.PolylineOptions
 import com.google.android.gms.maps.model.RoundCap
 import kotlin.math.ceil
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import speedtrack.logic.GeoBox
 import speedtrack.logic.GeoPoint
 import speedtrack.logic.MapZoom
@@ -70,79 +46,17 @@ import speedtrack.logic.OverviewMap
 import speedtrack.logic.RouteTrack
 
 /**
- * The map under the speed and on a saved journey's page, as App/MapParts.swift's ChosenMap: for now
- * Google's map alone, by Marc's word of 2026-12-09, "Google Maps for sure.", and where that cannot
- * show, a caption that says why. Outlines and OpenStreetMap, and with them a choice in Settings,
- * come with work packages 3 and 4 of ANDROID.md. [fix] is the newest fix and [speed] its speed in
- * metres per second. Given an [area], as for a saved journey, the map shows that area, no position.
- */
-@Composable
-fun ChosenMap(
-    fix: MapFix?,
-    speed: Double?,
-    route: RouteTrack,
-    modifier: Modifier = Modifier,
-    area: GeoBox? = null,
-) {
-    val context = LocalContext.current
-    var caption by remember { mutableStateOf(noMapCaption(context)) }
-    // Google Play services can be turned off, on or updated while the app is off screen.
-    LifecycleStartEffect(context) {
-        caption = noMapCaption(context)
-        onStopOrDispose {}
-    }
-    val shown = caption
-    if (shown == null) {
-        PositionMap(fix, speed, route, area, modifier)
-    } else {
-        // At the top, clear of the tracking buttons, which sit low on the map's place.
-        Box(modifier, contentAlignment = Alignment.TopCenter) {
-            Text(
-                shown,
-                Modifier.padding(16.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-    }
-}
-
-/** Why Google's map cannot show in this build on this phone, or null where it can. */
-fun noMapCaption(context: Context): String? = noMapCaption(
-    hasKey = mapsKey(context).isNotEmpty(),
-    playServices = GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context),
-)
-
-/** The build's Maps key, from its manifest, where Google's map reads it: empty in a build without. */
-private fun mapsKey(context: Context): String {
-    val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        context.packageManager.getApplicationInfo(
-            context.packageName,
-            PackageManager.ApplicationInfoFlags.of(PackageManager.GET_META_DATA.toLong()),
-        )
-    } else {
-        @Suppress("DEPRECATION")
-        context.packageManager.getApplicationInfo(context.packageName, PackageManager.GET_META_DATA)
-    }
-    return info.metaData?.getString("com.google.android.geo.API_KEY").orEmpty()
-}
-
-/**
  * Google's map, as App/PositionMap.swift draws Apple's. It follows the position and zooms with the
  * speed, as MapZoom describes, with north up: it pans and zooms, and neither turns nor tilts.
  * Dragging or pinching it stops the following, and the button brings it back. Without internet
  * Google's map shows only what it kept, so it then zooms out to the overview's scale and the app
- * draws the built-in overview on top. Given an area, it shows that area instead.
- *
- * Nothing of it goes into the state that Android keeps outside the process when it recreates the
- * app: not its camera, not the position, not whether it follows.
+ * draws the built-in overview on top. Given an area, it shows that area instead. Its view sits in
+ * an [UnsavedFrame].
  */
 @Composable
-private fun PositionMap(fix: MapFix?, speed: Double?, route: RouteTrack, area: GeoBox?, modifier: Modifier) {
+fun PositionMap(fix: MapFix?, speed: Double?, route: RouteTrack, area: GeoBox?, modifier: Modifier) {
     val context = LocalContext.current
     val density = LocalDensity.current.density
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val connectivity = remember { Connectivity(context) }
     DisposableEffect(connectivity) {
         connectivity.start()
@@ -151,29 +65,26 @@ private fun PositionMap(fix: MapFix?, speed: Double?, route: RouteTrack, area: G
     val offline = connectivity.isOffline
     val zoom = remember { MapZoom() }
     var following by remember { mutableStateOf(area == null) }
-    var overview by remember { mutableStateOf<OverviewMap?>(null) }
+    val overview = rememberOverview()
     var drawing by remember { mutableStateOf<MapDrawing?>(null) }
-    val view = remember { UnsavedMapView(context) }
-    DisposableEffect(view, lifecycle) {
-        val forward = MapViewLifecycle(view)
-        lifecycle.addObserver(forward)
+    val view = remember { googleMapView(context) }
+    val frame = remember { UnsavedFrame(view) }
+    MapViewLifecycle(
+        view,
+        create = { view.onCreate(null) },
+        start = view::onStart,
+        resume = view::onResume,
+        pause = view::onPause,
+        stop = view::onStop,
+        destroy = view::onDestroy,
+    )
+    DisposableEffect(view) {
         // A map that comes after the view was taken down is not set up.
         var live = true
         view.getMapAsync { map ->
             if (live) drawing = MapDrawing(map, view, density, gesture = { following = false })
         }
-        onDispose {
-            live = false
-            lifecycle.removeObserver(forward)
-            forward.moveTo(Lifecycle.State.DESTROYED)
-        }
-    }
-    LaunchedEffect(Unit) {
-        // Read now, so that a lost signal does not wait for it, as on iOS: off the main thread, and
-        // once in the process, because OverviewMap.bundled keeps what it read.
-        overview = withContext(Dispatchers.IO) {
-            OverviewMap.bundled { context.assets.open("OverviewMap.dat").use { it.readBytes() } }
-        }
+        onDispose { live = false }
     }
     val map = drawing
     LaunchedEffect(map, offline, overview) { map?.showOverview(overview, offline) }
@@ -184,39 +95,21 @@ private fun PositionMap(fix: MapFix?, speed: Double?, route: RouteTrack, area: G
     }
     LaunchedEffect(map, area) { if (area != null) map?.showArea(area) }
     Box(modifier) {
-        AndroidView(factory = { view }, Modifier.fillMaxSize())
+        AndroidView(factory = { frame }, Modifier.fillMaxSize())
         // Google's logo and its notices sit in the map's bottom corners, which must stay visible.
-        if (offline) MapNote(MapCaption.offline, Modifier.align(Alignment.TopStart))
-        if (!following && area == null) {
-            FilledTonalIconButton(
-                onClick = { following = true },
-                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(44.dp),
-            ) {
-                Icon(painterResource(R.drawable.follow), contentDescription = "Follow my position")
-            }
-        }
+        MapOverlays(
+            note = if (offline) MapCaption.offline else null,
+            showsFollow = !following && area == null,
+            follow = { following = true },
+        )
     }
-}
-
-/** A short note at the top of the map, as iOS's MapCaption. */
-@Composable
-private fun MapNote(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text,
-        modifier
-            .padding(8.dp)
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f), CircleShape)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        style = MaterialTheme.typography.labelMedium,
-    )
 }
 
 /**
  * Google's MapView with no compass, toolbar or zoom buttons, which neither turns nor tilts, so that
- * north stays up, and which never saves its state or that of the views inside it, and never takes
- * one back.
+ * north stays up.
  */
-private class UnsavedMapView(context: Context) : MapView(
+private fun googleMapView(context: Context) = MapView(
     context,
     GoogleMapOptions()
         .compassEnabled(false)
@@ -224,39 +117,7 @@ private class UnsavedMapView(context: Context) : MapView(
         .zoomControlsEnabled(false)
         .rotateGesturesEnabled(false)
         .tiltGesturesEnabled(false),
-) {
-    override fun dispatchSaveInstanceState(container: SparseArray<Parcelable>) {}
-
-    override fun dispatchRestoreInstanceState(container: SparseArray<Parcelable>) {}
-}
-
-/**
- * Passes the screen's lifecycle on to a MapView, which needs it, with no saved state, and takes the
- * view down when the map leaves the screen.
- */
-private class MapViewLifecycle(private val view: MapView) : LifecycleEventObserver {
-    private var state = Lifecycle.State.INITIALIZED
-
-    override fun onStateChanged(source: LifecycleOwner, event: Lifecycle.Event) = moveTo(event.targetState)
-
-    fun moveTo(target: Lifecycle.State) {
-        while (state < target && state != Lifecycle.State.DESTROYED) {
-            state = when (state) {
-                Lifecycle.State.INITIALIZED -> Lifecycle.State.CREATED.also { view.onCreate(null) }
-                Lifecycle.State.CREATED -> Lifecycle.State.STARTED.also { view.onStart() }
-                else -> Lifecycle.State.RESUMED.also { view.onResume() }
-            }
-        }
-        while (state > target) {
-            state = when (state) {
-                Lifecycle.State.RESUMED -> Lifecycle.State.STARTED.also { view.onPause() }
-                Lifecycle.State.STARTED -> Lifecycle.State.CREATED.also { view.onStop() }
-                Lifecycle.State.CREATED -> Lifecycle.State.DESTROYED.also { view.onDestroy() }
-                else -> Lifecycle.State.DESTROYED
-            }
-        }
-    }
-}
+)
 
 /**
  * What the app draws on one of Google's maps, which it sets up as iOS's map is: the path, the
@@ -278,17 +139,11 @@ private class MapDrawing(
     private var overview: OverviewMap? = null
     private var offline = false
     private var area: GeoBox? = null
-    private var shownArea: GeoBox? = null
-
-    /** The size in pixels that [shownArea] was fitted to. */
-    private var shownSize = 0 to 0
-
-    /** Whether the user has moved the map since the area was fitted, which a new size then keeps. */
-    private var moved = false
+    private val fit = AreaFit()
     private val positionIcon by lazy { BitmapDescriptorFactory.fromBitmap(positionDot()) }
 
     init {
-        // The rest of the controls are off from the start, by UnsavedMapView's options.
+        // The rest of the controls are off from the start, by googleMapView's options.
         map.uiSettings.isMyLocationButtonEnabled = false
         map.uiSettings.isIndoorLevelPickerEnabled = false
         map.isBuildingsEnabled = false
@@ -301,7 +156,7 @@ private class MapDrawing(
         map.setOnMarkerClickListener { true }
         map.setOnCameraMoveStartedListener { reason ->
             if (reason == GoogleMap.OnCameraMoveStartedListener.REASON_GESTURE) {
-                moved = true
+                fit.moved = true
                 gesture()
             }
         }
@@ -320,19 +175,10 @@ private class MapDrawing(
         map.animateCamera(CameraUpdateFactory.newLatLngZoom(fix.position.latLng, level.toFloat()), 500, null)
     }
 
-    /**
-     * Shows [area] with a margin, as iOS shows a saved journey, once the map has a size. A new size,
-     * as when the phone turns, which the upright iPhone app never meets, fits it again, unless the
-     * user has moved the map since.
-     */
+    /** Shows [area] with a margin, as iOS shows a saved journey, when [AreaFit] says it is due. */
     fun showArea(area: GeoBox) {
         this.area = area
-        val size = view.width to view.height
-        if (size.first == 0 || size.second == 0) return
-        if (area == shownArea && (size == shownSize || moved)) return
-        shownArea = area
-        shownSize = size
-        moved = false
+        if (!fit.due(area, view.width, view.height)) return
         val region = journeyRegion(area)
         // Google's LatLng turns 180° into -180°, which would leave a region as wide as the world no
         // width at all.

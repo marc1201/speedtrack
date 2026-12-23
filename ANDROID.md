@@ -94,20 +94,39 @@ Route A in detail:
   required†, so Play would hide the app from phones without it ([artifacts][vulkan]).
 - Countries as `pmtiles://file://` from `noBackupFilesDir`, the same files and list as iOS.
   Outlines from a Kotlin `OverviewMap`, as GeoJSON. The position from the app's own fixes.
-- Glyphs ship as assets and load as `asset://`, which invariant 5 would have to accept, because
-  it asks for `file://`. Otherwise the app copies 6.2 MB at first start.
+- Glyphs ship as assets and load as `asset://`, which invariant 5 accepts since 2026-12-23 for
+  files inside the APK: the Gradle task that copies the overview copies `App/MapGlyphs` too, so no
+  copy is committed and the app copies nothing at first start.
+- Outlines, package 3, built on 2026-12-23: `android-sdk-opengl` 13.8.0 from Maven Central, the
+  newest stable release a week old, in a `TextureView`, which the map's rounded corners clip, as
+  they would not clip a `SurfaceView`, at some cost in memory and drawing. Its style is
+  `LibreStyle`'s with no country, handed over as JSON, and MapLibre counts the phone as offline
+  besides; its ambient cache is set to zero before the first map loads. North up, no compass, no
+  logo, and no (i) button, which would list the credits of the style's sources, and these name
+  none, until package 4 brings OpenStreetMap's. The camera's rest refreshes the outlines, places
+  and country names of the view with the overview's margin around it, worked out off the main
+  thread, as on iOS. Where Google's map cannot show, Outlines takes its place. A switch of tabs
+  builds it anew, as it builds Google's map, so its style is read again and the following and a
+  pan start over, where iOS keeps its map.
+- MapLibre draws with OpenGL ES 3.0, which its library does not declare. On the rare phones whose
+  GPU has only 2.0 it cannot start and stops the app, wherever Outlines shows. So the app's
+  manifest requires 3.0, which replaces the 2.0 that Google's map declares, and Play does not offer
+  the app to those phones: a default of 2026-12-23, not Marc's word, set before the first public
+  release because a requirement added later leaves those who installed the app without updates.
 - The online map is Google's, by decision 3 and package 7 below, built on 2026-12-23:
   `play-services-maps` in a `MapView` whose state is never saved, north up, with no map ID and no
   points of interest, through a JSON style, and the position drawn from the app's own fixes, never
   from Google Play services' location. Without internet it zooms out and draws the overview,
   `App/OverviewMap.dat`, which a Gradle task copies from `App/` into the assets, in iOS's colours.
-  Without the build's key, or without Google Play services ready, a caption takes the map's place
-  and says why, and the app opens no dialog of Google's. It differs from Apple's map in three ways:
+  Without the build's key, or without Google Play services ready, the Outlines map takes its
+  place, since package 3, with a note at the top that says why, and the app opens no dialog of
+  Google's. It differs from Apple's map in three ways:
   with approximate access alone it shows no position, because the GPS provider needs precise
   access; a switch of tabs builds it anew, so the following and a pan start over, which costs
   nothing without a map ID; and it stays light in dark mode, until package 9.
 - Test APKs carry arm64-v8a and x86_64 only. MapLibre 13.8.0† is 16 KB aligned, which Play requires
-  from the first upload, and CI checks it.
+  from the first upload, and CI checks it: `ci/check-native-alignment.py` reads the release bundle
+  after `ci/local-check.sh` and `ci/android-bundle.sh` build it.
 
 ## Privacy
 
@@ -119,11 +138,15 @@ The iOS promises hold. Android adds traps, each with its fix:
   ACCESS_WIFI_STATE is removed. Never background location. One foreground service, of type
   location and not exported, which runs only while a path is recorded. Google's map adds Play
   services' `GoogleApiActivity`, not exported, the meta-data of its version and of the Maps key, a
-  query for the package of Google Maps, and OpenGL ES 2 as a required feature.
+  query for the package of Google Maps, and OpenGL ES 2 as a required feature, which the app's
+  manifest raises to 3.0 for MapLibre since package 3, as Maps says. MapLibre's library adds
+  nothing to the merged manifest once its Wi-Fi permission and feature are gone.
 - The sensor stops in `onStop`, and location updates too unless a path is recorded. No fix goes
   into a log or into saved state, which Android keeps outside the process, so the map's camera,
-  which follows the user, is not saved either: Google's `MapView` saves no state. MapLibre's
-  ambient cache, which may hold PMTiles tiles since 13.3.0†, is set to zero.
+  which follows the user, is not saved either: neither map's view saves state, from a frame that
+  saves none for the views inside it. MapLibre's ambient cache, which may hold PMTiles tiles since
+  13.3.0†, is set to zero. Its empty cache database and preferences file lie in the app's own
+  files, which the backup leaves out.
 - Google's map keeps what it loaded in the app's own storage, which the backup rules leave out, by
   Marc's answer 3 of 2026-12-23. The app itself stores nothing from it.
 - Backup includes only the preferences file and, by Marc's answer c) below, the saved journeys,
@@ -136,8 +159,10 @@ The iOS promises hold. Android adds traps, each with its fix:
   ([HttpURLConnection][http]). No redirects, no retry. A test records the headers that go out.
 - `PRIVACY.md` gains Android wording when the app ships: Google's backup, end-to-end encrypted
   with a screen lock, the settings path, the headers and the permissions.
-- Invariants 3 and 5 name MapLibre as the one dependency. On Android it brings OkHttp, Okio, Gson,
-  Timber and coroutines, and Compose needs AndroidX. All are pinned; the wording is Marc's.
+- Invariants 3 and 5 name MapLibre as the iOS app's one dependency. On Android it brings OkHttp,
+  Okio, Gson, Timber, coroutines and MapLibre's own GeoJSON, Turf and gestures libraries, and
+  Compose needs AndroidX. All are pinned, and since Marc's "Yes to 1-3" of 2026-12-23 invariants 3,
+  5, 6 and 7 say so.
 
 ## Testing without an Android phone
 
@@ -170,8 +195,9 @@ repository. The beginning needs no phone, no account, no credential and no money
    plays the video of the ride. Nothing is due per build.
 
 Google's map is never drawn in CI: the debug APK has no Maps key, and the emulator has no Google
-Play services, so the test checks the caption that takes the map's place. Only a phone with both,
-such as Marc's Pixel with a build from Play, shows the map.
+Play services, so the Outlines map takes its place, and the test checks the missing key's note, "No
+key for Google's map: built-in map", and that MapLibre drew the outlines. Only a phone with both,
+such as Marc's Pixel with a build from Play, shows Google's map.
 
 The job never downloads from `maps.1201.de`, whose 10 GB a day are for users: the app has no
 downloads yet, and once package 4 brings them, their test uses a local server and a small fixture
@@ -252,8 +278,8 @@ ported already; what is missing is the screens and the platform. Lines are estim
 | # | Package | What it brings | Lines | Marc |
 |---|---|---|---|---|
 | 1 | Instruments | compass from the course, GPS altitude above sea level, trends; built on 2026-12-22 | ~250 | – |
-| 2 | Tabs, Settings | three tabs; unit, map; introduction, privacy, support, licences; built on 2026-12-22 without the map, which comes with 3, 4 and 7 | ~300 | – |
-| 3 | Outlines | MapLibre with the built-in overview, offline; position, zoom, font | ~600 | – |
+| 2 | Tabs, Settings | three tabs; unit, map; introduction, privacy, support, licences; built on 2026-12-22 without the map, and its choice of Google's map or Outlines with 3 on 2026-12-23 | ~300 | – |
+| 3 | Outlines | MapLibre with the built-in overview, offline; position, zoom, font; built on 2026-12-23, also in place of Google's map where that cannot show | ~600 | – |
 | 4 | OpenStreetMap | countries from `maps.1201.de`, resumed, hash-checked; network | ~450 | – |
 | 5 | Route tracking | Start, Pause, Resume, Stop; path on the map; recording off screen; built on 2026-12-22, and the path on Google's map with 7 on 2026-12-23 | ~500 | declaration |
 | 6 | Journeys | list, newest first; a page for each; delete after a question; one on the map; built on 2026-12-22, and its map with 7 on 2026-12-23 | ~400 | – |
@@ -317,9 +343,9 @@ here:
   all pinned by SHA-256, and the box builds and tests the app as Actions does.
 
 A build without the Maps key, which is every build but the bundle that `play.yml` makes from the
-variable, shows a caption in place of Google's map, and Outlines and OpenStreetMap once packages 3
-and 4 bring them. The Play account will belong to his Google account on 1201.de. Decision 10 is done: Marc has a Pixel 8a since
-2026-12-09.
+variable, shows the Outlines map in place of Google's map since package 3, with a note that says
+why, and offers OpenStreetMap once package 4 brings it. The Play account will belong to his Google
+account on 1201.de. Decision 10 is done: Marc has a Pixel 8a since 2026-12-09.
 
 On 2026-12-22 he answered the two questions of the work packages: "go for 5 and 7 (as long as the
 maps.google.com we use is free)". What they mean here:

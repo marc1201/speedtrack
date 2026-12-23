@@ -42,19 +42,20 @@ project.
   `android/logic/PORTING.md` says what to do then, and holds the conventions, helpers and traps.
 - `android/app` is the Android app, in Kotlin and Jetpack Compose, since 2026-12-21 at phase 1 of
   `ANDROID.md`, since 2026-12-22 with its work packages 1, 2, 5 and 6, the three tabs of iOS, and
-  since 2026-12-23 with package 7, Google's map. Speed shows the speed, its unit, the status line,
-  the top speed of the day and the instruments under them, from the logic of `android/logic`, which
-  its Gradle build includes, and below them the map, with iOS's tracking buttons on it; Journeys
-  lists the saved journeys, newest first, opens one on a page of its own, with its path on the map,
-  and deletes one, in the list or on its page, after iOS's question; Settings introduces the app,
-  chooses the unit, names the map with the notice that Google's terms ask for, and links the privacy
-  policy, the support page and the licences. Location comes from the platform's GPS provider, not
-  Google Play services, while the app is on screen, and off screen only while a path is recorded, as
-  on iOS. By Marc's word of 2026-12-22, "go for 5 and 7 (as long as the maps.google.com we use is
-  free)", the foreground service `RecordingService`, of type location, keeps it then: the app starts
-  it on the screen when tracking starts or resumes, it shows its notification, which says that a
-  journey is being recorded and nothing more, and it ends when the path pauses or stops. It uses the
-  access granted while the app is in use, never background location. The path stays in memory in the
+  since 2026-12-23 with package 7, Google's map, and package 3, the Outlines map. Speed shows the
+  speed, its unit, the status line, the top speed of the day and the instruments under them, from
+  the logic of `android/logic`, which its Gradle build includes, and below them the map, with iOS's
+  tracking buttons on it; Journeys lists the saved journeys, newest first, opens one on a page of
+  its own, with its path on the map, and deletes one, in the list or on its page, after iOS's
+  question; Settings introduces the app, chooses the unit and the map, Google's or Outlines, which
+  both tabs show, gives the notice that Google's terms ask for, and links the privacy policy, the
+  support page and the licences. Location comes from the platform's GPS provider, not Google Play
+  services, while the app is on screen, and off screen only while a path is recorded, as on iOS. By
+  Marc's word of 2026-12-22, "go for 5 and 7 (as long as the maps.google.com we use is free)", the
+  foreground service `RecordingService`, of type location, keeps it then: the app starts it on the
+  screen when tracking starts or resumes, it shows its notification, which says that a journey is
+  being recorded and nothing more, and it ends when the path pauses or stops. It uses the access
+  granted while the app is in use, never background location. The path stays in memory in the
   process's one `SpeedMonitor`, which outlives the activity while the service runs. Nothing from
   location is stored but the top speed of the day and the journeys the user saves, which the
   monitor's `JourneyLibrary`, the process's one, writes with its `JourneyStore` to `Journeys` in the
@@ -62,20 +63,31 @@ project.
   backup of the phone and onto a new phone, by his "B-d Ok" of 2026-12-10, which put saved journeys
   into Google's backup as into the iPhone's. Google's backup takes them only where the phone's
   screen lock encrypts it end to end, a default of 2026-12-22 that is not his word, so that Google
-  cannot read them. The map is Google's, by Marc's words of 2026-12-09, "Google Maps for sure.", and
-  of 2026-12-22, and by his "Yes to 1-3" of 2026-12-23, which let `play-services-maps` alone of
-  Google Play services into the build, and Google's map keep its cache in the app's own storage,
-  which the backup leaves out. The Maps SDK, which runs through Google Play services, loads the area
-  on screen from Google, so Google sees that area and the phone's address, and, by Google's account,
-  data about the phone, crash reports, a pseudonymous identifier of the SDK and the map's pans and
-  zooms, which follow the position while the map follows it, all as a controller in its own right,
-  as `PRIVACY.md` says. It needs the Maps key that `ci/android-bundle.sh` takes from `MAPS_API_KEY`
-  and checks; every other build, the emulator's included, has none, and where the key or Google Play
-  services is missing a caption takes the map's place. For the map alone the app asks for INTERNET
-  and ACCESS_NETWORK_STATE: its own code sends nothing, the position on the map comes from its own
+  cannot read them. The map is Google's unless Outlines is chosen, by Marc's words of 2026-12-09,
+  "Google Maps for sure.", and of 2026-12-22, and by his "Yes to 1-3" of 2026-12-23, which let
+  `play-services-maps` alone of Google Play services into the build, and Google's map keep its cache
+  in the app's own storage, which the backup leaves out. The Maps SDK, which runs through Google
+  Play services, loads the area on screen from Google, so Google sees that area and the phone's
+  address, and, by Google's account, data about the phone, crash reports, a pseudonymous identifier
+  of the SDK and the map's pans and zooms, which follow the position while the map follows it, all
+  as a controller in its own right, as `PRIVACY.md` says. It needs the Maps key that
+  `ci/android-bundle.sh` takes from `MAPS_API_KEY` and checks; every other build, the emulator's
+  included, has none, and where the key or Google Play services is missing the Outlines map takes
+  its place, with a note that says why. For Google's map alone the app asks for INTERNET and
+  ACCESS_NETWORK_STATE, which MapLibre's library declares too, while Outlines uses no network: its
+  own code sends nothing, the position on the map comes from its own
   fixes, never from Google Play services' location, and the network is only watched, as on iOS, to
   zoom out and draw the built-in overview, `App/OverviewMap.dat`, which the build copies into the
-  app, when there is none. Its build may download from Google's servers, by Marc's word of
+  app, when there is none. Outlines is that overview alone, drawn as on iOS by MapLibre Native, here
+  its Android library `android-sdk-opengl` 13.8.0 from Maven Central, by the same "Yes to 1-3", with
+  what it brings in: MapLibre's GeoJSON, Turf and gestures libraries, OkHttp, Okio, Gson, Timber and
+  Kotlin's coroutines. Its style is `LibreStyle`'s with no country, handed to MapLibre as JSON,
+  whose label font, `App/MapGlyphs`, the build copies into the app and MapLibre reads as `asset://`
+  files, so it names nothing on the internet; MapLibre counts the phone as offline besides, its
+  ambient cache holds nothing, and its view saves no state, uses no location of MapLibre's and has
+  no credits button until OpenStreetMap comes. The manifest removes MapLibre's ACCESS_WIFI_STATE.
+  `ci/check-native-alignment.py` checks that the release bundle's 64-bit native code suits phones
+  with 16 KB memory pages. Its build may download from Google's servers, by Marc's word of
   2026-12-21, on the box and in Actions: the Android Gradle plugin, AndroidX and Jetpack Compose,
   and since his "Yes to 1-3" `play-services-maps`, from Google's Maven, for Google's own groups
   only, and the SDK from dl.google.com through `tools/install-android-sdk.sh`, all pinned by
@@ -171,9 +183,9 @@ of `android/app/src/androidTest`, in Google's emulator with an Android 16 system
 box, having no KVM, cannot run. A change to it is drafted as `android/android.yml` and goes the way
 that a change to `play.yml` goes, below. Actions runs only after a push, so this check stays the one
 before it: a push that changes anything under `App/`, `Tests/`, `spec/` or `android/`, or
-`ci/local-check.sh`, `ci/android-gradle.sh`, `tools/install-jdk.sh` or
-`tools/install-android-sdk.sh`, needs a green run of it on the tree that is pushed, made after the
-last change to those paths.
+`ci/local-check.sh`, `ci/android-gradle.sh`, `ci/check-native-alignment.py`, `tools/install-jdk.sh`
+or `tools/install-android-sdk.sh`, needs a green run of it on the tree that is pushed, made after
+the last change to those paths.
 
 Keep logic in `ci/*.sh`, because a workflow file cannot be pushed from here. The one exception is a
 job that holds a credential, whose steps stay inline in the workflow file.

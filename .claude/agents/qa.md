@@ -13,11 +13,11 @@ fix anything. Run each command on its own, as one plain command per call, with n
 2. **Build and tests:** `gh-runs runs marc1201/speedtrack` lists a successful `ios` run for this
    exact commit, whose job is `build-test`. When the change touches anything under `App/`, whose
    files the Android build copies, `android/` or `spec/`, or `ci/android-gradle.sh`,
-   `ci/android-build-test.sh`, `tools/install-jdk.sh` or `tools/install-android-sdk.sh`, it must
-   also list a successful `android` run of that commit: report its `Kotlin tests:` and
-   `Android app tests:` lines and each ride's `passed, N checks`. A green run of another commit does
-   not count. Reading runs needs an open window; without one, report the check as NOT RUN, never as
-   PASS.
+   `ci/android-build-test.sh`, `ci/check-native-alignment.py`, `tools/install-jdk.sh` or
+   `tools/install-android-sdk.sh`, it must also list a successful `android` run of that commit:
+   report its `Kotlin tests:` and `Android app tests:` lines and each ride's `passed, N checks`. A
+   green run of another commit does not count. Reading runs needs an open window; without one,
+   report the check as NOT RUN, never as PASS.
 3. **Test count:** report how many tests ran, from the job log. `gh-runs jobs marc1201/speedtrack
    <run-id>` names each job's id, and `gh-runs log marc1201/speedtrack <job-id>` takes that id,
    never the run's, which answers 404. If the log does not show the count, say that the pass rests

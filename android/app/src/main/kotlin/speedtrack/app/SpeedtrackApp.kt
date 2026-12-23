@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,43 +45,55 @@ import androidx.compose.ui.unit.sp
 import speedtrack.logic.SpeedUnit
 
 /**
- * The three tabs, as on iOS: the speed, the saved journeys, and Settings, which holds the unit since
- * Marc's word of 2026-12-01. Location follows the activity, not the tab: it goes on while another
- * tab shows, as on iOS, and off screen only while a path is recorded.
+ * The three tabs, as on iOS: the speed, the saved journeys, and Settings, which holds the unit
+ * since Marc's word of 2026-12-01, and the map, which every map of the app shows. Location follows
+ * the activity, not the tab: it goes on while another tab shows, as on iOS, and off screen only
+ * while a path is recorded.
  */
 @Composable
 fun SpeedtrackApp(monitor: SpeedMonitor, settings: Settings) {
     val colors = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
     MaterialTheme(colorScheme = colors) {
         var unit by remember { mutableStateOf(settings.unit) }
+        var map by remember { mutableStateOf(settings.map) }
         var tab by rememberSaveable { mutableStateOf(Tab.Speed) }
         // Each tab keeps its place while another shows, such as the page open in Settings, as on iOS.
         val places = rememberSaveableStateHolder()
         // Back leads from another tab to the speed, and from there out of the app, as in Android's
         // own apps. A page open in a tab takes it first, being the inner one.
         BackHandler(enabled = tab != Tab.Speed) { tab = Tab.Speed }
-        Scaffold(
-            bottomBar = {
-                NavigationBar {
-                    Tab.entries.forEach {
-                        NavigationBarItem(
-                            selected = tab == it,
-                            onClick = { tab = it },
-                            icon = { Icon(painterResource(it.icon), contentDescription = null) },
-                            label = { Text(it.title) },
-                        )
+        CompositionLocalProvider(LocalMapChoice provides map) {
+            Scaffold(
+                bottomBar = {
+                    NavigationBar {
+                        Tab.entries.forEach {
+                            NavigationBarItem(
+                                selected = tab == it,
+                                onClick = { tab = it },
+                                icon = { Icon(painterResource(it.icon), contentDescription = null) },
+                                label = { Text(it.title) },
+                            )
+                        }
                     }
-                }
-            },
-        ) { padding ->
-            Box(Modifier.padding(padding)) {
-                places.SaveableStateProvider(tab.name) {
-                    when (tab) {
-                        Tab.Speed -> SpeedScreen(monitor, unit)
-                        Tab.Journeys -> JourneysScreen(monitor.journeys, unit)
-                        Tab.Settings -> SettingsTab(unit) {
-                            unit = it
-                            settings.unit = it
+                },
+            ) { padding ->
+                Box(Modifier.padding(padding)) {
+                    places.SaveableStateProvider(tab.name) {
+                        when (tab) {
+                            Tab.Speed -> SpeedScreen(monitor, unit)
+                            Tab.Journeys -> JourneysScreen(monitor.journeys, unit)
+                            Tab.Settings -> SettingsTab(
+                                unit,
+                                chooseUnit = {
+                                    unit = it
+                                    settings.unit = it
+                                },
+                                map,
+                                chooseMap = {
+                                    map = it
+                                    settings.map = it
+                                },
+                            )
                         }
                     }
                 }
@@ -190,10 +203,10 @@ private fun SpeedScreen(monitor: SpeedMonitor, unit: SpeedUnit) {
                 Modifier.padding(top = 8.dp),
             )
         }
-        // The map, Google's until work packages 3 and 4 of ANDROID.md add a choice, which follows
-        // the position and draws the path being tracked. The tracking buttons act on the path, so
-        // they sit on it, within the thumb's reach, as high above its bottom edge as on iOS, clear
-        // of Google's logo and notices in its bottom corners.
+        // The map chosen in Settings, which follows the position and draws the path being tracked.
+        // The tracking buttons act on the path, so they sit on it, within the thumb's reach, as
+        // high above its bottom edge as on iOS, clear of Google's logo and notices in its bottom
+        // corners.
         Box(
             Modifier
                 .weight(1f)

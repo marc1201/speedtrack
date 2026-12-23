@@ -63,6 +63,9 @@ PATH="$swift_home/bin:$bin:$PATH" \
 # their tests, which run every time, as the Swift tests above do, then the app's release bundle,
 # lint, which reads the app's code against every Android version it runs on, and the APK of the
 # emulator test, which only Actions can run, so that a change to the app that breaks it shows here.
+# Last, the bundle's 64-bit native libraries are checked for phones with 16 KB memory pages, as
+# ci/android-bundle.sh checks the one for play.yml.
 cd "$repo"
 . ci/android-gradle.sh
 jvm_tests bundleRelease lintRelease assembleDebugAndroidTest
+python3 -I ci/check-native-alignment.py android/app/build/outputs/bundle/release/app-release.aab

@@ -7,37 +7,196 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import speedtrack.logic.GeoBox
 import speedtrack.logic.GeoPoint
+import speedtrack.logic.Json
+import speedtrack.logic.LibreStyle
 import speedtrack.logic.MapZoom
 import speedtrack.logic.OverviewMap
+import speedtrack.logic.RouteTrack
 
-/** What Google's map shows and how, in Maps.kt. The tests run in android/app. */
+/** What the maps show and how, in Maps.kt. The tests run in android/app. */
 class MapsTest {
-    /** Without the build's key nothing else counts; with it, Google Play services must be ready. */
+    private val shared = File(checkNotNull(System.getProperty("speedtrack.sharedAssets")) { "build.gradle.kts names no folder" })
+
+    /**
+     * The outlines show as chosen, whatever the phone. Google's map shows only with the build's key
+     * and Google Play services ready, and otherwise the outlines show in its place, with a note
+     * that says why: without the key nothing else counts.
+     */
     @Test
-    fun theMapShowsOnlyWithTheKeyAndGooglePlayServicesReady() {
-        val answers = listOf(
-            ConnectionResult.SUCCESS,
-            ConnectionResult.SERVICE_MISSING,
-            ConnectionResult.SERVICE_VERSION_UPDATE_REQUIRED,
-            ConnectionResult.SERVICE_DISABLED,
-            ConnectionResult.SERVICE_INVALID,
-            ConnectionResult.SERVICE_UPDATING,
+    fun theChosenMapShowsWhereItCanAndTheOutlinesWhereGooglesCannot() {
+        val answers = mapOf(
+            ConnectionResult.SUCCESS to null,
+            ConnectionResult.SERVICE_MISSING to MapCaption.noPlayServices,
+            ConnectionResult.SERVICE_VERSION_UPDATE_REQUIRED to MapCaption.playServicesOld,
+            ConnectionResult.SERVICE_DISABLED to MapCaption.playServicesOff,
+            ConnectionResult.SERVICE_INVALID to MapCaption.noPlayServices,
+            ConnectionResult.SERVICE_UPDATING to MapCaption.playServicesUpdating,
+            ConnectionResult.API_UNAVAILABLE to MapCaption.noPlayServices,
         )
-        for (answer in answers) assertEquals(MapCaption.noKey, noMapCaption(hasKey = false, playServices = answer))
-        assertNull(noMapCaption(hasKey = true, playServices = ConnectionResult.SUCCESS))
-        assertEquals(MapCaption.noPlayServices, noMapCaption(hasKey = true, playServices = ConnectionResult.SERVICE_MISSING))
-        assertEquals(MapCaption.noPlayServices, noMapCaption(hasKey = true, playServices = ConnectionResult.SERVICE_INVALID))
-        assertEquals(
+        for ((answer, why) in answers) {
+            for (hasKey in listOf(true, false)) {
+                val outlines = ShownMap(MapChoice.Outlines, note = null)
+                assertEquals(outlines, shownMap(MapChoice.Outlines, hasKey = hasKey, playServices = answer))
+                val google = shownMap(MapChoice.Google, hasKey = hasKey, playServices = answer)
+                val expected = when {
+                    !hasKey -> ShownMap(MapChoice.Outlines, note = MapCaption.noKey)
+                    why == null -> ShownMap(MapChoice.Google, note = null)
+                    else -> ShownMap(MapChoice.Outlines, note = why)
+                }
+                assertEquals(expected, google, "Google's map, key $hasKey, Google Play services $answer")
+            }
+        }
+    }
+
+    /**
+     * Each note says that the built-in map shows, and no two notes are alike, nor like the state of
+     * the drawn map, as the emulator test needs.
+     */
+    @Test
+    fun eachNoteSaysWhyTheBuiltInMapShows() {
+        val notes = listOf(
+            MapCaption.offline,
+            MapCaption.noKey,
+            MapCaption.noPlayServices,
+            MapCaption.playServicesOff,
             MapCaption.playServicesOld,
-            noMapCaption(hasKey = true, playServices = ConnectionResult.SERVICE_VERSION_UPDATE_REQUIRED),
-        )
-        assertEquals(MapCaption.playServicesOff, noMapCaption(hasKey = true, playServices = ConnectionResult.SERVICE_DISABLED))
-        assertEquals(
             MapCaption.playServicesUpdating,
-            noMapCaption(hasKey = true, playServices = ConnectionResult.SERVICE_UPDATING),
         )
+        for (note in notes) assertTrue(note.endsWith(": built-in map"), note)
+        assertEquals(notes.size, notes.toSet().size)
+        assertTrue((notes + MapCaption.outlinesFailed).none { outlinesDrawn in it || it in outlinesDrawn })
+    }
+
+    /**
+     * Where MapLibre could not start, the Outlines map says so, also in place of a note that says
+     * why the built-in map shows, which would claim a map that is not there.
+     */
+    @Test
+    fun theOutlinesSayWhenTheyCouldNotStart() {
+        assertNull(outlinesNote(null, failed = false))
+        assertEquals(MapCaption.noKey, outlinesNote(MapCaption.noKey, failed = false))
+        assertEquals(MapCaption.outlinesFailed, outlinesNote(null, failed = true))
+        assertEquals(MapCaption.outlinesFailed, outlinesNote(MapCaption.noKey, failed = true))
+    }
+
+    /**
+     * The maps under iOS's raw values where they share one, and Google's map where none is stored.
+     */
+    @Test
+    fun aStoredChoiceComesBackAndGooglesMapIsTheDefault() {
+        assertEquals(listOf("google", "outlines"), MapChoice.entries.map { it.rawValue })
+        assertEquals(MapChoice.Google, MapChoice.default)
+        for (choice in MapChoice.entries) assertEquals(choice, MapChoice.of(choice.rawValue))
+        assertEquals(MapChoice.Google, MapChoice.of(null))
+        // iOS's Apple Maps, and OpenStreetMap until work package 4 offers it.
+        assertEquals(MapChoice.Google, MapChoice.of("apple"))
+        assertEquals(MapChoice.Google, MapChoice.of("openStreetMap"))
+        assertEquals(
+            "Coastlines, borders, main roads, railways and towns, built into the app. Needs no internet.",
+            MapChoice.Outlines.explanation,
+        )
+    }
+
+    /**
+     * The style that MapLibre gets is LibreStyle's with no country, whose font is the app's glyph
+     * files inside the APK, and it names no address on the internet, anywhere.
+     */
+    @Test
+    fun theOutlinesStyleNamesNothingOnTheInternet() {
+        val text = outlinesStyle()
+        assertFalse(Regex("(?i)https?:").containsMatchIn(text), text)
+        val style = checkNotNull(Json.asObject(Json.parse(text)))
+        assertEquals("asset://MapGlyphs/NotoSans-{range}.pbf", style["glyphs"])
+        val sources = checkNotNull(Json.asObject(style["sources"]))
+        assertEquals(
+            listOf(
+                LibreStyle.outlineSource,
+                LibreStyle.outlinePlaceSource,
+                LibreStyle.outlineCountrySource,
+                LibreStyle.positionSource,
+                LibreStyle.routeSource,
+            ),
+            sources.keys.toList(),
+        )
+        for (source in sources.values) assertEquals("geojson", checkNotNull(Json.asObject(source))["type"])
+        assertEquals(setOf("version", "glyphs", "sources", "layers"), style.keys)
+    }
+
+    /**
+     * The glyphs in the app are App/MapGlyphs itself, all 256 ranges with their licence, which the
+     * build copies under the name of the style's glyph URL: no copy is committed.
+     */
+    @Test
+    fun theGlyphsAreTheFilesOfTheIosApp() {
+        val ios = File("../../App/MapGlyphs").listFiles().orEmpty().sortedBy { it.name }
+        val copied = File(shared, "MapGlyphs").listFiles().orEmpty().sortedBy { it.name }
+        assertEquals(257, ios.size)
+        assertEquals(ios.map { it.name }, copied.map { it.name })
+        for ((original, copy) in ios.zip(copied)) assertContentEquals(original.readBytes(), copy.readBytes(), copy.name)
+        for (range in 0 until 256) assertTrue(File(shared, "MapGlyphs/NotoSans-${range * 256}-${range * 256 + 255}.pbf").isFile)
+        assertFalse(File("src/main/assets/MapGlyphs").exists())
+    }
+
+    /**
+     * The position, the path and the outlines as GeoJSON, longitude first, with what the style
+     * reads.
+     */
+    @Test
+    fun theMapsSourcesHoldTheAppsOwnData() {
+        val fix = MapFix(GeoPoint(latitude = 50.5, longitude = 7.25), accuracy = 5.0)
+        assertEquals(
+            """{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point",""" +
+                """"coordinates":[7.25,50.5]},"properties":{}}]}""",
+            positionFeatures(fix),
+        )
+        assertEquals("""{"type":"FeatureCollection","features":[]}""", positionFeatures(null))
+        // Of a stretch of one point there is no line to draw.
+        val route = recordedRoute()
+        val lone = RouteTrack(finished = route.segments + listOf(listOf(stepPoint(9))))
+        val lines = checkNotNull(Json.asArray(checkNotNull(Json.asObject(Json.parse(routeFeatures(lone))))["features"]))
+        assertEquals(2, lines.size)
+        val first = checkNotNull(Json.asObject(checkNotNull(Json.asObject(lines[0]))["geometry"]))
+        assertEquals("LineString", first["type"])
+        assertEquals(listOf(listOf(0.0, 0.0), listOf(0.0, 0.001)), first["coordinates"])
+        val overview = OverviewMap.bundled { File("../../App/OverviewMap.dat").readBytes() }
+        val box = GeoBox(south = 49.0, north = 52.0, west = 5.0, east = 10.0)
+        val shown = outlineFeatures(overview, box, zoom = 6.0)
+        // Every line, as iOS takes them, with no limit to their number.
+        val kinds = featureProperties(shown.lines).map { it["kind"] }
+        assertEquals(overview.lines(`in` = box, limit = Int.MAX_VALUE).map { it.kind.rawValue.toLong() }, kinds)
+        val places = featureProperties(shown.places).map { it["name"] }
+        assertEquals(overview.places(`in` = box, limit = OverviewMap.placeLimit).map { it.name }, places)
+        val world = GeoBox(south = -80.0, north = 80.0, west = -180.0, east = 180.0)
+        val countries = featureProperties(outlineFeatures(overview, world, zoom = 2.0).countries)
+        assertEquals(overview.countryNames(`in` = world, zoom = 2.0).map { it.name }, countries.map { it["name"] })
+        assertEquals(countries.indices.map { it.toLong() }, countries.map { it["order"] })
+        assertTrue(countries.isNotEmpty())
+    }
+
+    private fun featureProperties(collection: String): List<Map<String, Any?>> =
+        checkNotNull(Json.asArray(checkNotNull(Json.asObject(Json.parse(collection)))["features"])).map {
+            checkNotNull(Json.asObject(checkNotNull(Json.asObject(it))["properties"]))
+        }
+
+    /**
+     * A saved journey's area is fitted once the map has a size, and again for a new size, unless
+     * the user has moved the map since; a new area is always fitted.
+     */
+    @Test
+    fun aJourneysAreaIsFittedAgainForANewSizeUnlessTheMapWasMoved() {
+        val fit = AreaFit()
+        val area = GeoBox(south = 50.0, north = 51.0, west = 7.0, east = 9.0)
+        assertFalse(fit.due(area, width = 0, height = 600))
+        assertTrue(fit.due(area, width = 400, height = 600))
+        assertFalse(fit.due(area, width = 400, height = 600))
+        assertTrue(fit.due(area, width = 600, height = 400))
+        fit.moved = true
+        assertFalse(fit.due(area, width = 400, height = 600))
+        assertTrue(fit.due(GeoBox(south = 40.0, north = 41.0, west = 7.0, east = 9.0), width = 400, height = 600))
+        assertFalse(fit.moved)
     }
 
     /** Google's world is 256 dp wide at zoom 0, half of MapLibre's, so the equator fills a view as wide. */
@@ -115,7 +274,6 @@ class MapsTest {
     /** The overview in the app is App/OverviewMap.dat itself, which the build copies: no copy is committed. */
     @Test
     fun theOverviewIsTheFileOfTheIosApp() {
-        val shared = File(checkNotNull(System.getProperty("speedtrack.sharedAssets")) { "build.gradle.kts names no folder" })
         assertContentEquals(File("../../App/OverviewMap.dat").readBytes(), File(shared, "OverviewMap.dat").readBytes())
         assertFalse(File("src/main/assets/OverviewMap.dat").exists())
     }

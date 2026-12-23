@@ -73,7 +73,9 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    `https://github.com/maplibre/maplibre-gl-native-distribution`: a binary package with no build
    plugin, at an exact version, pinned by revision in the committed `Package.resolved`, which every
    `xcodebuild` in `ci/` resolves with `-disableAutomaticPackageResolution`. Another package, a
-   version range, another URL for it, or a pin that does not match its version is HIGH.
+   version range, another URL for it, or a pin that does not match its version is HIGH. The Android
+   app's MapLibre Native is no package of the Xcode project: it is a Gradle library from Maven
+   Central, by Marc's "Yes to 1-3" of 2026-12-23, under invariants 5 and 7.
 4. **Location privacy.** Location is used while the app is on screen, and off screen only while
    route tracking records a path, by Marc's decision of 2026-12-05: the background mode `location`
    exists for that alone. `SpeedMonitor` allows background updates only while `RouteTrack` records,
@@ -122,20 +124,21 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    saved instance state and logs included; a backup rule that lets anything else in; and one that
    lets them into Google's backup without that encryption, until Marc's dated word for it is
    quoted to you.
-   Since 2026-12-23 the Android app's map is Google's, by Marc's "Yes to 1-3" of that day, which
-   answered "1. May Google Play services' map library go into the Android build?" and "3. May
-   Google's map keep its cache inside the app on the phone, as Apple's map does on the iPhone?": the
-   Maps SDK loads the area on screen from Google's servers, through Google Play services on the
-   phone, so Google sees that area, a saved journey's included, and the phone's address, and, by
-   Google's account, data about the phone, crash reports, a pseudonymous identifier of the SDK and
-   the map's pans and zooms, which follow the position while the map follows it, all as a controller
-   in its own right, which `PRIVACY.md` must say; and it keeps what it loaded in the app's own
-   storage, which the backup rules leave out. The position on it is the app's own: `SpeedMonitor`
-   hands each fix on screen to the map as a `MapFix`, which `GoogleMap.kt` draws as a dot in a
-   circle, and the map saves no state. HIGH on Android besides: location from Google Play services,
-   by `FusedLocationProviderClient`, `setMyLocationEnabled` or a `LocationSource` that they feed;
-   the map's camera, the position or the following in saved instance state; and a backup rule that
-   lets the cache of the Maps SDK in.
+   Since 2026-12-23 the Android app's map is Google's unless Settings chooses Outlines, which
+   invariant 5 covers, by Marc's "Yes to 1-3" of that day, which answered "1. May Google Play
+   services' map library go into the Android build?" and "3. May Google's map keep its cache inside
+   the app on the phone, as Apple's map does on the iPhone?": the Maps SDK loads the area on screen
+   from Google's servers, through Google Play services on the phone, so Google sees that area, a
+   saved journey's included, and the phone's address, and, by Google's account, data about the
+   phone, crash reports, a pseudonymous identifier of the SDK and the map's pans and zooms, which
+   follow the position while the map follows it, all as a controller in its own right, which
+   `PRIVACY.md` must say; and it keeps what it loaded in the app's own storage, which the backup
+   rules leave out. The position on it is the app's own: `SpeedMonitor` hands each fix on screen to
+   the map as a `MapFix`, which `GoogleMap.kt` draws as a dot in a circle and `LibreMap.kt` into the
+   position source of `LibreStyle`, and neither map saves state. HIGH on Android besides: location
+   from Google Play services, by `FusedLocationProviderClient`, `setMyLocationEnabled` or a
+   `LocationSource` that they feed; the map's camera, the position or the following in saved
+   instance state; and a backup rule that lets the cache of the Maps SDK in.
 5. **The app's network and its one dependency.** The app's own code makes one kind of network
    call, by Marc's decision of 2026-11-11: a tap in Settings downloads a file that
    `App/CountryMaps.json` names, from `https://maps.1201.de/` only, and the app uses it only after
@@ -143,9 +146,10 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    to another host, sends anything about the user, or skips the check is HIGH. MapKit loading
    Apple's map is the other exception (2026-11-10), and the path monitor in `Connectivity` only
    watches whether a network exists. MapLibre draws only files on the phone: a source, glyph or
-   sprite URL in `LibreStyle` that is not a `file://` URL is HIGH. The "© OpenStreetMap" credit on
-   the map and on the Licences page are links that hand the fixed address
-   `https://www.openstreetmap.org/copyright` to Safari on a tap, as do the credits behind
+   sprite URL in `LibreStyle` is HIGH unless it is a `file://` URL or, on Android, by Marc's "Yes
+   to 1-3" of 2026-12-23 that invariant 4 quotes, an `asset://` URL of a file inside the APK. The
+   "© OpenStreetMap" credit on the map and on the Licences page are links that hand the fixed
+   address `https://www.openstreetmap.org/copyright` to Safari on a tap, as do the credits behind
    MapLibre's (i) button; the app itself requests nothing there. Settings' links to the code at
    `https://github.com/marc1201/speedtrack` and to its `PRIVACY.md` and `SUPPORT.md` work the same
    way. `PRIVACY.md` must stay true to what the app does with data: a claim the code contradicts is
@@ -165,7 +169,8 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    network. The SDK needs the build's Maps key, which `ci/android-bundle.sh` takes from
    `MAPS_API_KEY`, checks against `^AIza[0-9A-Za-z_-]{35}$` and hands to the build alone, which
    writes it into the meta-data `com.google.android.geo.API_KEY` of the manifest; every other build
-   has none, and its map's place shows a caption. Settings links Google's two pages that the Google
+   has none, and there, as on a phone without Google Play services ready, the Outlines map shows in
+   its place, with a note that says why. Settings links Google's two pages that the Google
    Maps Platform Terms of Service ask the app to name, `https://maps.google.com/help/terms_maps/`
    and `https://policies.google.com/privacy`, which go to the browser on a tap, and `LinksTest`
    fails on any other address in the app's code. HIGH: a map ID, which would also bill the map's
@@ -173,6 +178,21 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    that opens Google Maps or another app, such as its toolbar; a dialog of Google's to install or
    update Google Play services; a request from the app's own code; and the Maps key in a log, an
    output or anywhere but that meta-data.
+   The Android app's other map, Outlines, by Marc's words of 2026-12-09, "Online + Outlines + OSM",
+   and his "Yes to 1-3" of 2026-12-23, which answered "2. May MapLibre for Android go into the
+   Android build?", is drawn by MapLibre Native Android from the app's own files alone, as on iOS:
+   `LibreMap.kt` sets MapLibre up once in the process, with `MapLibre.setConnected(false)` and an
+   ambient cache of 0 bytes, which `OfflineManager` confirms before the first map loads, and hands
+   it `outlinesStyle()` of `Maps.kt`, `LibreStyle`'s style with no country, as JSON through
+   `Style.Builder().fromJson`, whose glyphs are `asset://MapGlyphs/` files that the build copies
+   from `App/MapGlyphs`; `MapsTest` fails on `http:` or `https:` anywhere in it. Its sources get the
+   app's own data: the overview, the path and the position of the app's own `MapFix`. Its view, in
+   an `UnsavedFrame` that saves no state, has no compass, logo or (i) button, the last until
+   OpenStreetMap's credit comes with work package 4, and no action journal. HIGH on Android
+   besides: a style or source loaded from a URL, or one that names `http:` or `https:`; an ambient
+   cache above 0, or a map that loads before it is set; `setConnected(true)`; MapLibre's location
+   engine, or a `LocationComponent` fed by anything but the app's own fixes; telemetry, the action
+   journal or an offline region of `OfflineManager`; and the map's camera in saved state.
 6. **Capabilities.** No new entitlement, capability, URL scheme or App Transport Security exception
    without Marc's decision. The Android app in `android/app` asks for `ACCESS_FINE_LOCATION` and
    `ACCESS_COARSE_LOCATION`, and, for route tracking off screen by Marc's word of 2026-12-22 that
@@ -195,14 +215,21 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    `com.google.android.gms.common.api.GoogleApiActivity`, not exported; the meta-data
    `com.google.android.gms.version`; a query for the package `com.google.android.apps.maps`, Google
    Maps, which lets the app see whether it is installed and opens nothing; and OpenGL ES 2.0 as a
-   required feature, beside the app's own meta-data `com.google.android.geo.API_KEY`, which holds
-   the build's Maps key or nothing. It follows location from the platform's GPS provider while it is
-   on screen, and off screen only through that service while a path is recorded, and stores nothing
-   from it but the top speed of the day and the journeys the user saves, as invariant 4 says.
-   Another permission, `ACCESS_BACKGROUND_LOCATION` above all, another service, another type for
-   this one or this one exported, another activity, receiver, provider or query, one of those above
-   unguarded, an exported component beyond the launcher activity and that receiver, or cleartext
-   traffic is HIGH until Marc's dated word for it is quoted to you.
+   required feature, which the app's `AndroidManifest.xml` raises to 3.0, as MapLibre needs, by a
+   default of 2026-12-23 that is not Marc's word and that `ANDROID.md` explains, beside the app's
+   own meta-data `com.google.android.geo.API_KEY`, which holds the build's Maps key or nothing.
+   Since 2026-12-23, by Marc's "Yes to 1-3" that invariant 5 quotes for MapLibre, MapLibre's library
+   declares `INTERNET`, `ACCESS_NETWORK_STATE` and both location permissions, which the app asks for
+   already, and `ACCESS_WIFI_STATE` with the feature `android.hardware.wifi` that it implies, both
+   of which the app's `AndroidManifest.xml` removes with `tools:node="remove"`, so that MapLibre
+   adds nothing to the merged manifest;
+   `ACCESS_WIFI_STATE` there is HIGH. It follows location from the platform's GPS provider while it
+   is on screen, and off screen only through that service while a path is recorded, and stores
+   nothing from it but the top speed of the day and the journeys the user saves, as invariant 4
+   says. Another permission, `ACCESS_BACKGROUND_LOCATION` above all, another service, another type
+   for this one or this one exported, another activity, receiver, provider or query, one of those
+   above unguarded, an exported component beyond the launcher activity and that receiver, or
+   cleartext traffic is HIGH until Marc's dated word for it is quoted to you.
 7. **The builds of `android/logic` and `android/app`.** Route A of 2026-12-09 ("Kotlin is fine")
    builds and tests the Kotlin port on the box, never in an Actions job that holds a secret. Since
    Marc committed it on 2026-12-23, `.github/workflows/android.yml` builds and tests them on every
@@ -268,15 +295,24 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    or removed; an SDK package fetched any other way or without a fixed SHA-256; a system image with
    Google's apps; and a plugin or library newly declared in the app's build beyond the Android
    Gradle plugin, AndroidX, Jetpack Compose, Kotlin's own and `play-services-maps`, which that word
-   let in with the libraries of its own group that it brings in, or any other artifact of
-   `com.google.android.*`: another library of Google Play services, `play-services-location` above
-   all, Firebase, and Google's map utilities of `com.google.maps.android`, `maps-compose` among
-   them, until Marc's dated word for it is quoted to you. The build reads one value from its
-   environment, `SPEEDTRACK_MAPS_API_KEY`, which `ci/android-bundle.sh` alone sets, and fails on one
-   that is neither empty nor a Maps key, and its task `SharedAssets` copies `App/OverviewMap.dat`
-   and the open source notices inside the verified AARs of Google Play services into the app's
-   assets, fetching nothing. A group that only these bring in is no new dependency, but it joins the
-   list in `android/logic/PORTING.md`.
+   let in with the libraries of its own group that it brings in, and
+   `org.maplibre.gl:android-sdk-opengl` at an exact version from Maven Central, which the same "Yes
+   to 1-3" let in, as invariant 5 quotes, with what it brings in: MapLibre's `android-sdk-geojson`,
+   `android-sdk-turf` and `maplibre-android-gestures`, OkHttp, Okio, Gson, Timber and Kotlin's
+   coroutines; or any other artifact of `com.google.android.*`: another library of Google Play
+   services, `play-services-location` above all, Firebase, and Google's map utilities of
+   `com.google.maps.android`, `maps-compose` among them; or any other artifact of
+   `org.maplibre.gl`, such as `android-sdk`, which renders with Vulkan alone, a plugin of MapLibre's
+   or its annotation library, and any other library for location, until Marc's dated word for it is
+   quoted to you. The build reads one value from its environment, `SPEEDTRACK_MAPS_API_KEY`, which
+   `ci/android-bundle.sh` alone sets, and fails on one that is neither empty nor a Maps key, and its
+   task `SharedAssets` copies `App/OverviewMap.dat`, `App/MapGlyphs` and the open source notices
+   inside the verified AARs of Google Play services into the app's assets, fetching nothing. A group
+   that only these bring in is no new dependency, but it joins the list in
+   `android/logic/PORTING.md`. The debug APK and the emulator test's carry the native code of
+   arm64-v8a and x86_64 alone, the release bundle every ABI that MapLibre ships, and
+   `ci/check-native-alignment.py`, run with `python3 -I` after each release bundle, reads the bundle
+   as data and fails on a 64-bit library with a LOAD segment aligned below 16 KB.
 8. **The Android app's route to Play.** By Marc's decision of 2026-12-10, in the shared rules'
    Android row and its bullet on `play.yml`, the Android app reaches Play's internal testing track
    through the jobs `build`, `sign` and `upload` of `.github/workflows/play.yml`, which he committed

@@ -15,13 +15,44 @@ class LicencesTest {
     private val assets = File("src/main/assets")
     private val shared = File(checkNotNull(System.getProperty("speedtrack.sharedAssets")) { "build.gradle.kts names no folder" })
 
-    /** The Apache License as tools/fetch-android-licences.sh fetched it, under the tool's pin. */
+    /** The licences as tools/fetch-android-licences.sh fetched them, under the tool's pins. */
     @Test
-    fun theApacheLicenceIsThePinnedText() {
-        val text = File(assets, "licences/Apache-2.0.txt").readBytes()
-        val sha256 = MessageDigest.getInstance("SHA-256").digest(text).joinToString("") { "%02x".format(it) }
-        assertEquals("cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30", sha256)
+    fun theFetchedLicencesAreThePinnedTexts() {
+        val pins = mapOf(
+            "Apache-2.0.txt" to "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+            "MapLibre-Android.txt" to "db3cc41e2c79f394a1dddd890c55c263426175029a898d5167820498ddebf152",
+            "MapLibre-Gestures.txt" to "e82169bcba4d61ddb2d838aa154d153517e227efb07a60668efbcc472b18773f",
+            "MapLibre-Java.txt" to "16a8402927b346cd8718517374aacf5ab9ac7e9ef02ffe8c41f2bef697e013a3",
+            "ICU.txt" to "4eac19453ddf356478db3be6b101a6d872d0046cdc8222df1ff5c997dd4b9fbe",
+            "MPL-2.0.txt" to "66a3107d5ad6a058aab753eaac2047ccb2ed0e39465dd0fe5844da3e300d5172",
+        )
+        assertEquals(pins.keys, File(assets, "licences").list().orEmpty().toSet())
+        for ((name, pin) in pins) assertEquals(pin, sha256(File(assets, "licences/$name")), name)
+        assertTrue(File(assets, "licences/MapLibre-Android.txt").readText().startsWith("MapLibre Native Android\n"))
+        assertTrue(File(assets, "licences/MPL-2.0.txt").readText().startsWith("Mozilla Public License Version 2.0\n"))
+        assertTrue(File(assets, "licences/ICU.txt").readText().startsWith("COPYRIGHT AND PERMISSION NOTICE (ICU 58 and later)\n"))
     }
+
+    /**
+     * OkHttp's Public Suffix List is under the Mozilla Public License 2.0, as the NOTICE beside it
+     * says, so the page shows that licence for it and says where the list's source is.
+     */
+    @Test
+    fun thePublicSuffixListOfOkHttpShowsItsLicenceAndSource() {
+        val list = licences.single { it.asset == "licences/MPL-2.0.txt" }
+        assertEquals("Public Suffix List", list.title)
+        assertTrue("publicsuffix.org" in list.note.orEmpty(), list.note)
+    }
+
+    /** Noto Sans's licence is the one of App/MapGlyphs, which the build copies with the glyphs. */
+    @Test
+    fun theFontsLicenceIsTheOneOfItsGlyphs() {
+        assertEquals("7713cfc8e3c36d5ec4aa3d6cffe7500a1b3310f8a86d914b8ea09c2a9dee7c2d", sha256(File(shared, "MapGlyphs/OFL.txt")))
+        assertTrue(licences.any { it.asset == "MapGlyphs/OFL.txt" })
+    }
+
+    private fun sha256(file: File): String =
+        MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
 
     @Test
     fun everyListedLicenceShipsWithTheApp() {

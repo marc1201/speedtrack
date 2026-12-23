@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Both together, so that the system's dialog offers precise and approximate, as iOS does.
          Only FINE gives the GPS's speed; LocationAccess says what COARSE alone means. -->
@@ -23,10 +24,22 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!-- MapLibre's library, for the Outlines map, asks for ACCESS_WIFI_STATE as well, and declares
+         the Wi-Fi feature that it implies. The app reads nothing of Wi-Fi, and MapLibre draws only
+         files in the app, so both stay out, as ANDROID.md says. Its other permissions are the
+         app's own above. -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" tools:node="remove" />
+    <uses-feature android:name="android.hardware.wifi" tools:node="remove" />
+
     <!-- Play offers the app only to phones that can measure a speed, as the App Store does on iOS.
          The accelerometer only corrects a low speed, so a phone without one still gets the app. -->
     <uses-feature android:name="android.hardware.location.gps" android:required="true" />
     <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false" />
+    <!-- MapLibre draws the Outlines map with OpenGL ES 3.0, which its library does not declare.
+         Where a phone's GPU has only 2.0, it cannot start and stops the app, also where the
+         outlines take the place of Google's map. So Play offers the app only to phones with 3.0,
+         which replaces the 2.0 that Google's map declares, as ANDROID.md's Maps says. -->
+    <uses-feature android:glEsVersion="0x00030000" android:required="true" />
 
     <!-- The backup holds the settings and the saved journeys alone: data_extraction_rules.xml from
          Android 12 on, backup_rules.xml before. -->

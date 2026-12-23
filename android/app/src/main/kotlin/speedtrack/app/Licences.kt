@@ -10,8 +10,9 @@ class Licence(val title: String, val note: String?, val asset: String?)
 
 /**
  * What the app ships besides its own code, in the order of the Licences page: the map data's credit
- * first, as App/SettingsView.swift shows it. MapLibre Native and its label font join it with
- * work packages 3 and 4 of ANDROID.md, after that credit.
+ * first, then MapLibre Native and its label font, as App/SettingsView.swift shows them, with the
+ * libraries that MapLibre brings in on Android. OpenStreetMap's credit joins the map data's with
+ * work package 4 of ANDROID.md.
  */
 val licences = listOf(
     Licence(
@@ -20,9 +21,44 @@ val licences = listOf(
         asset = null,
     ),
     Licence(
+        title = "MapLibre Native",
+        note = "The Outlines map is drawn by MapLibre Native for Android, under this licence, which also holds " +
+            "the notices of the code it is built from.",
+        asset = "licences/MapLibre-Android.txt",
+    ),
+    Licence(
+        title = "MapLibre Android Gestures",
+        note = "MapLibre Native reads touches on the map with MapLibre Android Gestures, under this licence.",
+        asset = "licences/MapLibre-Gestures.txt",
+    ),
+    Licence(
+        title = "MapLibre GeoJSON and Turf",
+        note = "MapLibre Native brings in MapLibre's GeoJSON and Turf libraries for Java, whose code is under this " +
+            "licence. Their packages name the Apache License 2.0, under Kotlin's below.",
+        asset = "licences/MapLibre-Java.txt",
+    ),
+    Licence(
+        title = "ICU",
+        note = "MapLibre Native holds parts of ICU 61, for text that runs from right to left and for Arabic " +
+            "letters, under this licence.",
+        asset = "licences/ICU.txt",
+    ),
+    Licence(
+        title = "Public Suffix List",
+        note = "OkHttp, which MapLibre Native brings in, holds the Public Suffix List under this licence, the " +
+            "Mozilla Public License 2.0, compiled from the list's source at publicsuffix.org.",
+        asset = "licences/MPL-2.0.txt",
+    ),
+    Licence(
+        title = "Noto Sans",
+        note = "The Outlines map writes its names in Noto Sans, under the SIL Open Font License.",
+        asset = "MapGlyphs/OFL.txt",
+    ),
+    Licence(
         title = "Kotlin, AndroidX and Jetpack Compose",
-        note = "Kotlin's standard library, AndroidX and Jetpack Compose, with the libraries they depend " +
-            "on, are under the Apache License 2.0.",
+        note = "Kotlin's standard library and coroutines, AndroidX and Jetpack Compose, and OkHttp, Okio, Gson and " +
+            "Timber, which MapLibre Native brings in, with the libraries they depend on, are under the Apache " +
+            "License 2.0, all but the Public Suffix List that OkHttp holds.",
         asset = "licences/Apache-2.0.txt",
     ),
     Licence(

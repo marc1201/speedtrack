@@ -174,8 +174,8 @@ private fun JourneyPage(journey: Journey, detail: JourneyDetail, back: () -> Uni
             Modifier.weight(1f).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // The journey's path on the map, Google's until work packages 3 and 4 of ANDROID.md add
-            // a choice, over the whole of its area, with no position.
+            // The journey's path on the map chosen in Settings, over the whole of its area, with no
+            // position.
             Box(
                 Modifier
                     .weight(1f)

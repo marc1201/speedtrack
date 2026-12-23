@@ -114,6 +114,7 @@ class EmulatorTest : Instrumentation() {
             .remove(TopSpeedStore.timeKey)
             .commit()
         Settings(targetContext).unit = unit
+        Settings(targetContext).map = MapChoice.default
         // The test provider takes the place of the emulator's GPS before the app asks it for fixes,
         // so that no fix but the test's reaches the app.
         gps = targetContext.getSystemService(LocationManager::class.java)
@@ -150,9 +151,11 @@ class EmulatorTest : Instrumentation() {
         startAt(50.79, 7.2)
         val course = 135.0
         expect("before the first fix", status(sinceFix = null), topSpeed(kmh = null), seconds = 10.0)
-        // The debug APK has no Maps key, and the emulator no Google Play services, so the map's
-        // place says why it is empty: Google's map is never drawn here.
-        expect("the map's place", MapCaption.noKey)
+        // The debug APK has no Maps key, so Google's map, which is chosen, gives way to the
+        // built-in outlines, with a note that says why: Google's map is never drawn here. MapLibre
+        // draws the outlines, which the map then tells the accessibility tree.
+        expect("the map's note", MapCaption.noKey)
+        expect("the built-in map", outlinesDrawn, seconds = 30.0)
         fix(0.0, course, 60.0)
         expect("standing", speed(0.0), status(sinceFix = 0.0))
         for (second in 1..30) {

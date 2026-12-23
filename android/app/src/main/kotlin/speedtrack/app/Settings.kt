@@ -12,11 +12,11 @@ import speedtrack.logic.UserDefaults
 const val settingsFile = "settings"
 
 /**
- * The app's own settings on the phone, under the keys the iOS app uses: the unit, and the top speed
- * of the day with its time, which TopSpeedStore keeps. Of location they hold nothing else, by
- * Marc's decision of 2026-11-08; the journeys the user saves have files of their own. They are
- * inside Android's backup of the phone, as the iOS app's settings are inside the iPhone's, where a
- * screen lock encrypts it end to end, as the backup rules say.
+ * The app's own settings on the phone, under the keys the iOS app uses: the unit, the map, and the
+ * top speed of the day with its time, which TopSpeedStore keeps. Of location they hold nothing
+ * else, by Marc's decision of 2026-11-08; the journeys the user saves have files of their own. They
+ * are inside Android's backup of the phone, as the iOS app's settings are inside the iPhone's,
+ * where a screen lock encrypts it end to end, as the backup rules say.
  */
 class Settings(private val preferences: SharedPreferences) {
     constructor(context: Context) : this(context.getSharedPreferences(settingsFile, Context.MODE_PRIVATE))
@@ -29,11 +29,19 @@ class Settings(private val preferences: SharedPreferences) {
             preferences.edit().putString(unitKey, value.rawValue).apply()
         }
 
+    /** The map chosen in Settings, under iOS's key "map": Google's until another is chosen. */
+    var map: MapChoice
+        get() = MapChoice.of(preferences.getString(mapKey, null))
+        set(value) {
+            preferences.edit().putString(mapKey, value.rawValue).apply()
+        }
+
     /** TopSpeedStore's storage. */
     val defaults: UserDefaults = PreferencesDefaults(preferences)
 
     private companion object {
         const val unitKey = "speedUnit"
+        const val mapKey = "map"
 
         fun phoneMeasurementSystem(): MeasurementSystem =
             when (LocaleData.getMeasurementSystem(ULocale.getDefault(ULocale.Category.FORMAT))) {

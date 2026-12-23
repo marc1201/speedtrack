@@ -6,12 +6,12 @@ December 2026.
 
 ## In short
 
-The app has no account, no ads, no analytics and no tracking of its own, and it sends your
-position nowhere itself. Apple's map, which the iPhone app starts with, loads the area on screen
-from Apple, and Google's map in the Android app loads it from Google, which also counts its use
-and sees how the map moves. While the map follows you, that area is around you. A map download
-shows our server your IP address, and the server keeps no record of it. If you write to us, we
-receive what you send.
+The app has no account, no ads, no analytics and no tracking of its own, and it sends your position
+nowhere itself. Apple's map, which the iPhone app starts with, loads the area on screen from Apple,
+and Google's map, which the Android app starts with, loads it from Google, which also counts its use
+and sees how the map moves. While the map follows you, that area is around you. A map download shows
+our server your IP address, and the server keeps no record of it. If you write to us, we receive
+what you send.
 
 ## Location and motion
 
@@ -66,18 +66,21 @@ and this is all it does with data:
   Google's map, its area loads from Google like any area on screen (see Maps below).
 - To show whether your altitude and speed are rising or falling, it compares those of the last half
   minute. It holds them in memory only and drops them whenever it leaves the screen.
-- It keeps the top speed of the day with the time you reached it, and the unit you chose, in the
-  app's own settings on your phone, and the app sends them nowhere. They go into your phone's
-  backup to Google, and to a new phone, on the same terms as saved journeys.
+- It keeps the top speed of the day with the time you reached it, and the unit and the map you
+  chose, in the app's own settings on your phone, and the app sends them nowhere. They go into your
+  phone's backup to Google, and to a new phone, on the same terms as saved journeys.
 - Motion data tells the app when your phone is lying still. It is not stored.
-- Its map is Google's, as Maps below says. The app draws your position on it itself, from the
-  phone's GPS, and never asks Google Play services where you are. The map keeps what it loaded in
-  the app's own storage on your phone, as Apple's map may on the iPhone, and that stays out of your
-  phone's backup. Without internet the app draws its built-in outlines on the map.
+- Its map is Google's, or Outlines if you choose it in Settings, as Maps below says. The app draws
+  your position on either itself, from the phone's GPS, and never asks Google Play services where
+  you are. Google's map keeps what it loaded in the app's own storage on your phone, as Apple's map
+  may on the iPhone, and that stays out of your phone's backup. Without internet the app draws its
+  built-in outlines on Google's map. Where Google's map cannot show, on a phone where Google Play
+  services is missing, turned off or out of date, the app shows Outlines in its place and says why.
 - It asks for permission to use the internet for Google's map alone, and to see whether the phone
-  has a network, which only tells it when to draw the outlines. The app itself sends nothing and
-  downloads nothing. Its links to this policy, to help, to the code and to Google's terms open in
-  your browser, as Links below says.
+  has a network, which only tells it when to draw the outlines. MapLibre, which draws Outlines,
+  names the same two in its own part of the app, and the app keeps it offline, so it loads nothing.
+  The app itself sends nothing and downloads nothing. Its links to this policy, to help, to the code
+  and to Google's terms open in your browser, as Links below says.
 - Google Play installs and updates it, and Google's privacy policy applies to that.
 - You can turn off the app's access to location at any time in the phone's Settings, and deleting
   the app removes everything it kept on the phone.
@@ -87,18 +90,20 @@ and this is all it does with data:
 - **Apple Maps** is the map the app starts with. Apple loads the area on screen from its servers, so
   Apple sees that area and your IP address. Apple's privacy policy applies to that. If you choose
   Outlines or OpenStreetMap in Settings, the map loads nothing from the internet.
-- **Google Maps** is the Android app's map. Google's Maps SDK, which runs through Google Play
-  services on your phone, loads the area on screen from Google's servers, so Google sees that area
-  and your IP address. By Google's own account the SDK also sends Google data about your phone and
-  about the SDK, such as the phone's model and its system's version, crash reports, an identifier
-  of the SDK's own, which does not name you, to count how many use it each day, and how the map is
-  panned and zoomed. While the map follows you, the area and its moves follow your position. Google
-  receives all of this for itself, as a controller in its own right, as with any app that shows
-  Google's map. The use of Google's map is subject to the Google Maps End User Additional Terms of
-  Service (https://maps.google.com/help/terms_maps/) and the Google Privacy Policy
-  (https://policies.google.com/privacy), which also covers Google Play services. Settings links
-  both.
-- **Outlines:** these are built into the app and need no internet.
+- **Google Maps** is the map the Android app starts with. Google's Maps SDK, which runs through
+  Google Play services on your phone, loads the area on screen from Google's servers, so Google sees
+  that area and your IP address. By Google's own account the SDK also sends Google data about your
+  phone and about the SDK, such as the phone's model and its system's version, crash reports, an
+  identifier of the SDK's own, which does not name you, to count how many use it each day, and how
+  the map is panned and zoomed. While the map follows you, the area and its moves follow your
+  position. Google receives all of this for itself, as a controller in its own right, as with any
+  app that shows Google's map. The use of Google's map is subject to the Google Maps End User
+  Additional Terms of Service (https://maps.google.com/help/terms_maps/) and the Google Privacy
+  Policy (https://policies.google.com/privacy), which also covers Google Play services. Settings
+  links both.
+- **Outlines:** these are built into the app and need no internet. In the Android app MapLibre
+  draws them from the app's own files alone: it loads nothing from the internet and keeps nothing
+  of the map on your phone.
 - **OpenStreetMap:** a country is downloaded only when you tap Download in Settings, from our server
   maps.1201.de. Like any download, the request shows the server your IP address, which country's map
   you asked for, your language setting and the versions of the app and of iOS. It does not include
