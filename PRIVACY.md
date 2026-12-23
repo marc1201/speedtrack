@@ -1,15 +1,17 @@
 # Privacy policy
 
 Speedtrack is an iPhone app published by Eins-zwei-null-eins Portugal Unipessoal, Lda, and an
-Android app that is being tested. This policy says what they do with data. Last changed on 22
+Android app that is being tested. This policy says what they do with data. Last changed on 23
 December 2026.
 
 ## In short
 
-The app has no account, no ads, no analytics and no tracking, and it sends your position nowhere.
-Apple's map, which the app starts with, loads the area on screen from Apple. A map download shows
-our server your IP address, and the server keeps no record of it. If you write to us, we receive
-what you send.
+The app has no account, no ads, no analytics and no tracking of its own, and it sends your
+position nowhere itself. Apple's map, which the iPhone app starts with, loads the area on screen
+from Apple, and Google's map in the Android app loads it from Google, which also counts its use
+and sees how the map moves. While the map follows you, that area is around you. A map download
+shows our server your IP address, and the server keeps no record of it. If you write to us, we
+receive what you send.
 
 ## Location and motion
 
@@ -46,8 +48,8 @@ The Android app is in testing on Google Play and not yet public. It does less th
 and this is all it does with data:
 
 - It uses your location while it is on screen, from the phone's GPS, to show how fast you are
-  moving, which way you are going and how high you are. It does not use Google Play services for
-  location.
+  moving, which way you are going, how high you are and where you are on the map. It does not use
+  Google Play services for location.
 - While you track a route, it also uses your location when it is not on screen, until you pause or
   stop, so that the path has no gaps, and the top speed of the day counts meanwhile too. A
   notification shows meanwhile, if you allow the app's notifications, and it says only that a
@@ -60,16 +62,22 @@ and this is all it does with data:
   nowhere. Those files are part of your phone's backup to Google if you have that switched on and
   have set a screen lock, with which your phone encrypts the backup end to end. Without a screen
   lock, the app leaves them out of that backup. When you copy your phone's data straight to a new
-  phone, they go with it. Deleting the journey in the app removes it from your phone.
+  phone, they go with it. Deleting the journey in the app removes it from your phone. Shown on
+  Google's map, its area loads from Google like any area on screen (see Maps below).
 - To show whether your altitude and speed are rising or falling, it compares those of the last half
   minute. It holds them in memory only and drops them whenever it leaves the screen.
 - It keeps the top speed of the day with the time you reached it, and the unit you chose, in the
   app's own settings on your phone, and the app sends them nowhere. They go into your phone's
   backup to Google, and to a new phone, on the same terms as saved journeys.
 - Motion data tells the app when your phone is lying still. It is not stored.
-- It has no map and no downloads, and it does not ask for permission to use the internet, so it
-  cannot send anything itself. Its links to this policy, to help and to the code open in your
-  browser, as Links below says.
+- Its map is Google's, as Maps below says. The app draws your position on it itself, from the
+  phone's GPS, and never asks Google Play services where you are. The map keeps what it loaded in
+  the app's own storage on your phone, as Apple's map may on the iPhone, and that stays out of your
+  phone's backup. Without internet the app draws its built-in outlines on the map.
+- It asks for permission to use the internet for Google's map alone, and to see whether the phone
+  has a network, which only tells it when to draw the outlines. The app itself sends nothing and
+  downloads nothing. Its links to this policy, to help, to the code and to Google's terms open in
+  your browser, as Links below says.
 - Google Play installs and updates it, and Google's privacy policy applies to that.
 - You can turn off the app's access to location at any time in the phone's Settings, and deleting
   the app removes everything it kept on the phone.
@@ -79,6 +87,17 @@ and this is all it does with data:
 - **Apple Maps** is the map the app starts with. Apple loads the area on screen from its servers, so
   Apple sees that area and your IP address. Apple's privacy policy applies to that. If you choose
   Outlines or OpenStreetMap in Settings, the map loads nothing from the internet.
+- **Google Maps** is the Android app's map. Google's Maps SDK, which runs through Google Play
+  services on your phone, loads the area on screen from Google's servers, so Google sees that area
+  and your IP address. By Google's own account the SDK also sends Google data about your phone and
+  about the SDK, such as the phone's model and its system's version, crash reports, an identifier
+  of the SDK's own, which does not name you, to count how many use it each day, and how the map is
+  panned and zoomed. While the map follows you, the area and its moves follow your position. Google
+  receives all of this for itself, as a controller in its own right, as with any app that shows
+  Google's map. The use of Google's map is subject to the Google Maps End User Additional Terms of
+  Service (https://maps.google.com/help/terms_maps/) and the Google Privacy Policy
+  (https://policies.google.com/privacy), which also covers Google Play services. Settings links
+  both.
 - **Outlines:** these are built into the app and need no internet.
 - **OpenStreetMap:** a country is downloaded only when you tap Download in Settings, from our server
   maps.1201.de. Like any download, the request shows the server your IP address, which country's map
@@ -102,8 +121,8 @@ GitHub are public, and GitHub's privacy statement applies to them.
 
 ## Links
 
-Links in the app, such as this policy, the code on GitHub and the OpenStreetMap credits, open in
-your browser, outside the app. The policies of those sites apply there.
+Links in the app, such as this policy, the code on GitHub, Google's terms and the OpenStreetMap
+credits, open in your browser, outside the app. The policies of those sites apply there.
 
 ## Your rights
 

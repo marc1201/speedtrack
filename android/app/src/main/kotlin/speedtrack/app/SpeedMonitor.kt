@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.io.File
 import speedtrack.logic.Date
+import speedtrack.logic.GeoPoint
 import speedtrack.logic.JourneyStore
 import speedtrack.logic.LocationAccess
 import speedtrack.logic.RouteTrack
@@ -33,9 +34,9 @@ import speedtrack.logic.TravelInstruments
 
 /**
  * Follows the phone's location and motion while the app is on screen, as App/SpeedMonitor.swift
- * does on iOS, and keeps the speed and the instruments for the screen. Location comes from the
- * platform's GPS provider, not from Google Play services, so the app needs neither. Fixes stay in
- * memory only.
+ * does on iOS, and keeps the speed, the instruments and the position for the screen. Location
+ * comes from the platform's GPS provider, never from Google Play services, which Google's map needs
+ * for itself: the map draws the position that this monitor gives it. Fixes stay in memory only.
  *
  * While a path is recorded, location goes on when the app leaves the screen, with [RecordingService]
  * and its notification, and then feeds only the path and the top speed of the day, as on iOS. The
@@ -62,6 +63,16 @@ class SpeedMonitor private constructor(
      * that comes a moment after its fix, and the loss of access.
      */
     var fixes by mutableIntStateOf(0)
+        private set
+
+    /**
+     * The newest fix's position and accuracy, for the map under the speed, as
+     * App/SpeedMonitor.swift publishes it: set on screen only, kept in memory only, and gone with
+     * the permission and whenever the app leaves the screen. iOS's map draws the position from the
+     * system's own, where this map draws this one, so back on screen it waits for a new fix rather
+     * than show an old one.
+     */
+    var location by mutableStateOf<MapFix?>(null)
         private set
 
     /**
@@ -142,6 +153,7 @@ class SpeedMonitor private constructor(
         sensorManager?.unregisterListener(this)
         stillness = StillnessDetector()
         dropInstruments()
+        location = null
     }
 
     private fun dropInstruments() {
@@ -225,6 +237,7 @@ class SpeedMonitor private constructor(
         // Without permission no fix counts, but the last speed stays on screen.
         if (access != old && access != LocationAccess.precise && access != LocationAccess.approximate) {
             speedometer.forgetLocation()
+            location = null
             dropInstruments()
             fixes++
         }
@@ -236,7 +249,8 @@ class SpeedMonitor private constructor(
 
     /**
      * Does what the current permission calls for. Only a precise location gives a speed, and the
-     * app has no map yet, so an approximate one is not followed.
+     * GPS provider, the app's one source, needs it: an approximate one would come from the network
+     * or from Google Play services, so it is not followed, and the map then shows no position.
      */
     private fun follow() {
         when (access) {
@@ -292,6 +306,8 @@ class SpeedMonitor private constructor(
         val latitude = location.latitude
         val longitude = location.longitude
         val accuracy = location.accuracy.toDouble()
+        // The map's position, as the instruments, is for the screen only.
+        if (isOnScreen) this.location = MapFix(GeoPoint(latitude = latitude, longitude = longitude), accuracy)
         val bearing = if (location.hasBearing()) location.bearing else null
         val bearingAccuracy = if (location.hasBearingAccuracy()) location.bearingAccuracyDegrees else null
         val dropsAtFix = drops

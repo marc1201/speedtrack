@@ -33,9 +33,9 @@ import androidx.compose.ui.unit.dp
 
 /**
  * The buttons that start, pause, resume and stop the path, as App/TrackingControls.swift, by Marc's
- * word of 2026-12-05. They sit where the map will be. Start, Pause and Resume are one button that
- * stays in the middle, so the button under the finger never turns into Stop. Stop is small, at the
- * edge, and asks first whether to save the path as a journey or remove it.
+ * word of 2026-12-05. They sit on the map, which draws the path. Start, Pause and Resume are one
+ * button that stays in the middle, so the button under the finger never turns into Stop. Stop is
+ * small, at the edge, and asks first whether to save the path as a journey or remove it.
  *
  * From Android 13 on, the first Start of a run also asks whether the app may show notifications,
  * after saying why. Recording starts at the tap and goes on whatever the answer.
@@ -114,7 +114,7 @@ fun TrackingControls(monitor: SpeedMonitor, modifier: Modifier = Modifier) {
             onDismissRequest = { saveFailed = false },
             confirmButton = { TextButton(onClick = { saveFailed = false }) { Text("OK") } },
             title = { Text("The journey could not be saved") },
-            // iOS's text: the map that draws the path comes with work packages 3 and 7.
+            // iOS's text. Where Google's map cannot show, the path stays in memory all the same.
             text = { Text("The path stays on the map, so you can try again.") },
         )
     }

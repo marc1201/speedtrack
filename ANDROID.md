@@ -14,8 +14,8 @@ training, seen only at its source on 2026-12-01.
   with GPS on Android 9 or later. It has the features of iOS 1.0.4 and the same promises: no
   account, no analytics, location only while on screen, one tapped download from `maps.1201.de`.
 - Left out:
-  - Apple's map, which has no counterpart, so there is no online map at first.
-  - Google Play services, Firebase and any tracking library.
+  - Apple's map, whose counterpart is Google's, by Marc's "Google Maps for sure." of 2026-12-09.
+  - Google Play services beyond its map library, Firebase and any tracking library.
   - Downloads that go on in the background, as on iOS.
   - A tablet design. Android 16 ignores a portrait lock on large screens, so landscape must work.
   - Changes to the iOS app beyond one test file, and distribution until Marc decides it.
@@ -96,8 +96,16 @@ Route A in detail:
   Outlines from a Kotlin `OverviewMap`, as GeoJSON. The position from the app's own fixes.
 - Glyphs ship as assets and load as `asset://`, which invariant 5 would have to accept, because
   it asks for `file://`. Otherwise the app copies 6.2 MB at first start.
-- No online map. Google's needs Play services, a key in the APK and billing, and it sees the area
-  on screen. An online OpenStreetMap service would show the area to a third party.
+- The online map is Google's, by decision 3 and package 7 below, built on 2026-12-23:
+  `play-services-maps` in a `MapView` whose state is never saved, north up, with no map ID and no
+  points of interest, through a JSON style, and the position drawn from the app's own fixes, never
+  from Google Play services' location. Without internet it zooms out and draws the overview,
+  `App/OverviewMap.dat`, which a Gradle task copies from `App/` into the assets, in iOS's colours.
+  Without the build's key, or without Google Play services ready, a caption takes the map's place
+  and says why, and the app opens no dialog of Google's. It differs from Apple's map in three ways:
+  with approximate access alone it shows no position, because the GPS provider needs precise
+  access; a switch of tabs builds it anew, so the following and a pan start over, which costs
+  nothing without a map ID; and it stays light in dark mode, until package 9.
 - Test APKs carry arm64-v8a and x86_64 only. MapLibre 13.8.0† is 16 KB aligned, which Play requires
   from the first upload, and CI checks it.
 
@@ -109,11 +117,15 @@ The iOS promises hold. Android adds traps, each with its fix:
   ACCESS_NETWORK_STATE, and, for route tracking off screen by Marc's answer to package 5 below,
   FOREGROUND_SERVICE, FOREGROUND_SERVICE_LOCATION and POST_NOTIFICATIONS. MapLibre's
   ACCESS_WIFI_STATE is removed. Never background location. One foreground service, of type
-  location and not exported, which runs only while a path is recorded.
+  location and not exported, which runs only while a path is recorded. Google's map adds Play
+  services' `GoogleApiActivity`, not exported, the meta-data of its version and of the Maps key, a
+  query for the package of Google Maps, and OpenGL ES 2 as a required feature.
 - The sensor stops in `onStop`, and location updates too unless a path is recorded. No fix goes
-  into a log or into saved state, which Android keeps outside the process, so MapLibre's camera,
-  which follows the user, is not saved either. Its ambient cache, which may hold PMTiles tiles
-  since 13.3.0†, is set to zero.
+  into a log or into saved state, which Android keeps outside the process, so the map's camera,
+  which follows the user, is not saved either: Google's `MapView` saves no state. MapLibre's
+  ambient cache, which may hold PMTiles tiles since 13.3.0†, is set to zero.
+- Google's map keeps what it loaded in the app's own storage, which the backup rules leave out, by
+  Marc's answer 3 of 2026-12-23. The app itself stores nothing from it.
 - Backup includes only the preferences file and, by Marc's answer c) below, the saved journeys,
   in both the cloud and the device-transfer rules, plus the older format for Android 9 to 11. The
   cloud's rules take them only where a screen lock encrypts the backup end to end. The countries
@@ -155,6 +167,10 @@ repository. The beginning needs no phone, no account, no credential and no money
    `gh-runs`.
 5. **Marc, when he likes:** opens the run on GitHub, signed in, on the iPhone or the Mac, and
    plays the video of the ride. Nothing is due per build.
+
+Google's map is never drawn in CI: the debug APK has no Maps key, and the emulator has no Google
+Play services, so the test checks the caption that takes the map's place. Only a phone with both,
+such as Marc's Pixel with a build from Play, shows the map.
 
 The job never downloads from `maps.1201.de`, whose 10 GB a day are for users: the app has no
 downloads yet, and once package 4 brings them, their test uses a local server and a small fixture
@@ -238,11 +254,11 @@ ported already; what is missing is the screens and the platform. Lines are estim
 | 2 | Tabs, Settings | three tabs; unit, map; introduction, privacy, support, licences; built on 2026-12-22 without the map, which comes with 3, 4 and 7 | ~300 | – |
 | 3 | Outlines | MapLibre with the built-in overview, offline; position, zoom, font | ~600 | – |
 | 4 | OpenStreetMap | countries from `maps.1201.de`, resumed, hash-checked; network | ~450 | – |
-| 5 | Route tracking | Start, Pause, Resume, Stop; path on the map; recording off screen; built on 2026-12-22 without the path on the map, which comes with 3 and 7 | ~500 | declaration |
-| 6 | Journeys | list, newest first; a page for each; delete after a question; one on the map; built on 2026-12-22 without the map, which comes with 3 and 7 | ~400 | – |
-| 7 | Google's map | the online map, the overview drawn on top | ~300 | key, billing, cap |
+| 5 | Route tracking | Start, Pause, Resume, Stop; path on the map; recording off screen; built on 2026-12-22, and the path on Google's map with 7 on 2026-12-23 | ~500 | declaration |
+| 6 | Journeys | list, newest first; a page for each; delete after a question; one on the map; built on 2026-12-22, and its map with 7 on 2026-12-23 | ~400 | – |
+| 7 | Google's map | the online map, the overview drawn on top; built on 2026-12-23, shown only where the build has the key and the phone Google Play services | ~300 | key, billing, cap |
 | 8 | CI tests | `android.yml`, the emulator's train, flight and route tracking, videos; drafted on 2026-12-22 as `android/android.yml`, which waits for Marc's commit | ~250 | one commit |
-| 9 | Polish | landscape, Android 9 to 13, R8, accessibility, iOS's cap on text size | ~200 | – |
+| 9 | Polish | landscape, Android 9 to 13, R8, accessibility, iOS's cap on text size, Google's map in dark mode | ~200 | – |
 | 10 | Production | Data safety, declarations, listing, release | small | console, decisions |
 
 The order: version 2 of `play.yml` first, so that a test build reaches the Pixel with one commit;
@@ -265,8 +281,9 @@ the Developer account from the start, no local installation via cable 5. ok, che
    restricted to the app and to the Maps SDK for Android, and Google Play services on the phone.
    Google sees the phone's address, the area on screen, device data and the map's movements, as an
    independent controller, so the privacy policy, a notice of Google's terms in the app and the
-   reviewer's invariant say so before the app ships. Its content may not be cached, so it shows
-   nothing offline, and the built-in overview is drawn on top, as on Apple's map. With a billing
+   reviewer's invariant say so before the app ships. The app may not store Google's content
+   itself, and the SDK keeps only what it loaded, by answer 3 of 2026-12-23 below, so offline it
+   shows little, and the built-in overview is drawn on top, as on Apple's map. With a billing
    address in Portugal, Google's EEA terms apply, which allow it next to the two MapLibre maps.
 4. **Deploy:** through Google Play from the first build, with no install by cable. The
    1201-assistant session is asked what a good deploy looks like; `android.yml` and the release
@@ -297,8 +314,9 @@ here:
   Compose come from Google's Maven, for Google's own groups only, and the SDK from dl.google.com,
   all pinned by SHA-256, and the box builds and tests the app as Actions does.
 
-Until a Maps key exists, Android builds show Outlines and OpenStreetMap only. The Play account
-will belong to his Google account on 1201.de. Decision 10 is done: Marc has a Pixel 8a since
+A build without the Maps key, which is every build but the bundle that `play.yml` makes from the
+variable, shows a caption in place of Google's map, and Outlines and OpenStreetMap once packages 3
+and 4 bring them. The Play account will belong to his Google account on 1201.de. Decision 10 is done: Marc has a Pixel 8a since
 2026-12-09.
 
 On 2026-12-22 he answered the two questions of the work packages: "go for 5 and 7 (as long as the
@@ -315,10 +333,12 @@ maps.google.com we use is free)". What they mean here:
   Maps", free for 10,000 a month and US$7 per 1,000 above, so the app uses none; the SDK's Dynamic
   Street View is free for 5,000 a month and US$14 per 1,000 above. Google still requires a billing
   account on the project. It stays at no cost with a Cloud project of its own, not the one of the
-  Play login; only the Maps SDK for Android enabled; the key restricted to that API, to this app
-  and to its signing certificate; no map ID; the quota of Dynamic Street View at its lowest; and a
-  budget alert as a tripwire, because a budget caps nothing. Marc sets them, and the key as the
-  repository variable `MAPS_API_KEY`, which `play.yml` already passes to the build.
+  Play login; only the Maps SDK for Android enabled; the key restricted to that API and to this app,
+  `vc.einszweinulleins.speedtrack`, with the SHA-1 of its app signing key, which Play Console shows
+  under App integrity, not of the upload key, because Google signs what reaches the phone and a key
+  it refuses leaves the map blank, with no caption; no map ID; the quota of Dynamic Street View at
+  its lowest; and a budget alert as a tripwire, because a budget caps nothing. Marc sets them, and
+  the key as the repository variable `MAPS_API_KEY`, which `play.yml` already passes to the build.
 
 On 2026-12-23 he answered the three questions that packages 7, 3 and 4 waited for, "Yes to 1-3".
 They were put to him as: "1. May Google Play services' map library go into the Android build?
@@ -365,6 +385,11 @@ Later:
 
 - Untested: MapLibre and screen recording on the emulator's software renderer, the 888 MB Germany
   file on Android, Gradle under the box's 2 GB cap, and inline video in iOS Safari.
+- Only the Pixel shows Google's map, because the emulator has neither the key nor Google Play
+  services: that the key's restriction lets it load; the following and its zoom; a gesture and
+  Follow my position; the dot, the path and a journey's area, also after a turn of the phone; the
+  overview offline; Google's logo clear of the buttons and of the rounded corners; no dialog of
+  Google's; and the SDK's cache outside the backup.
 - A phone's clock can be seconds off GPS time in airplane mode. Ages from elapsed realtime avoid
   it; an emulator test with a wrong clock checks it, which the vectors cannot.
 - Phone makers can change what airplane mode turns off. AOSP leaves GNSS on, so the Settings text

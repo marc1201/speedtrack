@@ -143,6 +143,9 @@ class EmulatorTest : Instrumentation() {
         startAt(50.79, 7.2)
         val course = 135.0
         expect("before the first fix", status(sinceFix = null), topSpeed(kmh = null), seconds = 10.0)
+        // The debug APK has no Maps key, and the emulator no Google Play services, so the map's
+        // place says why it is empty: Google's map is never drawn here.
+        expect("the map's place", MapCaption.noKey)
         fix(0.0, course, 60.0)
         expect("standing", speed(0.0), status(sinceFix = 0.0))
         for (second in 1..30) {

@@ -40,10 +40,10 @@ import java.io.IOException
 import speedtrack.logic.SpeedUnit
 
 /**
- * The third tab, as App/SettingsView.swift: what the app is, the unit, and the links that App
- * Review asks of the iOS app too, with the Licences page. The map and the countries for
- * OpenStreetMap come with work packages 3, 4 and 7 of ANDROID.md, as sections between the unit and
- * the links, where iOS has them.
+ * The third tab, as App/SettingsView.swift: what the app is, the unit, the map, and the links that
+ * App Review asks of the iOS app too, with the Licences page. The map's section, between the unit
+ * and the links, where iOS has it, names Google's map alone: the choice of map and the countries
+ * for OpenStreetMap come with work packages 3 and 4 of ANDROID.md.
  */
 @Composable
 fun SettingsTab(unit: SpeedUnit, choose: (SpeedUnit) -> Unit) {
@@ -83,7 +83,26 @@ private fun SettingsScreen(unit: SpeedUnit, choose: (SpeedUnit) -> Unit, scroll:
         ) {
             UnitChoice(unit, choose)
         }
-        // The sections of the map and of the countries for OpenStreetMap come here.
+        // iOS's explanation of Apple's map, for Google's, and the notice that 3.2.2 of the Google
+        // Maps Platform EEA Terms of Service, which a billing address in Portugal makes the ones that
+        // apply, asks of an app with Google's map, as the global terms do: that it has Google Maps
+        // features and content, and that Google's two pages, linked here, govern their use. The app
+        // has no terms of service of its own, so the notice stands here and in PRIVACY.md.
+        SettingsSection(
+            header = "Map",
+            footer = "Google's map, loaded over the internet. Without internet the app draws its built-in outlines " +
+                "on it. This app includes Google Maps features and content, whose use is subject to the Google " +
+                "Maps End User Additional Terms of Service and the Google Privacy Policy.",
+        ) {
+            Text(
+                "Google Maps",
+                Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            LinkRow("Google Maps End User Additional Terms of Service") { context.openInBrowser(GooglePage.mapsTerms) }
+            LinkRow("Google Privacy Policy") { context.openInBrowser(GooglePage.privacyPolicy) }
+        }
+        // The countries for OpenStreetMap come here, with work package 4.
         SettingsSection {
             LinkRow("Privacy policy") { context.openInBrowser(ProjectPage.privacyPolicy) }
             LinkRow("Help and contact") { context.openInBrowser(ProjectPage.support) }
@@ -167,8 +186,18 @@ private object ProjectPage {
 }
 
 /**
- * Hands a fixed address to the browser, as a link on iOS hands it to Safari. The app has no
- * permission to use the network, so only the browser loads the page.
+ * Google's two pages that 3.2.2 of the Google Maps Platform EEA Terms of Service asks an app with
+ * Google's map to name to its users, as the global terms do, at the addresses that they give.
+ * LinksTest checks that the app names no other address.
+ */
+private object GooglePage {
+    const val mapsTerms = "https://maps.google.com/help/terms_maps/"
+    const val privacyPolicy = "https://policies.google.com/privacy"
+}
+
+/**
+ * Hands a fixed address to the browser, as a link on iOS hands it to Safari. The app itself loads
+ * nothing from these pages: only the browser does.
  */
 private fun Context.openInBrowser(address: String) {
     try {
@@ -180,13 +209,12 @@ private fun Context.openInBrowser(address: String) {
 
 /**
  * The licences of what the app ships besides its own code, as App/SettingsView.swift's
- * LicencesView shows them: each under a header, in paragraphs. The map data's credit comes first
- * once the app has maps.
+ * LicencesView shows them: each under a header, in paragraphs, the map data's credit first.
  */
 @Composable
 private fun LicencesPage(back: () -> Unit) {
     val assets = LocalContext.current.assets
-    val texts = remember { licences.map { paragraphs(read(assets, it.asset)) } }
+    val texts = remember { licences.map { licence -> licence.asset?.let { paragraphs(read(assets, it)) }.orEmpty() } }
     Page("Licences", back) {
         LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
             licences.forEachIndexed { index, licence ->

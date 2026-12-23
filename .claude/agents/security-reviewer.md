@@ -122,6 +122,20 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    saved instance state and logs included; a backup rule that lets anything else in; and one that
    lets them into Google's backup without that encryption, until Marc's dated word for it is
    quoted to you.
+   Since 2026-12-23 the Android app's map is Google's, by Marc's "Yes to 1-3" of that day, which
+   answered "1. May Google Play services' map library go into the Android build?" and "3. May
+   Google's map keep its cache inside the app on the phone, as Apple's map does on the iPhone?": the
+   Maps SDK loads the area on screen from Google's servers, through Google Play services on the
+   phone, so Google sees that area, a saved journey's included, and the phone's address, and, by
+   Google's account, data about the phone, crash reports, a pseudonymous identifier of the SDK and
+   the map's pans and zooms, which follow the position while the map follows it, all as a controller
+   in its own right, which `PRIVACY.md` must say; and it keeps what it loaded in the app's own
+   storage, which the backup rules leave out. The position on it is the app's own: `SpeedMonitor`
+   hands each fix on screen to the map as a `MapFix`, which `GoogleMap.kt` draws as a dot in a
+   circle, and the map saves no state. HIGH on Android besides: location from Google Play services,
+   by `FusedLocationProviderClient`, `setMyLocationEnabled` or a `LocationSource` that they feed;
+   the map's camera, the position or the following in saved instance state; and a backup rule that
+   lets the cache of the Maps SDK in.
 5. **The app's network and its one dependency.** The app's own code makes one kind of network
    call, by Marc's decision of 2026-11-11: a tap in Settings downloads a file that
    `App/CountryMaps.json` names, from `https://maps.1201.de/` only, and the app uses it only after
@@ -144,25 +158,51 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    pin by hash: its output is what is pinned, in `App/CountryMaps.json`. These tools run only by
    hand on the VPS, never in CI or on Apple's machines. Another network call, dependency or source
    of map data is Marc's decision.
+   The Android app's own code makes no network call. Its one map from the internet is Google's, by
+   Marc's words of 2026-12-09, "Google Maps for sure.", and of 2026-12-22, "go for 5 and 7 (as long
+   as the maps.google.com we use is free)", and his "Yes to 1-3" of 2026-12-23 that invariant 4
+   quotes: the Maps SDK loads it from Google's servers, and `Connectivity` only watches the default
+   network. The SDK needs the build's Maps key, which `ci/android-bundle.sh` takes from
+   `MAPS_API_KEY`, checks against `^AIza[0-9A-Za-z_-]{35}$` and hands to the build alone, which
+   writes it into the meta-data `com.google.android.geo.API_KEY` of the manifest; every other build
+   has none, and its map's place shows a caption. Settings links Google's two pages that the Google
+   Maps Platform Terms of Service ask the app to name, `https://maps.google.com/help/terms_maps/`
+   and `https://policies.google.com/privacy`, which go to the browser on a tap, and `LinksTest`
+   fails on any other address in the app's code. HIGH: a map ID, which would also bill the map's
+   loads; Street View; another Maps Platform API or another API of Google's; anything on the map
+   that opens Google Maps or another app, such as its toolbar; a dialog of Google's to install or
+   update Google Play services; a request from the app's own code; and the Maps key in a log, an
+   output or anywhere but that meta-data.
 6. **Capabilities.** No new entitlement, capability, URL scheme or App Transport Security exception
    without Marc's decision. The Android app in `android/app` asks for `ACCESS_FINE_LOCATION` and
    `ACCESS_COARSE_LOCATION`, and, for route tracking off screen by Marc's word of 2026-12-22 that
    invariant 4 quotes, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` and, for Android 13 and
-   later, `POST_NOTIFICATIONS`, so it has no network at all. Its one service, `RecordingService`, is
-   not exported and has the `foregroundServiceType` location alone, and its `<application>` names
-   the backup rules of invariant 4. Its merged manifest, under
-   `android/app/build/intermediates/merged_manifest/release/` after a build, holds besides them
-   what AndroidX adds: the signature permission `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` for its
-   own receivers; the provider `androidx.startup.InitializationProvider`, not exported; the
-   receiver `androidx.profileinstaller.ProfileInstallReceiver`, exported but guarded by
+   later, `POST_NOTIFICATIONS`, and, for Google's map alone, `INTERNET` and `ACCESS_NETWORK_STATE`,
+   by Marc's words of 2026-12-09, "Online + Outlines + OSM" and "Google Maps for sure.", of
+   2026-12-22, "go for 5 and 7 (as long as the maps.google.com we use is free)", and his "Yes to
+   1-3" of 2026-12-23 that invariant 4 quotes, given to the plan of `ANDROID.md`, which has named
+   both since its concept of 2026-12-01: the Maps SDK loads the map, and `Connectivity` only watches
+   the default network. Its one service, `RecordingService`, is not exported and has the
+   `foregroundServiceType` location alone, and its `<application>` names the backup rules of
+   invariant 4. Its merged manifest, under
+   `android/app/build/intermediates/merged_manifest/release/` after a build, holds besides them what
+   AndroidX adds: the signature permission `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` for its own
+   receivers; the provider `androidx.startup.InitializationProvider`, not exported; the receiver
+   `androidx.profileinstaller.ProfileInstallReceiver`, exported but guarded by
    `android.permission.DUMP`, which only the shell and the system hold; and the optional libraries
-   `androidx.window.extensions` and `androidx.window.sidecar`. It follows location from the
-   platform's GPS provider while it is on screen, and off screen only through that service while a
-   path is recorded, and stores nothing from it but the top speed of the day and the journeys the
-   user saves, as invariant 4 says. Another permission, `INTERNET` and `ACCESS_BACKGROUND_LOCATION`
-   above all, another service, another type for this one or this one exported, another receiver or
-   provider, one of those above unguarded, an exported component beyond the launcher activity and
-   that receiver, or cleartext traffic is HIGH until Marc's dated word for it is quoted to you.
+   `androidx.window.extensions` and `androidx.window.sidecar`; and, since 2026-12-23, what Google
+   Play services adds for the map: the activity
+   `com.google.android.gms.common.api.GoogleApiActivity`, not exported; the meta-data
+   `com.google.android.gms.version`; a query for the package `com.google.android.apps.maps`, Google
+   Maps, which lets the app see whether it is installed and opens nothing; and OpenGL ES 2.0 as a
+   required feature, beside the app's own meta-data `com.google.android.geo.API_KEY`, which holds
+   the build's Maps key or nothing. It follows location from the platform's GPS provider while it is
+   on screen, and off screen only through that service while a path is recorded, and stores nothing
+   from it but the top speed of the day and the journeys the user saves, as invariant 4 says.
+   Another permission, `ACCESS_BACKGROUND_LOCATION` above all, another service, another type for
+   this one or this one exported, another activity, receiver, provider or query, one of those above
+   unguarded, an exported component beyond the launcher activity and that receiver, or cleartext
+   traffic is HIGH until Marc's dated word for it is quoted to you.
 7. **The builds of `android/logic` and `android/app`.** Route A of 2026-12-09 ("Kotlin is fine")
    builds and tests the Kotlin port on the box, never in an Actions job that holds a secret. Once
    Marc has committed the draft `android/android.yml`, `.github/workflows/android.yml` builds and
@@ -203,28 +243,36 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    whether the Android app's build may download from Google's servers, on the box and in Actions)
    its plugins and libraries may also come from Google's Maven, `google()`, but only inside an
    `exclusiveContent` whose filter names the Android Gradle plugin's and AndroidX's groups:
-   `com.android` and `com.android.*`, and `androidx.*`. Nothing else comes from there, and those
-   groups come from nowhere else. The Android SDK comes only from
-   `tools/install-android-sdk.sh`: each archive from `https://dl.google.com/android/repository/`,
-   checked against a fixed SHA-256 before it is unpacked, with every entry inside the one directory
-   it should hold. Its option `--emulator`, which only `ci/android-build-test.sh` gives and only
-   where `/dev/kvm` opens, so never on the box, adds platform-tools, the emulator and one system
-   image, Android 16 for x86_64 without Google's apps, under the same checks.
-   `android.builder.sdkDownload=false` in `android/app/gradle.properties` keeps the build from
-   fetching a package itself. Google publishes only a SHA-1 of each archive, in
-   `https://dl.google.com/android/repository/repository2-3.xml`, and of a system image in
-   `https://dl.google.com/android/repository/sys-img/android/sys-img2-3.xml`. To compare a
-   changed pin, download the file that lists the archive and the archive into an empty directory
-   of their own, check the archive's SHA-1 against that file and its SHA-256 against the pin, and
-   unpack nothing. Both come from the same server, so that comparison shows a sound download, not
-   where it came from. HIGH, besides the points above: `google()` or another repository outside
-   that `exclusiveContent`, or its filter widened beyond those groups;
-   `android.builder.sdkDownload` true or removed; an SDK package fetched any other way or without
-   a fixed SHA-256; a system image with Google's apps; and a plugin or library newly declared in
-   the app's build beyond the Android Gradle plugin, AndroidX, Jetpack Compose and Kotlin's own,
-   or any artifact of `com.google.android.*`, Google Play services (`com.google.android.gms`)
-   above all, until Marc's dated word for it is quoted to you. A group that only these bring in is
-   no new dependency, but it joins the list in `android/logic/PORTING.md`.
+   `com.android` and `com.android.*`, and `androidx.*`, and, for libraries alone since Marc's "Yes
+   to 1-3" of 2026-12-23 that invariant 4 quotes, `com.google.android.gms`, the group of Google Play
+   services. Nothing else comes from there, and those groups come from nowhere else. The Android SDK
+   comes only from `tools/install-android-sdk.sh`: each archive from
+   `https://dl.google.com/android/repository/`, checked against a fixed SHA-256 before it is
+   unpacked, with every entry inside the one directory it should hold. Its option `--emulator`,
+   which only `ci/android-build-test.sh` gives and only where `/dev/kvm` opens, so never on the box,
+   adds platform-tools, the emulator and one system image, Android 16 for x86_64 without Google's
+   apps, under the same checks. `android.builder.sdkDownload=false` in
+   `android/app/gradle.properties` keeps the build from fetching a package itself. Google publishes
+   only a SHA-1 of each archive, in `https://dl.google.com/android/repository/repository2-3.xml`,
+   and of a system image in
+   `https://dl.google.com/android/repository/sys-img/android/sys-img2-3.xml`. To compare a changed
+   pin, download the file that lists the archive and the archive into an empty directory of their
+   own, check the archive's SHA-1 against that file and its SHA-256 against the pin, and unpack
+   nothing. Both come from the same server, so that comparison shows a sound download, not where it
+   came from. HIGH, besides the points above: `google()` or another repository outside that
+   `exclusiveContent`, or its filter widened beyond those groups; `android.builder.sdkDownload` true
+   or removed; an SDK package fetched any other way or without a fixed SHA-256; a system image with
+   Google's apps; and a plugin or library newly declared in the app's build beyond the Android
+   Gradle plugin, AndroidX, Jetpack Compose, Kotlin's own and `play-services-maps`, which that word
+   let in with the libraries of its own group that it brings in, or any other artifact of
+   `com.google.android.*`: another library of Google Play services, `play-services-location` above
+   all, Firebase, and Google's map utilities of `com.google.maps.android`, `maps-compose` among
+   them, until Marc's dated word for it is quoted to you. The build reads one value from its
+   environment, `SPEEDTRACK_MAPS_API_KEY`, which `ci/android-bundle.sh` alone sets, and fails on one
+   that is neither empty nor a Maps key, and its task `SharedAssets` copies `App/OverviewMap.dat`
+   and the open source notices inside the verified AARs of Google Play services into the app's
+   assets, fetching nothing. A group that only these bring in is no new dependency, but it joins the
+   list in `android/logic/PORTING.md`.
 8. **The Android app's route to Play.** By Marc's decision of 2026-12-10, in the shared rules'
    Android row and its bullet on `play.yml`, the Android app reaches Play's internal testing track
    through the jobs `build`, `sign` and `upload` of `.github/workflows/play.yml`, which he committed

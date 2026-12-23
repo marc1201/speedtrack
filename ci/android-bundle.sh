@@ -5,7 +5,12 @@
 # tools/install-jdk.sh and tools/install-android-sdk.sh, never the runner's, which
 # ci/android-gradle.sh sets up, so the bundle comes from the same tools on Actions as on the box,
 # and the build's dependencies are pinned by android/app/gradle/verification-metadata.xml.
-# The Maps key that play.yml passes as MAPS_API_KEY is not read yet: the app has no Google map.
+# It reads the Maps key of Google's map from MAPS_API_KEY, which play.yml sets from the repository
+# variable that Marc sets: empty or unset, the bundle has no key and shows no Google map, which is a
+# valid build, and anything else that is not a Maps key fails it. The key is no credential, because
+# every installed copy of the app carries it, but it is printed nowhere all the same: one line says
+# whether it is set, and the build alone gets it, as SPEEDTRACK_MAPS_API_KEY, for the meta-data
+# com.google.android.geo.API_KEY of the app's manifest.
 # Usage: ci/android-bundle.sh <versionCode> <file>, the file being an absolute path that does not
 # exist yet.
 set -euo pipefail
@@ -17,6 +22,20 @@ out=$2
 [[ $out == /* ]] || { echo "$out is not an absolute path" >&2; exit 2; }
 [ ! -e "$out" ] || { echo "$out exists already" >&2; exit 2; }
 [ -d "$(dirname "$out")" ] || { echo "$(dirname "$out") is not a directory" >&2; exit 2; }
+# The pattern of a Maps key, matched byte by byte, which no locale's ranges may widen, and the same
+# as android/app/build.gradle.kts checks. White space around it, as a paste into the variable can
+# bring, is no part of a key.
+maps_key=${MAPS_API_KEY-}
+maps_key=${maps_key#"${maps_key%%[![:space:]]*}"}
+maps_key=${maps_key%"${maps_key##*[![:space:]]}"}
+if [ -z "$maps_key" ]; then
+  echo "Maps key: not set, so the bundle shows no Google map"
+elif (LC_ALL=C; [[ $maps_key =~ ^AIza[0-9A-Za-z_-]{35}$ ]]); then
+  echo "Maps key: set"
+else
+  echo "MAPS_API_KEY is neither empty nor a Maps key" >&2
+  exit 2
+fi
 
 cd "$(dirname "$0")/.."
 . ci/android-gradle.sh
@@ -24,6 +43,6 @@ cd "$(dirname "$0")/.."
 # A bundle left by an earlier build must not be taken for this one.
 bundle=android/app/build/outputs/bundle/release/app-release.aab
 rm -f "$bundle"
-gradlew -p android/app -Pspeedtrack.versionCode="$version_code" bundleRelease
+SPEEDTRACK_MAPS_API_KEY="$maps_key" gradlew -p android/app -Pspeedtrack.versionCode="$version_code" bundleRelease
 [ -f "$bundle" ] || { echo "the build left no $bundle" >&2; exit 1; }
 cp "$bundle" "$out"

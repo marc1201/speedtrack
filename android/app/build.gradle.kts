@@ -1,3 +1,7 @@
+import groovy.json.JsonSlurper
+import java.util.zip.ZipFile
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.type.ArtifactTypeDefinition
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -13,10 +17,31 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 // - minSdk 28, Android 9, as ANDROID.md plans.
 // - Build tools 36.0.0, the newest that is no release candidate.
 // The SDK comes from tools/install-android-sdk.sh, the JDK from tools/install-jdk.sh.
+//
+// Google's map, work package 7 of ANDROID.md, by Marc's "Yes to 1-3" of 2026-12-23: the Maps
+// SDK for Android, play-services-maps 20.1.0 (2026-10-13), the newest stable on Google's Maven
+// that day. It brings in play-services-base, -basement and -tasks of its own group, and no other
+// library of Google Play services comes in: location still comes from the platform's GPS
+// provider. Those bring in androidx.fragment at 1.0.0 and 1.1.0, whose FragmentActivity lint
+// flags against the ActivityResult API that MainActivity asks for permissions with, although the
+// app has no fragment and MainActivity is no FragmentActivity. So fragment is pinned at 1.8.9
+// (2025-08-13), the newest whose dependencies the app already has at the same version or newer,
+// so that it changes no other library: 1.9 would raise androidx.tracing to 2.0.0 for the whole app.
 
 plugins {
     id("com.android.application") version "9.4.1"
     id("org.jetbrains.kotlin.plugin.compose") version "2.5.0"
+}
+
+// The Maps key of Google's map (ANDROID.md, decision f), which ci/android-bundle.sh alone passes,
+// as SPEEDTRACK_MAPS_API_KEY, from the repository variable MAPS_API_KEY that Marc sets. It is no
+// credential, because every installed copy of the app carries it, and a cap on its API in its
+// Cloud project bounds its misuse, but it is printed nowhere all the same. Every other build has
+// none, and its map's place says so. ci/android-bundle.sh checks the same pattern before Gradle
+// starts, and this check covers any other way of building with the variable set.
+val mapsApiKey: String = providers.environmentVariable("SPEEDTRACK_MAPS_API_KEY").getOrElse("")
+check(mapsApiKey.isEmpty() || Regex("AIza[0-9A-Za-z_-]{35}").matches(mapsApiKey)) {
+    "SPEEDTRACK_MAPS_API_KEY is neither empty nor a Maps key"
 }
 
 android {
@@ -38,6 +63,9 @@ android {
         // The emulator test of ci/android-build-test.sh, in src/androidTest: an Instrumentation of
         // the framework's own, with no test library.
         testInstrumentationRunner = "speedtrack.app.EmulatorTest"
+        // The meta-data com.google.android.geo.API_KEY of AndroidManifest.xml, which Google's map
+        // reads.
+        manifestPlaceholders["mapsApiKey"] = mapsApiKey
     }
 
     buildTypes {
@@ -70,10 +98,97 @@ dependencies {
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("com.google.android.gms:play-services-maps:20.1.0")
+    implementation("androidx.fragment:fragment:1.8.9")
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.5.0")
 }
 
+/**
+ * The assets that the app takes from outside src/main/assets at build time, each from its one
+ * source: App/OverviewMap.dat, the built-in overview that both apps draw on the online map
+ * without internet, and the open source notices that the AARs of Google Play services carry.
+ * Each such AAR holds third_party_licenses.txt, the notices one after another, each under a line
+ * with its name, and third_party_licenses.json, which says where each starts and how long it is.
+ * They come from the AARs that the build resolved and checked against
+ * gradle/verification-metadata.xml, each text once, under the names of all that share it, for the
+ * Licences page.
+ */
+abstract class SharedAssets : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val overview: RegularFileProperty
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val playServices: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun write() {
+        val folder = output.get().asFile
+        folder.deleteRecursively()
+        File(folder, "licences").mkdirs()
+        overview.get().asFile.copyTo(File(folder, "OverviewMap.dat"))
+        File(folder, "licences/play-services.txt").writeText(notices(playServices.files.sortedBy { it.name }))
+    }
+
+    private fun notices(archives: List<File>): String {
+        check(archives.isNotEmpty()) { "the build has no AAR of Google Play services" }
+        // Each text, without the blank lines around it, and the names whose notice it is.
+        val names = linkedMapOf<String, MutableSet<String>>()
+        for (archive in archives) {
+            ZipFile(archive).use { zip ->
+                fun read(entry: String): ByteArray = zip.getEntry(entry)?.let { found ->
+                    zip.getInputStream(found).use { it.readBytes() }
+                } ?: error("${archive.name} holds no $entry")
+                val text = read("third_party_licenses.txt")
+                val index = JsonSlurper().parseText(read("third_party_licenses.json").toString(Charsets.UTF_8))
+                for ((name, place) in index as Map<*, *>) {
+                    val start = ((place as Map<*, *>)["start"] as Number).toInt()
+                    val length = (place["length"] as Number).toInt()
+                    // Each notice stands under a line with its name, so an index that does not fit
+                    // the text fails the build rather than show the wrong text.
+                    val heading = "\n\n$name:\n\n".toByteArray()
+                    check(
+                        start >= heading.size && length >= 0 && start + length <= text.size &&
+                            text.copyOfRange(start - heading.size, start).contentEquals(heading),
+                    ) { "the notice of $name in ${archive.name} is not where its index says" }
+                    names.getOrPut(String(text, start, length, Charsets.UTF_8).trim('\n')) { sortedSetOf() } += "$name"
+                }
+            }
+        }
+        val from = archives.joinToString { it.name.removeSuffix(".aar") }
+        return "From $from.\n\n" +
+            names.entries.sortedBy { it.value.first().lowercase() }
+                .joinToString("\n\n") { (text, of) -> "${of.joinToString()}:\n\n$text" } + "\n"
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val assets = tasks.register<SharedAssets>("${variant.name}SharedAssets") {
+            overview = layout.projectDirectory.file("../../App/OverviewMap.dat")
+            // The AARs themselves, as Gradle fetched and checked them for this variant.
+            playServices.from(
+                variant.runtimeConfiguration.incoming.artifactView {
+                    componentFilter { it is ModuleComponentIdentifier && it.group == "com.google.android.gms" }
+                    attributes { attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, "aar") }
+                }.files,
+            )
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(assets, SharedAssets::output)
+    }
+}
+
 tasks.withType<Test>().configureEach {
+    // LicencesTest and MapsTest read the debug build's generated assets too.
+    val shared = tasks.named<SharedAssets>("debugSharedAssets").flatMap { it.output }
+    inputs.dir(shared).withPropertyName("sharedAssets").withPathSensitivity(PathSensitivity.RELATIVE)
+    jvmArgumentProviders += CommandLineArgumentProvider {
+        listOf("-Dspeedtrack.sharedAssets=${shared.get().asFile.path}")
+    }
     testLogging {
         quiet {
             events("failed")

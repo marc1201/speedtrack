@@ -183,11 +183,11 @@ flock -w 900 ~/.cache/speedtrack-heavy.lock systemd-run --user --scope -q -p Mem
   and `tools/install-android-sdk.sh --path` prints where they are. With `--emulator` the script
   also installs platform-tools, the emulator and an Android 16 system image, about 1.2 GB, for the
   emulator test of `ci/android-build-test.sh`, which asks for them only where KVM is, so never on
-  the box. The app's own
-  `gradle/verification-metadata.xml` holds the SHA-256 of every artifact that it and this build
-  fetch, 363 on 2026-12-22, and is written the same way. With the box's Gradle home it needs 3G,
-  as in `ci/local-check.sh`, which runs it; with an empty one, as below, it peaked at 3.9G on
-  2026-12-22 and needs 5G. The shared rules allow more than 2G on vmi3829000 only:
+  the box. The app's own `gradle/verification-metadata.xml` holds the SHA-256 of every artifact that
+  it and this build fetch, 630 files of 381 components on 2026-12-23, and is written the same way.
+  With the box's Gradle home it needs 3G, as in `ci/local-check.sh`, which runs it; with an empty
+  one, as below, it peaked at 3.9G on 2026-12-22 and needs 5G. The shared rules allow more than 2G
+  on vmi3829000 only:
 
 ```
 flock -w 900 ~/.cache/speedtrack-heavy.lock systemd-run --user --scope -q -p MemoryMax=5G -p MemorySwapMax=0 -- env GRADLE_USER_HOME="$(mktemp -d)" JAVA_HOME="$(tools/install-jdk.sh --path)" ANDROID_HOME="$(tools/install-android-sdk.sh --path)" android/logic/gradlew -p android/app --no-daemon --console=plain --write-verification-metadata sha256 testDebugUnitTest bundleRelease lintRelease
@@ -216,7 +216,12 @@ flock -w 900 ~/.cache/speedtrack-heavy.lock systemd-run --user --scope -q -p Mem
   org.checkerframework, org.eclipse.ee4j, org.glassfish.jaxb, org.jdom,
   org.jetbrains.kotlin.plugin.compose (the Compose compiler plugin's marker), org.jspecify,
   org.junit, org.junit.platform, org.jvnet.staxex, org.opentest4j, org.ow2, org.ow2.asm, org.slf4j,
-  org.sonatype.oss and org.tensorflow, almost all for the plugin and its lint.
+  org.sonatype.oss and org.tensorflow, almost all for the plugin and its lint. Since 2026-12-23, by
+  Marc's "Yes to 1-3", the app also declares play-services-maps, and androidx.fragment above the
+  versions that Google Play services asks for, as `android/app/build.gradle.kts` says why. From
+  Google's Maven for them: com.google.android.gms, the group of Google Play services, for
+  play-services-maps and the three libraries of its group that it brings in, and androidx.fragment,
+  androidx.loader and androidx.viewpager.
 - A newer Gradle: run the wrapper task with `--gradle-version`, `--distribution-type bin` and
   `--gradle-distribution-sha256-sum` from gradle.org, then once more, because the first run keeps
   the old `gradle-wrapper.jar`. Delete `gradlew.bat`, compare `gradle-wrapper.jar` with the

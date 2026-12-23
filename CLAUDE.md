@@ -41,12 +41,13 @@ project.
   No vector file is written by hand. Where Apple answers otherwise than Linux, the iOS run fails:
   `android/logic/PORTING.md` says what to do then, and holds the conventions, helpers and traps.
 - `android/app` is the Android app, in Kotlin and Jetpack Compose, since 2026-12-21 at phase 1 of
-  `ANDROID.md` and since 2026-12-22 with its work packages 1, 2, 5 and 6: the three tabs of iOS.
-  Speed shows the speed, its unit, the status line, the top speed of the day and the instruments
-  under them, from the logic of `android/logic`, which its Gradle build includes, and below them,
-  where the map will be, iOS's tracking buttons; Journeys lists the saved journeys, newest first,
-  opens one on a page of its own, where its map will be, and deletes one, in the list or on its
-  page, after iOS's question; Settings introduces the app, chooses the unit, and links the privacy
+  `ANDROID.md`, since 2026-12-22 with its work packages 1, 2, 5 and 6, the three tabs of iOS, and
+  since 2026-12-23 with package 7, Google's map. Speed shows the speed, its unit, the status line,
+  the top speed of the day and the instruments under them, from the logic of `android/logic`, which
+  its Gradle build includes, and below them the map, with iOS's tracking buttons on it; Journeys
+  lists the saved journeys, newest first, opens one on a page of its own, with its path on the map,
+  and deletes one, in the list or on its page, after iOS's question; Settings introduces the app,
+  chooses the unit, names the map with the notice that Google's terms ask for, and links the privacy
   policy, the support page and the licences. Location comes from the platform's GPS provider, not
   Google Play services, while the app is on screen, and off screen only while a path is recorded, as
   on iOS. By Marc's word of 2026-12-22, "go for 5 and 7 (as long as the maps.google.com we use is
@@ -61,11 +62,24 @@ project.
   backup of the phone and onto a new phone, by his "B-d Ok" of 2026-12-10, which put saved journeys
   into Google's backup as into the iPhone's. Google's backup takes them only where the phone's
   screen lock encrypts it end to end, a default of 2026-12-22 that is not his word, so that Google
-  cannot read them. The app asks for no network permission, so it reaches no network. By Marc's word
-  of 2026-12-21 its build may download from Google's servers, on the box and in Actions: the Android
-  Gradle plugin, AndroidX and Jetpack Compose from Google's Maven, for Google's own groups only, and
-  the SDK from dl.google.com through `tools/install-android-sdk.sh`, all pinned by SHA-256.
-  `ci/android-bundle.sh` builds its release bundle, unsigned, for `play.yml`.
+  cannot read them. The map is Google's, by Marc's words of 2026-12-09, "Google Maps for sure.", and
+  of 2026-12-22, and by his "Yes to 1-3" of 2026-12-23, which let `play-services-maps` alone of
+  Google Play services into the build, and Google's map keep its cache in the app's own storage,
+  which the backup leaves out. The Maps SDK, which runs through Google Play services, loads the area
+  on screen from Google, so Google sees that area and the phone's address, and, by Google's account,
+  data about the phone, crash reports, a pseudonymous identifier of the SDK and the map's pans and
+  zooms, which follow the position while the map follows it, all as a controller in its own right,
+  as `PRIVACY.md` says. It needs the Maps key that `ci/android-bundle.sh` takes from `MAPS_API_KEY`
+  and checks; every other build, the emulator's included, has none, and where the key or Google Play
+  services is missing a caption takes the map's place. For the map alone the app asks for INTERNET
+  and ACCESS_NETWORK_STATE: its own code sends nothing, the position on the map comes from its own
+  fixes, never from Google Play services' location, and the network is only watched, as on iOS, to
+  zoom out and draw the built-in overview, `App/OverviewMap.dat`, which the build copies into the
+  app, when there is none. Its build may download from Google's servers, by Marc's word of
+  2026-12-21, on the box and in Actions: the Android Gradle plugin, AndroidX and Jetpack Compose,
+  and since his "Yes to 1-3" `play-services-maps`, from Google's Maven, for Google's own groups
+  only, and the SDK from dl.google.com through `tools/install-android-sdk.sh`, all pinned by
+  SHA-256. `ci/android-bundle.sh` builds its release bundle, unsigned, for `play.yml`.
 - Under the speed a compass shows the direction of travel, with the altitude and whether altitude
   and speed are rising or falling. All of it comes from GPS: the direction is the course over the
   ground, because a plane's metal deflects the magnetometer, and the altitude is GPS's, because the

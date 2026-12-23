@@ -67,7 +67,12 @@ fun JourneysScreen(library: JourneyLibrary, unit: SpeedUnit) {
     val list = rememberLazyListState()
     val open = library.journeys.firstOrNull { it.id.toString() == openId }
     if (open != null) {
-        JourneyPage(journeyDetail(open, unit, locale, dates), back = { openId = null }, delete = { deleting = open })
+        JourneyPage(
+            open,
+            journeyDetail(open, unit, locale, dates),
+            back = { openId = null },
+            delete = { deleting = open },
+        )
     } else {
         Column(Modifier.fillMaxSize()) {
             TabTitle("Journeys")
@@ -157,24 +162,29 @@ private fun DeleteButton(delete: () -> Unit) {
 
 /**
  * One journey, as App/JourneysView.swift's JourneyDetail: the day it started as the title, with
- * Delete beside it, the place of its map, and under it when it ran, how far it went and how fast.
+ * Delete beside it, its map, and under it when it ran, how far it went and how fast.
  */
 @Composable
-private fun JourneyPage(detail: JourneyDetail, back: () -> Unit, delete: () -> Unit) {
+private fun JourneyPage(journey: Journey, detail: JourneyDetail, back: () -> Unit, delete: () -> Unit) {
+    // A saved journey does not change, so its path and area are worked out once.
+    val route = remember(journey) { journey.route }
+    val area = remember(journey) { journey.area }
     Page(detail.title, back, actions = { DeleteButton(delete) }) {
         Column(
             Modifier.weight(1f).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // The place of the map, which comes with work packages 3 and 7 of ANDROID.md and shows
-            // the journey's path here, on the map chosen in Settings, over the whole of its area.
+            // The journey's path on the map, Google's until work packages 3 and 4 of ANDROID.md add
+            // a choice, over the whole of its area, with no position.
             Box(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant),
-            )
+            ) {
+                ChosenMap(fix = null, speed = null, route = route, modifier = Modifier.fillMaxSize(), area = area)
+            }
             Facts(detail.facts)
         }
     }

@@ -190,9 +190,10 @@ private fun SpeedScreen(monitor: SpeedMonitor, unit: SpeedUnit) {
                 Modifier.padding(top = 8.dp),
             )
         }
-        // The place of the map, which comes with work packages 3 and 7 of ANDROID.md and draws the
-        // path being tracked here. The tracking buttons act on the path, so they sit on it, within
-        // the thumb's reach, as high above its bottom edge as on iOS, clear of the map's credits.
+        // The map, Google's until work packages 3 and 4 of ANDROID.md add a choice, which follows
+        // the position and draws the path being tracked. The tracking buttons act on the path, so
+        // they sit on it, within the thumb's reach, as high above its bottom edge as on iOS, clear
+        // of Google's logo and notices in its bottom corners.
         Box(
             Modifier
                 .weight(1f)
@@ -200,6 +201,12 @@ private fun SpeedScreen(monitor: SpeedMonitor, unit: SpeedUnit) {
                 .clip(RoundedCornerShape(12.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         ) {
+            ChosenMap(
+                fix = monitor.location,
+                speed = monitor.speedometer.latest.metersPerSecond,
+                route = monitor.route,
+                modifier = Modifier.fillMaxSize(),
+            )
             TrackingControls(monitor, Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp))
         }
     }

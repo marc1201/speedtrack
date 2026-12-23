@@ -14,6 +14,15 @@
     <!-- Its notification, which Android 13 and later let the user refuse. Recording works then too. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Google's map, by Marc's words of 2026-12-09, "Online + Outlines + OSM" and "Google Maps for
+         sure.", of 2026-12-22, "go for 5 and 7 (as long as the maps.google.com we use is free)",
+         and of 2026-12-23, "Yes to 1-3", given to the plan of ANDROID.md, which has named both
+         permissions since its concept of 2026-12-01: the Maps SDK loads the area on screen over
+         the internet, and the app watches the default network, and only watches it, to draw the
+         built-in overview when there is none. Its library declares both as well. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
     <!-- Play offers the app only to phones that can measure a speed, as the App Store does on iOS.
          The accelerometer only corrects a low speed, so a phone without one still gets the app. -->
     <uses-feature android:name="android.hardware.location.gps" android:required="true" />
@@ -28,6 +37,11 @@
         android:label="Speedtrack"
         android:supportsRtl="true"
         android:theme="@style/Theme.Speedtrack">
+        <!-- The Maps key, which build.gradle.kts takes from ci/android-bundle.sh alone and leaves
+             empty in every other build. Without it the app never creates Google's map. -->
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="${mapsApiKey}" />
         <!-- Compose redraws for a new size or orientation itself, so the activity, and with it
              the speed on screen, survives a rotation. -->
         <activity

@@ -2,6 +2,7 @@ package speedtrack.app
 
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class LinksTest {
@@ -21,5 +22,24 @@ class LinksTest {
         for (page in pages) {
             assertTrue(File("../..", page).isFile, "A link names $page, which is not in the repository")
         }
+    }
+
+    /**
+     * The app's code names the repository and Google's two pages that Settings links, as the Google
+     * Maps Platform Terms of Service ask, and no other address, so that none comes in unread.
+     */
+    @Test
+    fun theAppNamesNoAddressButItsOwnAndGooglesTerms() {
+        val address = Regex("""https?://[^\s"$]+""")
+        val named = File("src/main/kotlin").walk()
+            .filter { it.isFile && it.extension == "kt" }
+            .flatMap { file -> address.findAll(file.readText()).map { it.value } }
+            .toSortedSet()
+        val known = sortedSetOf(
+            "https://github.com/marc1201/speedtrack",
+            "https://maps.google.com/help/terms_maps/",
+            "https://policies.google.com/privacy",
+        )
+        assertEquals(known, named)
     }
 }
