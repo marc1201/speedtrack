@@ -9,10 +9,16 @@ import android.location.Location
 import android.location.LocationManager
 import android.location.altitude.AltitudeConverter
 import android.location.provider.ProviderProperties
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import java.util.Locale
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -79,6 +85,7 @@ class EmulatorTest : Instrumentation() {
             failures == 0
         } catch (failure: Exception) {
             report("  FAIL  ${failure.message ?: failure}")
+            showSystem()
             false
         } finally {
             // The emulator's own GPS comes back, if the test provider was ever added.
@@ -345,23 +352,78 @@ class EmulatorTest : Instrumentation() {
         } else {
             failures++
             val showed = shown.distinct().joinToString(" | ").ifEmpty { "nothing" }
-            report("  FAIL  $moment: $expected; the app showed $showed")
+            report("  FAIL  $moment: $expected; the app showed $showed; ${appState()}")
+            showSystem()
         }
     }
 
     /** Taps what says [label], or the nearest node around it that takes a tap, once it is enabled. */
     private fun tap(label: String) {
+        var tappedNode: AccessibilityNodeInfo? = null
         val tapped = waitUntil(5.0) {
             var node = screen().firstOrNull { it.first == label }?.second
             while (node != null && !node.isClickable) node = node.parent
+            tappedNode = node
             node != null && node.isEnabled && node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
         }
-        check(tapped) { "nothing that says \"$label\" could be tapped" }
-        report("  tap   \"$label\"")
+        check(tapped) { "nothing that says \"$label\" could be tapped; ${appState()}" }
+        // Which node took the tap, so that a tap that lands on the wrong one shows in the summary.
+        val node = tappedNode
+        report("  tap   \"$label\", on ${node?.className} \"${node?.contentDescription ?: node?.text}\"")
     }
+
+    /**
+     * What the app's own monitor holds, for a line that failed: the changes it counted, which a fix
+     * adds to, its access to location and the path's state, read on the main thread, where the app
+     * changes them. A main thread that does not answer within 2 seconds is itself what went wrong,
+     * so then the line says where it stands.
+     */
+    private fun appState(): String {
+        var state = ""
+        val read = CountDownLatch(1)
+        Handler(Looper.getMainLooper()).post {
+            val monitor = SpeedMonitor.shared(targetContext)
+            state = "the app counted ${monitor.fixes} changes, access ${monitor.access}, " +
+                "tracking ${monitor.route.state}"
+            read.countDown()
+        }
+        if (read.await(2, TimeUnit.SECONDS)) return state
+        val frames = Looper.getMainLooper().thread.stackTrace.take(8).joinToString(" < ")
+        return "the app's main thread did not answer within 2 seconds, at $frames"
+    }
+
+    /** Whether a failure of this scenario showed already what the system holds of the app. */
+    private var systemShown = false
+
+    /**
+     * After the first failed line of a scenario, what the system holds of the app's location while
+     * the app still runs: its request to the location service and the app-op of precise location.
+     */
+    private fun showSystem() {
+        if (systemShown) return
+        systemShown = true
+        val app = targetContext.packageName
+        try {
+            val lines = shell("dumpsys location") { app in it } +
+                shell("dumpsys appops --package $app") { "FINE_LOCATION" in it || "Reject" in it }
+            for (line in lines) report("  |     ${line.trim()}")
+        } catch (failure: Exception) {
+            // The scenario failed already: its result line matters more than these.
+            report("  |     the system's state could not be read: $failure")
+        }
+    }
+
+    /** At most 20 lines of [command], which the shell runs, that [keep] keeps. */
+    private fun shell(command: String, keep: (String) -> Boolean): List<String> =
+        ParcelFileDescriptor.AutoCloseInputStream(uiAutomation.executeShellCommand(command)).bufferedReader()
+            .useLines { lines -> lines.filter(keep).take(20).toList() }
 
     /** Every text, description and state that the app's windows show, a dialog's included, with its node. */
     private fun screen(): List<Pair<String, AccessibilityNodeInfo>> {
+        // UiAutomation keeps the nodes it read and renews one only when an accessibility event says
+        // that it changed, which Compose may not send while UiAutomation alone listens, so a kept
+        // node could show the screen as it was. Each look reads it afresh.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) uiAutomation.clearCache()
         val found = mutableListOf<Pair<String, AccessibilityNodeInfo>>()
         fun collect(node: AccessibilityNodeInfo) {
             for (label in listOf(node.text, node.contentDescription, node.stateDescription)) {

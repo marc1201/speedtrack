@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # The Android app's check on Actions, which .github/workflows/android.yml runs in a job that holds
-# no secret, drafted as android/android.yml until Marc commits it. It runs the JVM tests of
-# android/logic and android/app and builds the debug APK and the APK of its emulator test,
-# android/app/src/androidTest. Then, where /dev/kvm can be opened, it runs that test in a headless
-# emulator of Android 16: a train ride, a flight and a tracked journey, one fix a second, each
-# checked on the screen and recorded as a video. The videos, the text summary, the emulator's log
-# and the device's logcat go to android/app/build/emulator-test, which the workflow keeps as an
-# artifact. The log shows the summary too, each scenario's lines once it ends, for gh-runs. The
-# rides are synthetic.
+# no secret. It runs the JVM tests of android/logic and android/app and builds the debug APK and
+# the APK of its emulator test, android/app/src/androidTest. Then, where /dev/kvm can be opened, it
+# runs that test in a headless emulator of Android 16: a train ride, a flight and a tracked journey,
+# one fix a second, each checked on the screen and recorded as a video. The videos, the text
+# summary, the emulator's log and the device's logcat go to android/app/build/emulator-test, which
+# the workflow keeps as an artifact. The log shows the summary too, for gh-runs, which reads no
+# artifact: each scenario's lines once it ends, and after one that failed the window in front, what
+# the location service holds of the app and the device's errors. The rides are synthetic.
 # The box has no KVM, so there it stops after the APKs. It takes no lock, so run it there behind
 # flock on ~/.cache/speedtrack-heavy.lock and capped at 3G, as the Gradle commands of
 # android/logic/PORTING.md run.
@@ -51,6 +51,9 @@ work="$(mktemp -d)"
 emulator=""
 stop() {
   if [ -n "$emulator" ]; then
+    # The device's log, here so that it is kept also when the step runs out of time, and within a
+    # minute, so that a device that hangs does not hold up the end.
+    timeout 60 "$adb" logcat -d > "$out/logcat.txt" 2>&1 || true
     "$adb" emu kill >/dev/null 2>&1 || true
     for _ in $(seq 30); do kill -0 "$emulator" 2>/dev/null || break; sleep 1; done
     kill "$emulator" 2>/dev/null || true
@@ -123,6 +126,8 @@ done
 } | tee "$summary"
 status=0
 for scenario in "${scenarios[@]}"; do
+  # The device's time, from which the log of a failure takes the device's errors.
+  since="$(timeout 30 "$adb" shell "date '+%m-%d %H:%M:%S.000'" | tr -d '\r' || true)"
   video="/data/local/tmp/$scenario.mp4"
   "$adb" shell screenrecord --bit-rate 2000000 "$video" &
   recorder=$!
@@ -130,7 +135,19 @@ for scenario in "${scenarios[@]}"; do
   report="$(timeout 300 "$adb" shell am instrument -w -e scenario "$scenario" \
     "$app.test/speedtrack.app.EmulatorTest" 2>&1 | tr -d '\r' || true)"
   printf '%s\n' "$report" | tee -a "$summary"
-  grep -qx "$scenario: passed, [0-9]* checks" <<<"$report" || status=1
+  if ! grep -qx "$scenario: passed, [0-9]* checks" <<<"$report"; then
+    status=1
+    # What the log shows of a failure besides the screen, each part within 30 seconds. The device's
+    # errors are those since the scenario began, or its last 500 lines where its time was not read.
+    if [ -n "$since" ]; then window=(-T "$since"); else window=(-t 500); fi
+    {
+      echo "the device after $scenario:"
+      timeout 30 "$adb" shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
+      timeout 30 "$adb" shell dumpsys location | grep -F "$app" | tail -n 40 || true
+      timeout 30 "$adb" logcat -d -v time "${window[@]}" -s AndroidRuntime:E ActivityManager:W \
+        ActivityTaskManager:I LocationManagerService:I System.err:W | tail -n 60 || true
+    } 2>&1 | tr -d '\r' | sed 's/^/  | /' | tee -a "$summary"
+  fi
   "$adb" shell pkill -INT screenrecord || true
   wait "$recorder" || true
   if ! "$adb" pull "$video" "$out/$scenario.mp4" >/dev/null 2>&1; then
@@ -138,7 +155,6 @@ for scenario in "${scenarios[@]}"; do
     status=1
   fi
 done
-"$adb" logcat -d > "$out/logcat.txt" 2>&1 || true
 
 result=passed
 [ "$status" -eq 0 ] || result=failed
