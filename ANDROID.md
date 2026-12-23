@@ -102,12 +102,32 @@ Route A in detail:
   they would not clip a `SurfaceView`, at some cost in memory and drawing. Its style is
   `LibreStyle`'s with no country, handed over as JSON, and MapLibre counts the phone as offline
   besides; its ambient cache is set to zero before the first map loads. North up, no compass, no
-  logo, and no (i) button, which would list the credits of the style's sources, and these name
-  none, until package 4 brings OpenStreetMap's. The camera's rest refreshes the outlines, places
-  and country names of the view with the overview's margin around it, worked out off the main
-  thread, as on iOS. Where Google's map cannot show, Outlines takes its place. A switch of tabs
-  builds it anew, as it builds Google's map, so its style is read again and the following and a
-  pan start over, where iOS keeps its map.
+  logo, and no (i) button, which would list the credits that the style's sources name, with links
+  that the app does not choose: the country files of package 4 name OpenStreetMap's, which the app
+  shows itself. The camera's rest refreshes the outlines, places and country names of the view with
+  the overview's margin around it, worked out off the main thread, as on iOS. Where Google's map
+  cannot show, Outlines takes its place. A switch of tabs builds it anew, as it builds Google's map,
+  so its style is read again and the following and a pan start over, where iOS keeps its map.
+- OpenStreetMap, package 4, built on 2026-12-23, as on iOS: `CountryMapStore`, the process's one,
+  downloads a country of `App/CountryMaps.json`, which the Gradle task copies into the assets, on a
+  tap in Settings, straight into `<name>.part` in `Maps` under `noBackupFilesDir`, continues it with
+  a Range request on the next tap, and makes it the map only once its size and SHA-256 match, hashed
+  off the main thread. The answer to each response is `CountryMap.answer`'s. A redirect is not
+  followed, a 503 with Retry-After pauses the row until then, and nothing is tried again but by a
+  tap. MapLibre draws the ready countries over the outlines, as `pmtiles://` of each file's
+  `Uri.fromFile` URL, and the map shows "© OpenStreetMap", which hands OpenStreetMap's copyright
+  page to the browser. Where Google's map cannot show, Outlines takes its place, never
+  OpenStreetMap. It differs from iOS in these ways: each map's downloads run in turn on a thread of
+  their own, which also checks the file and removes a cancelled download's part, and the main thread
+  alone makes the checked part the map, so a cancelled download leaves no file, where iOS removes it
+  afterwards; Data Saver, where it is on, the network in use is metered and the app is not exempt
+  from it, holds a download back, read once at the tap, as Low Data Mode holds back iOS's whole
+  session; the end of a pause is looked for at least every minute, because Android's delays stop
+  while the phone sleeps; the row writes the whole percents that the download counts, where iOS's
+  `Int(fraction * 100)` can show one less; Cancel is a text button where iOS shows a symbol; the
+  Licences page names OpenStreetMap's credit after the outlines', so that its link stands under it;
+  and other countries build the map anew, as a switch of tabs does, where iOS loads a new style into
+  its map, so the following and a pan start over.
 - MapLibre draws with OpenGL ES 3.0, which its library does not declare. On the rare phones whose
   GPU has only 2.0 it cannot start and stops the app, wherever Outlines shows. So the app's
   manifest requires 3.0, which replaces the 2.0 that Google's map declares, and Play does not offer
@@ -154,9 +174,16 @@ The iOS promises hold. Android adds traps, each with its fix:
   cloud's rules take them only where a screen lock encrypts the backup end to end. The countries
   stay out: Auto Backup would otherwise take the app's files and, once they pass 25 MB as one
   country does, back up nothing at all ([Auto Backup][backup]).
-- The download sends its own User-Agent, because the default names the phone's model, and
-  `Accept-Encoding: identity`, because Android asks for gzip and then hides the real length
-  ([HttpURLConnection][http]). No redirects, no retry. A test records the headers that go out.
+- The download sends its own User-Agent, `Speedtrack`, because the default names the phone's
+  model, and a Range header when it continues, and no other header of its own: since package 4,
+  not the `Accept-Encoding: identity` that this plan named. Android adds `Accept-Encoding: gzip`,
+  Host and Connection itself, and takes off a gzip that comes back, whose real length it then
+  hides ([HttpURLConnection][http]). That changes nothing that counts as long as the map server
+  sends its files uncompressed, which iOS's downloads rely on as well, since its URLSession asks
+  for gzip too: the length that counts is that of the bytes written, which the list's size and
+  SHA-256 check. No cache, no redirects, no retry. `CountryMapStoreTest` records the headers that
+  the app sets itself, against a server of its own on 127.0.0.1; what Android's connection adds,
+  only a phone shows.
 - `PRIVACY.md` gains Android wording when the app ships: Google's backup, end-to-end encrypted
   with a screen lock, the settings path, the headers and the permissions.
 - Invariants 3 and 5 name MapLibre as the iOS app's one dependency. On Android it brings OkHttp,
@@ -199,9 +226,12 @@ Play services, so the Outlines map takes its place, and the test checks the miss
 key for Google's map: built-in map", and that MapLibre drew the outlines. Only a phone with both,
 such as Marc's Pixel with a build from Play, shows Google's map.
 
-The job never downloads from `maps.1201.de`, whose 10 GB a day are for users: the app has no
-downloads yet, and once package 4 brings them, their test uses a local server and a small fixture
-file. Any signed-in GitHub user can read the artifacts, so routes are synthetic, never a real
+The job never downloads from `maps.1201.de`, whose 10 GB a day are for users: the emulator test
+taps no Download, and `CountryMapStoreTest`, the JVM test of the downloads, uses a server of its
+own on 127.0.0.1 and a small file. At the end of the train the emulator test chooses
+OpenStreetMap in Settings, which must list every country of the list with its Download button,
+and checks that with no country the outlines show, with iOS's note "No country downloaded: see
+Settings". Any signed-in GitHub user can read the artifacts, so routes are synthetic, never a real
 trip. The run time, perhaps 10 to 15 minutes, is unmeasured.
 
 ### Later
@@ -280,7 +310,7 @@ ported already; what is missing is the screens and the platform. Lines are estim
 | 1 | Instruments | compass from the course, GPS altitude above sea level, trends; built on 2026-12-22 | ~250 | – |
 | 2 | Tabs, Settings | three tabs; unit, map; introduction, privacy, support, licences; built on 2026-12-22 without the map, and its choice of Google's map or Outlines with 3 on 2026-12-23 | ~300 | – |
 | 3 | Outlines | MapLibre with the built-in overview, offline; position, zoom, font; built on 2026-12-23, also in place of Google's map where that cannot show | ~600 | – |
-| 4 | OpenStreetMap | countries from `maps.1201.de`, resumed, hash-checked; network | ~450 | – |
+| 4 | OpenStreetMap | countries from `maps.1201.de`, resumed, hash-checked; network; built on 2026-12-23, as Maps says | ~450 | – |
 | 5 | Route tracking | Start, Pause, Resume, Stop; path on the map; recording off screen; built on 2026-12-22, and the path on Google's map with 7 on 2026-12-23 | ~500 | declaration |
 | 6 | Journeys | list, newest first; a page for each; delete after a question; one on the map; built on 2026-12-22, and its map with 7 on 2026-12-23 | ~400 | – |
 | 7 | Google's map | the online map, the overview drawn on top; built on 2026-12-23, shown only where the build has the key and the phone Google Play services | ~300 | key, billing, cap |
@@ -344,7 +374,7 @@ here:
 
 A build without the Maps key, which is every build but the bundle that `play.yml` makes from the
 variable, shows the Outlines map in place of Google's map since package 3, with a note that says
-why, and offers OpenStreetMap once package 4 brings it. The Play account will belong to his Google
+why, and offers OpenStreetMap since package 4. The Play account will belong to his Google
 account on 1201.de. Decision 10 is done: Marc has a Pixel 8a since 2026-12-09.
 
 On 2026-12-22 he answered the two questions of the work packages: "go for 5 and 7 (as long as the

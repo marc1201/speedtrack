@@ -4,26 +4,30 @@ package speedtrack.app
  * A section of the Licences page: what it covers, a line that names the parts where the licence's
  * text does not, and that text, a file in the app's assets, or none where the line says it all.
  * tools/fetch-android-licences.sh fetches the files in src/main/assets; the build takes the others
- * from the libraries that carry them, as build.gradle.kts's SharedAssets says.
+ * from the libraries that carry them, as build.gradle.kts's SharedAssets says. A [link] under the
+ * line opens a fixed address in the browser.
  */
-class Licence(val title: String, val note: String?, val asset: String?)
+class Licence(val title: String, val note: String?, val asset: String?, val link: String? = null)
 
 /**
  * What the app ships besides its own code, in the order of the Licences page: the map data's credit
  * first, then MapLibre Native and its label font, as App/SettingsView.swift shows them, with the
- * libraries that MapLibre brings in on Android. OpenStreetMap's credit joins the map data's with
- * work package 4 of ANDROID.md.
+ * libraries that MapLibre brings in on Android. The map data's credit is iOS's, with OpenStreetMap's
+ * after the outlines', so that its link stands under it.
  */
 val licences = listOf(
     Licence(
         title = "Map data",
-        note = "Outlines: Natural Earth, which is in the public domain.",
+        note = "Outlines: Natural Earth, which is in the public domain.\n\n" +
+            "OpenStreetMap: © OpenStreetMap contributors, under the Open Database License. The country maps are " +
+            "prepared by Protomaps.",
         asset = null,
+        link = openStreetMapCopyright,
     ),
     Licence(
         title = "MapLibre Native",
-        note = "The Outlines map is drawn by MapLibre Native for Android, under this licence, which also holds " +
-            "the notices of the code it is built from.",
+        note = "The Outlines and OpenStreetMap maps are drawn by MapLibre Native for Android, under this licence, " +
+            "which also holds the notices of the code it is built from.",
         asset = "licences/MapLibre-Android.txt",
     ),
     Licence(
@@ -51,7 +55,7 @@ val licences = listOf(
     ),
     Licence(
         title = "Noto Sans",
-        note = "The Outlines map writes its names in Noto Sans, under the SIL Open Font License.",
+        note = "The Outlines and OpenStreetMap maps write their names in Noto Sans, under the SIL Open Font License.",
         asset = "MapGlyphs/OFL.txt",
     ),
     Licence(

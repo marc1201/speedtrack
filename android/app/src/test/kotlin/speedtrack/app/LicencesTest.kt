@@ -82,6 +82,20 @@ class LicencesTest {
         assertTrue("Apache License" in text)
     }
 
+    /** The map data's credit is iOS's, and OpenStreetMap's links its copyright page. */
+    @Test
+    fun theMapDataCreditsTheOutlinesAndOpenStreetMapAsOnIos() {
+        val data = licences.first()
+        assertEquals("Map data", data.title)
+        assertEquals(
+            "Outlines: Natural Earth, which is in the public domain.\n\nOpenStreetMap: © OpenStreetMap contributors, " +
+                "under the Open Database License. The country maps are prepared by Protomaps.",
+            data.note,
+        )
+        assertEquals("https://www.openstreetmap.org/copyright", data.link)
+        assertTrue(licences.drop(1).all { it.link == null })
+    }
+
     /** As on iOS: blank lines part the paragraphs, and each keeps its line breaks and its indent. */
     @Test
     fun aLicencePartsAtBlankLines() {

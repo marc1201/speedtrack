@@ -21,12 +21,14 @@ class MapsTest {
     private val shared = File(checkNotNull(System.getProperty("speedtrack.sharedAssets")) { "build.gradle.kts names no folder" })
 
     /**
-     * The outlines show as chosen, whatever the phone. Google's map shows only with the build's key
-     * and Google Play services ready, and otherwise the outlines show in its place, with a note
-     * that says why: without the key nothing else counts.
+     * The outlines show as chosen, whatever the phone, and OpenStreetMap too, with the countries
+     * downloaded, or with iOS's note while there is none. Google's map shows only with the build's
+     * key and Google Play services ready, and otherwise the outlines show in its place, never
+     * OpenStreetMap, with a note that says why: without the key nothing else counts.
      */
     @Test
     fun theChosenMapShowsWhereItCanAndTheOutlinesWhereGooglesCannot() {
+        val downloaded = listOf("file:///data/user/0/vc.einszweinulleins.speedtrack/no_backup/Maps/pt-20261110.pmtiles")
         val answers = mapOf(
             ConnectionResult.SUCCESS to null,
             ConnectionResult.SERVICE_MISSING to MapCaption.noPlayServices,
@@ -38,22 +40,30 @@ class MapsTest {
         )
         for ((answer, why) in answers) {
             for (hasKey in listOf(true, false)) {
-                val outlines = ShownMap(MapChoice.Outlines, note = null)
-                assertEquals(outlines, shownMap(MapChoice.Outlines, hasKey = hasKey, playServices = answer))
-                val google = shownMap(MapChoice.Google, hasKey = hasKey, playServices = answer)
-                val expected = when {
-                    !hasKey -> ShownMap(MapChoice.Outlines, note = MapCaption.noKey)
-                    why == null -> ShownMap(MapChoice.Google, note = null)
-                    else -> ShownMap(MapChoice.Outlines, note = why)
+                for (countries in listOf(emptyList(), downloaded)) {
+                    val outlines = ShownMap(MapChoice.Outlines, note = null)
+                    assertEquals(outlines, shownMap(MapChoice.Outlines, hasKey, playServices = answer, countries))
+                    val openStreetMap = ShownMap(
+                        MapChoice.OpenStreetMap,
+                        note = if (countries.isEmpty()) MapCaption.noCountry else null,
+                        countries = countries,
+                    )
+                    assertEquals(openStreetMap, shownMap(MapChoice.OpenStreetMap, hasKey, playServices = answer, countries))
+                    val google = shownMap(MapChoice.Google, hasKey = hasKey, playServices = answer, countries = countries)
+                    val expected = when {
+                        !hasKey -> ShownMap(MapChoice.Outlines, note = MapCaption.noKey)
+                        why == null -> ShownMap(MapChoice.Google, note = null)
+                        else -> ShownMap(MapChoice.Outlines, note = why)
+                    }
+                    assertEquals(expected, google, "Google's map, key $hasKey, Google Play services $answer, $countries")
                 }
-                assertEquals(expected, google, "Google's map, key $hasKey, Google Play services $answer")
             }
         }
     }
 
     /**
      * Each note says that the built-in map shows, and no two notes are alike, nor like the state of
-     * the drawn map, as the emulator test needs.
+     * the drawn map, nor like OpenStreetMap's while it has no country, as the emulator test needs.
      */
     @Test
     fun eachNoteSaysWhyTheBuiltInMapShows() {
@@ -66,8 +76,9 @@ class MapsTest {
             MapCaption.playServicesUpdating,
         )
         for (note in notes) assertTrue(note.endsWith(": built-in map"), note)
-        assertEquals(notes.size, notes.toSet().size)
-        assertTrue((notes + MapCaption.outlinesFailed).none { outlinesDrawn in it || it in outlinesDrawn })
+        assertEquals(notes.size + 1, (notes + MapCaption.noCountry).toSet().size)
+        val all = notes + MapCaption.outlinesFailed + MapCaption.noCountry
+        assertTrue(all.none { outlinesDrawn in it || it in outlinesDrawn })
     }
 
     /**
@@ -87,26 +98,30 @@ class MapsTest {
      */
     @Test
     fun aStoredChoiceComesBackAndGooglesMapIsTheDefault() {
-        assertEquals(listOf("google", "outlines"), MapChoice.entries.map { it.rawValue })
+        assertEquals(listOf("google", "outlines", "openStreetMap"), MapChoice.entries.map { it.rawValue })
         assertEquals(MapChoice.Google, MapChoice.default)
         for (choice in MapChoice.entries) assertEquals(choice, MapChoice.of(choice.rawValue))
         assertEquals(MapChoice.Google, MapChoice.of(null))
-        // iOS's Apple Maps, and OpenStreetMap until work package 4 offers it.
+        // iOS's Apple Maps.
         assertEquals(MapChoice.Google, MapChoice.of("apple"))
-        assertEquals(MapChoice.Google, MapChoice.of("openStreetMap"))
         assertEquals(
             "Coastlines, borders, main roads, railways and towns, built into the app. Needs no internet.",
             MapChoice.Outlines.explanation,
         )
+        assertEquals(
+            "Roads, towns and land of the countries downloaded below, over the outlines. Needs no internet once a " +
+                "country is downloaded.",
+            MapChoice.OpenStreetMap.explanation,
+        )
     }
 
     /**
-     * The style that MapLibre gets is LibreStyle's with no country, whose font is the app's glyph
-     * files inside the APK, and it names no address on the internet, anywhere.
+     * The style that MapLibre gets for Outlines is LibreStyle's with no country, whose font is the
+     * app's glyph files inside the APK, and it names no address on the internet, anywhere.
      */
     @Test
     fun theOutlinesStyleNamesNothingOnTheInternet() {
-        val text = outlinesStyle()
+        val text = libreStyle(emptyList())
         assertFalse(Regex("(?i)https?:").containsMatchIn(text), text)
         val style = checkNotNull(Json.asObject(Json.parse(text)))
         assertEquals("asset://MapGlyphs/NotoSans-{range}.pbf", style["glyphs"])
@@ -123,6 +138,33 @@ class MapsTest {
         )
         for (source in sources.values) assertEquals("geojson", checkNotNull(Json.asObject(source))["type"])
         assertEquals(setOf("version", "glyphs", "sources", "layers"), style.keys)
+    }
+
+    /**
+     * With countries, the style draws each from its file on the phone, as pmtiles:// of its file://
+     * URL, and still names no address on the internet: each URL in it is a country's or the font's
+     * in the APK.
+     */
+    @Test
+    fun theStyleWithCountriesNamesTheirFilesAlone() {
+        val folder = "file:///data/user/0/vc.einszweinulleins.speedtrack/no_backup/Maps"
+        val countries = listOf("$folder/pt-20261110.pmtiles", "$folder/nl-z12-20261222.pmtiles")
+        val text = libreStyle(countries)
+        assertFalse(Regex("(?i)https?:").containsMatchIn(text), text)
+        val urls = mutableListOf<String>()
+        fun collect(value: Any?) {
+            when (value) {
+                is String -> if ("://" in value) urls += value
+                is Map<*, *> -> value.values.forEach(::collect)
+                is List<*> -> value.forEach(::collect)
+            }
+        }
+        collect(Json.parse(text))
+        assertEquals(
+            setOf("asset://MapGlyphs/NotoSans-{range}.pbf") + countries.map { "pmtiles://$it" },
+            urls.toSet(),
+        )
+        assertTrue(urls.all { it.startsWith("pmtiles://file:///") || it.startsWith("asset://") }, "$urls")
     }
 
     /**

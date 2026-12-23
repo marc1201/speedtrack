@@ -92,7 +92,11 @@ fun JourneysScreen(library: JourneyLibrary, unit: SpeedUnit) {
         }
     }
     deleting?.let { journey ->
+        // iOS's question, since nothing can bring a journey back, with "this phone" for "this
+        // iPhone".
         DeletionQuestion(
+            title = "Delete this journey?",
+            text = "It is removed from this phone and cannot be brought back.",
             cancel = { deleting = null },
             delete = {
                 deleting = null
@@ -217,11 +221,12 @@ private fun Facts(facts: List<Pair<String, String>>) {
 }
 
 /**
- * Asks before a journey is deleted, since nothing can bring it back: iOS's question, with "this
- * phone" for "this iPhone".
+ * Asks before something is deleted, as iOS asks in a confirmation dialog with a destructive Delete:
+ * [title] and [text], with Delete in red and Cancel. A saved journey asks with it, and so does a
+ * country's map in Settings.
  */
 @Composable
-private fun DeletionQuestion(cancel: () -> Unit, delete: () -> Unit) {
+fun DeletionQuestion(title: String, text: String, cancel: () -> Unit, delete: () -> Unit) {
     AlertDialog(
         onDismissRequest = cancel,
         confirmButton = {
@@ -231,17 +236,18 @@ private fun DeletionQuestion(cancel: () -> Unit, delete: () -> Unit) {
             ) { Text("Delete") }
         },
         dismissButton = { TextButton(onClick = cancel) { Text("Cancel") } },
-        title = { Text("Delete this journey?") },
-        text = { Text("It is removed from this phone and cannot be brought back.") },
+        title = { Text(title) },
+        text = { Text(text) },
     )
 }
 
 /**
  * Dates as the phone writes them, as iOS's `formatted(date: .abbreviated, …)` writes them on the
  * iPhone: in the phone's language and time zone, the month abbreviated and the year in full, and
- * the time by the phone's choice of a 12- or 24-hour clock.
+ * the time by the phone's choice of a 12- or 24-hour clock. Settings writes a pause of the map
+ * server with it too.
  */
-private class PhoneDates(private val context: Context) : DateLabels {
+class PhoneDates(private val context: Context) : DateLabels {
     override fun day(millisSince1970: Long): String = DateUtils.formatDateTime(context, millisSince1970, dayFlags)
 
     override fun dayAndTime(millisSince1970: Long): String =

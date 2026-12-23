@@ -70,17 +70,23 @@ and this is all it does with data:
   chose, in the app's own settings on your phone, and the app sends them nowhere. They go into your
   phone's backup to Google, and to a new phone, on the same terms as saved journeys.
 - Motion data tells the app when your phone is lying still. It is not stored.
-- Its map is Google's, or Outlines if you choose it in Settings, as Maps below says. The app draws
-  your position on either itself, from the phone's GPS, and never asks Google Play services where
-  you are. Google's map keeps what it loaded in the app's own storage on your phone, as Apple's map
-  may on the iPhone, and that stays out of your phone's backup. Without internet the app draws its
-  built-in outlines on Google's map. Where Google's map cannot show, on a phone where Google Play
-  services is missing, turned off or out of date, the app shows Outlines in its place and says why.
-- It asks for permission to use the internet for Google's map alone, and to see whether the phone
-  has a network, which only tells it when to draw the outlines. MapLibre, which draws Outlines,
-  names the same two in its own part of the app, and the app keeps it offline, so it loads nothing.
-  The app itself sends nothing and downloads nothing. Its links to this policy, to help, to the code
-  and to Google's terms open in your browser, as Links below says.
+- Its map is Google's, or Outlines or OpenStreetMap if you choose one in Settings, as Maps below
+  says. The app draws your position on any of them itself, from the phone's GPS, and never asks
+  Google Play services where you are. Google's map keeps what it loaded in the app's own storage on
+  your phone, as Apple's map may on the iPhone, and that stays out of your phone's backup. Without
+  internet the app draws its built-in outlines on Google's map. Where Google's map cannot show, on a
+  phone where Google Play services is missing, turned off or out of date, the app shows Outlines in
+  its place and says why.
+- A country you download for OpenStreetMap stays in the app's own files on your phone, outside your
+  phone's backup and a transfer to a new phone, until you delete it in Settings or delete the app.
+  It holds map data alone, nothing about you.
+- It asks for permission to use the internet for Google's map and for the countries you download,
+  and to see whether the phone has a network, which tells it when to draw the outlines and whether
+  Data Saver holds a download back. MapLibre, which draws Outlines and OpenStreetMap, names the same
+  two in its own part of the app, and the app keeps it offline, so it loads nothing. The app itself
+  sends nothing but the downloads of countries that you start, as Maps below says. Its links to this
+  policy, to help, to the code, to Google's terms and to OpenStreetMap's credits open in your
+  browser, as Links below says.
 - Google Play installs and updates it, and Google's privacy policy applies to that.
 - You can turn off the app's access to location at any time in the phone's Settings, and deleting
   the app removes everything it kept on the phone.
@@ -105,8 +111,10 @@ and this is all it does with data:
   draws them from the app's own files alone: it loads nothing from the internet and keeps nothing
   of the map on your phone.
 - **OpenStreetMap:** a country is downloaded only when you tap Download in Settings, from our server
-  maps.1201.de. Like any download, the request shows the server your IP address, which country's map
-  you asked for, your language setting and the versions of the app and of iOS. It does not include
+  maps.1201.de, and both apps draw it from the downloaded file alone. Like any download, the request
+  shows the server your IP address and which country's map you asked for, and from the iPhone app
+  also your language setting and the versions of the app and of iOS. The Android app names only
+  itself, Speedtrack, without its version, the phone or its system. The request does not include
   your position. The server keeps no record of downloads: no access log and nothing per person, only
   the total bytes it sent each day and month. It writes no line about the app's downloads. Only a
   malformed request, which the app never sends, or a fault inside the web server itself can leave an

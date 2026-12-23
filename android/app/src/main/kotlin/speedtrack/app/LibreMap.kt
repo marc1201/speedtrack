@@ -1,22 +1,32 @@
 package speedtrack.app
 
 import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
@@ -38,34 +48,78 @@ import speedtrack.logic.MapZoom
 import speedtrack.logic.RouteTrack
 
 /**
- * The Outlines map, as App/LibreMap.swift draws it with MapLibre: the built-in overview alone, from
- * the app's own files, so it needs no internet and loads nothing. Like Google's map it follows the
- * position and zooms with the speed, as MapZoom describes, with north up: it pans and zooms, and
- * neither turns nor tilts. Dragging or pinching it stops the following, and the button brings it
- * back. Given an area, as for a saved journey, it shows that area instead. [note] says why it shows
- * in place of Google's map, where it does, unless MapLibre could not start, which its note says.
+ * The Outlines and OpenStreetMap maps, as App/LibreMap.swift draws them with MapLibre: the built-in
+ * overview, and for OpenStreetMap the [countries] downloaded over it, from the app's own files
+ * alone, so they need no internet and load nothing. [countries] is null for Outlines. Like Google's
+ * map it follows the position and zooms with the speed, as MapZoom describes, with north up: it
+ * pans and zooms, and neither turns nor tilts. Dragging or pinching it stops the following, and the
+ * button brings it back. Given an area, as for a saved journey, it shows that area instead. [note]
+ * says why it shows in place of Google's map, where it does, or that OpenStreetMap has no country
+ * yet, unless MapLibre could not start, which its note says.
  *
  * The map is light in dark mode too, as on iOS, so what lies on it stays light to be read.
  */
 @Composable
-fun LibreMap(fix: MapFix?, speed: Double?, route: RouteTrack, area: GeoBox?, note: String?, modifier: Modifier) {
+fun LibreMap(
+    fix: MapFix?,
+    speed: Double?,
+    route: RouteTrack,
+    area: GeoBox?,
+    note: String?,
+    countries: List<String>?,
+    modifier: Modifier,
+) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { LibreSetup.start(context) }
-    var following by remember { mutableStateOf(area == null) }
-    var drawn by remember { mutableStateOf(false) }
+    // Other countries build the map anew, as a switch of tabs does, where iOS loads a new style into
+    // its map: the style is read again, and the following and a pan start over.
+    var following by remember(countries) { mutableStateOf(area == null) }
+    var drawn by remember(countries) { mutableStateOf(false) }
     val state = if (drawn) outlinesDrawn else null
     MaterialTheme(colorScheme = lightColorScheme()) {
         Box(modifier.semantics { state?.let { stateDescription = it } }) {
             if (LibreSetup.ready) {
-                OutlinesView(fix, speed, route, area, following, gesture = { following = false }, drawn = { drawn = true })
+                key(countries) {
+                    OutlinesView(
+                        fix,
+                        speed,
+                        route,
+                        area,
+                        countries,
+                        following,
+                        gesture = { following = false },
+                        drawn = { drawn = true },
+                    )
+                }
             }
             MapOverlays(
                 note = outlinesNote(note, failed = LibreSetup.failed),
                 showsFollow = !following && area == null,
                 follow = { following = true },
             )
+            if (!countries.isNullOrEmpty()) OpenStreetMapCredit(Modifier.align(Alignment.BottomStart))
         }
     }
+}
+
+/**
+ * The credit that OpenStreetMap's licence asks for on the map itself, as on iOS, which hands the
+ * address of OpenStreetMap's copyright page to the browser on a tap, and does nothing else.
+ */
+@Composable
+private fun OpenStreetMapCredit(modifier: Modifier) {
+    val context = LocalContext.current
+    Text(
+        "© OpenStreetMap",
+        modifier
+            .padding(6.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f))
+            .clickable(role = Role.Button) { context.openInBrowser(openStreetMapCopyright) }
+            .padding(horizontal = 6.dp, vertical = 3.dp),
+        color = MaterialTheme.colorScheme.onSurface,
+        style = MaterialTheme.typography.labelSmall,
+    )
 }
 
 /**
@@ -102,9 +156,10 @@ private object LibreSetup {
 }
 
 /**
- * MapLibre's view of the outlines, in an [UnsavedFrame], with the app's data in its style's
- * sources. Its options leave out the compass and the logo, and the button of the credits, which
- * would list those of the style's sources, and these name none: the outlines' credit stands in
+ * MapLibre's view of the outlines and the [countries], in an [UnsavedFrame], with the app's data in
+ * its style's sources. Its options leave out the compass and the logo, and the button of the
+ * credits, which would list the credits that the country files name, with links that the app does
+ * not choose: the outlines' credit stands in Licences, and OpenStreetMap's on the map and in
  * Licences.
  */
 @Composable
@@ -113,6 +168,7 @@ private fun OutlinesView(
     speed: Double?,
     route: RouteTrack,
     area: GeoBox?,
+    countries: List<String>?,
     following: Boolean,
     gesture: () -> Unit,
     drawn: () -> Unit,
@@ -155,7 +211,7 @@ private fun OutlinesView(
             // The style as JSON, never as an address, with its sources empty until the app fills
             // them.
             if (live) {
-                map.setStyle(Style.Builder().fromJson(outlinesStyle())) { style ->
+                map.setStyle(Style.Builder().fromJson(libreStyle(countries.orEmpty()))) { style ->
                     if (live) drawing = OutlinesDrawing(map, style, view, density, gesture, rest = { resting = it }, drawn)
                 }
             }
@@ -172,7 +228,9 @@ private fun OutlinesView(
     LaunchedEffect(map, route) { map?.showRoute(withContext(Dispatchers.Default) { routeFeatures(route) }) }
     LaunchedEffect(map, fix) { map?.showPosition(if (area == null) fix else null) }
     LaunchedEffect(map, fix, following) {
-        if (map != null && fix != null && following && area == null) map.follow(fix, speed, zoom)
+        if (map != null && fix != null && following && area == null) {
+            map.follow(fix, speed, zoom, outlinesOnly = countries == null)
+        }
     }
     LaunchedEffect(map, area) { if (area != null) map?.showArea(area) }
     AndroidView(factory = { frame }, Modifier.fillMaxSize())
@@ -185,10 +243,10 @@ private fun OutlinesView(
 private data class CameraRest(val area: GeoBox, val zoom: Double)
 
 /**
- * What the app draws on the Outlines map, into the sources of its style, from its own data alone:
- * the outlines in and around the view, the path and the position. [gesture] hears of a move that
- * the user made, [rest] where the camera came to rest, and [drawn] that MapLibre drew the map in
- * full with the outlines in it.
+ * What the app draws on the Outlines and OpenStreetMap maps, into the sources of its style, from
+ * its own data alone: the outlines in and around the view, the path and the position. [gesture]
+ * hears of a move that the user made, [rest] where the camera came to rest, and [drawn] that
+ * MapLibre drew the map in full with the outlines in it.
  */
 private class OutlinesDrawing(
     private val map: MapLibreMap,
@@ -234,12 +292,15 @@ private class OutlinesDrawing(
         cameraRested()
     }
 
-    /** Centres the map on [fix], at the span that [zoom] gives, once the map has a size. */
-    fun follow(fix: MapFix, speed: Double?, zoom: MapZoom) {
+    /**
+     * Centres the map on [fix], at the span that [zoom] gives, once the map has a size: for
+     * Outlines, which are [outlinesOnly], the wider span, as on iOS.
+     */
+    fun follow(fix: MapFix, speed: Double?, zoom: MapZoom, outlinesOnly: Boolean) {
         val side = minOf(view.width, view.height) / density
         if (side <= 0) return
         // The outlines are drawn for wide views, as on Google's map without internet.
-        val span = zoom.span(speed = speed, accuracy = fix.accuracy, offline = true)
+        val span = zoom.span(speed = speed, accuracy = fix.accuracy, offline = outlinesOnly)
         val level = MapZoom.zoomLevel(span = span, latitude = fix.position.latitude, points = side.toDouble())
         map.animateCamera(CameraUpdateFactory.newLatLngZoom(fix.position.latLng, level), 500)
     }

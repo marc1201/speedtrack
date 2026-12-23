@@ -27,7 +27,9 @@ class MainActivity : ComponentActivity() {
         monitor = SpeedMonitor.shared(this)
         monitor.askPermission = askPermission
         val settings = Settings(this)
-        setContent { SpeedtrackApp(monitor, settings) }
+        // The process's countries for OpenStreetMap, whose downloads outlive this activity too.
+        val countryMaps = CountryMapStore.shared(this)
+        setContent { SpeedtrackApp(monitor, settings, countryMaps) }
     }
 
     // Location and motion while the app is on screen, and location off screen only while a path is

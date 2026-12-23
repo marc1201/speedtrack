@@ -118,27 +118,30 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    go into the iPhone's. Google's backup takes them only where the phone's screen lock encrypts it
    end to end, a default of 2026-12-22 that is not his word: `disableIfNoEncryptionCapabilities`
    `true` on `<cloud-backup>` from Android 12 on, and before that each include twice, once with
-   `requireFlags` `clientSideEncryption` and once with `deviceToDeviceTransfer`. HIGH on Android
-   besides: location off screen while no path is recorded, or through anything but that service; a
-   speed, place or time in its notification; the path written anywhere before the user saves it,
-   saved instance state and logs included; a backup rule that lets anything else in; and one that
+   `requireFlags` `clientSideEncryption` and once with `deviceToDeviceTransfer`. The countries that
+   `CountryMapStore` downloads for invariant 5 are the user's choice and carry no location: they lie
+   in `Maps` under the no-backup files directory, which neither rule lets in, so that no country
+   goes into Google's backup or a device transfer. HIGH on Android besides: location off screen
+   while no path is recorded, or through anything but that service; a speed, place or time in its
+   notification; the path written anywhere before the user saves it, saved instance state and logs
+   included; a backup rule that lets anything else in, a country above all; and one that
    lets them into Google's backup without that encryption, until Marc's dated word for it is
    quoted to you.
-   Since 2026-12-23 the Android app's map is Google's unless Settings chooses Outlines, which
-   invariant 5 covers, by Marc's "Yes to 1-3" of that day, which answered "1. May Google Play
-   services' map library go into the Android build?" and "3. May Google's map keep its cache inside
-   the app on the phone, as Apple's map does on the iPhone?": the Maps SDK loads the area on screen
-   from Google's servers, through Google Play services on the phone, so Google sees that area, a
-   saved journey's included, and the phone's address, and, by Google's account, data about the
-   phone, crash reports, a pseudonymous identifier of the SDK and the map's pans and zooms, which
-   follow the position while the map follows it, all as a controller in its own right, which
-   `PRIVACY.md` must say; and it keeps what it loaded in the app's own storage, which the backup
-   rules leave out. The position on it is the app's own: `SpeedMonitor` hands each fix on screen to
-   the map as a `MapFix`, which `GoogleMap.kt` draws as a dot in a circle and `LibreMap.kt` into the
-   position source of `LibreStyle`, and neither map saves state. HIGH on Android besides: location
-   from Google Play services, by `FusedLocationProviderClient`, `setMyLocationEnabled` or a
-   `LocationSource` that they feed; the map's camera, the position or the following in saved
-   instance state; and a backup rule that lets the cache of the Maps SDK in.
+   Since 2026-12-23 the Android app's map is Google's unless Settings chooses Outlines or
+   OpenStreetMap, which invariant 5 covers, by Marc's "Yes to 1-3" of that day, which answered
+   "1. May Google Play services' map library go into the Android build?" and "3. May Google's map
+   keep its cache inside the app on the phone, as Apple's map does on the iPhone?": the Maps SDK
+   loads the area on screen from Google's servers, through Google Play services on the phone, so
+   Google sees that area, a saved journey's included, and the phone's address, and, by Google's
+   account, data about the phone, crash reports, a pseudonymous identifier of the SDK and the map's
+   pans and zooms, which follow the position while the map follows it, all as a controller in its
+   own right, which `PRIVACY.md` must say; and it keeps what it loaded in the app's own storage,
+   which the backup rules leave out. The position on it is the app's own: `SpeedMonitor` hands each
+   fix on screen to the map as a `MapFix`, which `GoogleMap.kt` draws as a dot in a circle and
+   `LibreMap.kt` into the position source of `LibreStyle`, and neither map saves state. HIGH on
+   Android besides: location from Google Play services, by `FusedLocationProviderClient`,
+   `setMyLocationEnabled` or a `LocationSource` that they feed; the map's camera, the position or
+   the following in saved instance state; and a backup rule that lets the cache of the Maps SDK in.
 5. **The app's network and its one dependency.** The app's own code makes one kind of network
    call, by Marc's decision of 2026-11-11: a tap in Settings downloads a file that
    `App/CountryMaps.json` names, from `https://maps.1201.de/` only, and the app uses it only after
@@ -146,65 +149,92 @@ Treat these invariants as load-bearing. A change that weakens any of them is a H
    to another host, sends anything about the user, or skips the check is HIGH. MapKit loading
    Apple's map is the other exception (2026-11-10), and the path monitor in `Connectivity` only
    watches whether a network exists. MapLibre draws only files on the phone: a source, glyph or
-   sprite URL in `LibreStyle` is HIGH unless it is a `file://` URL or, on Android, by Marc's "Yes
-   to 1-3" of 2026-12-23 that invariant 4 quotes, an `asset://` URL of a file inside the APK. The
-   "© OpenStreetMap" credit on the map and on the Licences page are links that hand the fixed
-   address `https://www.openstreetmap.org/copyright` to Safari on a tap, as do the credits behind
-   MapLibre's (i) button; the app itself requests nothing there. Settings' links to the code at
-   `https://github.com/marc1201/speedtrack` and to its `PRIVACY.md` and `SUPPORT.md` work the same
-   way. `PRIVACY.md` must stay true to what the app does with data: a claim the code contradicts is
-   HIGH. MapLibre Native is the iOS app's one
-   third-party dependency (invariant 3); invariant 7 covers the Android builds.
+   sprite URL in `LibreStyle` is HIGH unless it is a `file://` URL, `pmtiles://` of one, or, on
+   Android, by Marc's "Yes to 1-3" of 2026-12-23 that invariant 4 quotes, an `asset://` URL of a
+   file inside the APK. The "© OpenStreetMap" credit on the map and on the Licences page are links
+   that hand the fixed address `https://www.openstreetmap.org/copyright` to Safari on a tap, as do
+   the credits behind MapLibre's (i) button; the app itself requests nothing there. Settings' links
+   to the code at `https://github.com/marc1201/speedtrack` and to its `PRIVACY.md` and `SUPPORT.md`
+   work the same way. `PRIVACY.md` must stay true to what the app does with data: a claim the code
+   contradicts is HIGH. MapLibre Native is the iOS app's one third-party dependency (invariant 3);
+   invariant 7 covers the Android builds.
    `App/OverviewMap.dat` is data from Natural Earth, in the public domain, made by
    `tools/build-overview-map.py` from inputs pinned by SHA-256. The label font, MapLibre's licence
-   and ICU's come from `tools/fetch-map-assets.sh`, also pinned by SHA-256. The country files are cut by
-   `tools/extract-country-map.py` from Protomaps' daily OpenStreetMap build, which is too large to
-   pin by hash: its output is what is pinned, in `App/CountryMaps.json`. These tools run only by
-   hand on the VPS, never in CI or on Apple's machines. Another network call, dependency or source
-   of map data is Marc's decision.
-   The Android app's own code makes no network call. Its one map from the internet is Google's, by
-   Marc's words of 2026-12-09, "Google Maps for sure.", and of 2026-12-22, "go for 5 and 7 (as long
-   as the maps.google.com we use is free)", and his "Yes to 1-3" of 2026-12-23 that invariant 4
-   quotes: the Maps SDK loads it from Google's servers, and `Connectivity` only watches the default
-   network. The SDK needs the build's Maps key, which `ci/android-bundle.sh` takes from
-   `MAPS_API_KEY`, checks against `^AIza[0-9A-Za-z_-]{35}$` and hands to the build alone, which
-   writes it into the meta-data `com.google.android.geo.API_KEY` of the manifest; every other build
-   has none, and there, as on a phone without Google Play services ready, the Outlines map shows in
-   its place, with a note that says why. Settings links Google's two pages that the Google
-   Maps Platform Terms of Service ask the app to name, `https://maps.google.com/help/terms_maps/`
-   and `https://policies.google.com/privacy`, which go to the browser on a tap, and `LinksTest`
-   fails on any other address in the app's code. HIGH: a map ID, which would also bill the map's
+   and ICU's come from `tools/fetch-map-assets.sh`, also pinned by SHA-256. The country files are
+   cut by `tools/extract-country-map.py` from Protomaps' daily OpenStreetMap build, which is too
+   large to pin by hash: its output is what is pinned, in `App/CountryMaps.json`. These tools run
+   only by hand on the VPS, never in CI or on Apple's machines. Another network call, dependency or
+   source of map data is Marc's decision.
+   The Android app's own code makes the iOS app's one kind of network call, by the same decision of
+   2026-11-11 and his answers 1 and 3 of 2026-12-09, "full parity" and "Online + Outlines + OSM",
+   to the concept of `ANDROID.md`, which promised "one tapped download from `maps.1201.de`", as on
+   iOS, and named the downloads in its full parity. It makes that call under the same rules:
+   `CountryMapStore` downloads, only on a tap in Settings, a file that the app's copy of
+   `App/CountryMaps.json` names, from `CountryMap.server`, `https://maps.1201.de/`, alone, at the
+   address that `CountryMap.url` gives, and uses it only once its size and SHA-256 match that list,
+   hashed off the main thread; a mismatch discards it. It goes through the platform's
+   `HttpURLConnection`, with no cache, a redirect refused and not followed, connect and read
+   timeouts, and no header of its own but `Range` and `User-Agent: Speedtrack`; the platform adds
+   Host, Connection and Accept-Encoding. The server is a constant of `android/logic`, which the
+   store takes as a parameter only so that `CountryMapStoreTest` can pass its own server on
+   127.0.0.1: nothing in a release build changes it. What arrives goes into `<name>.part` in `Maps`
+   under the no-backup files directory, the next tap continues it with Range, a cancel keeps
+   nothing, the answer to a response is `CountryMap.answer`'s, a 503 with Retry-After pauses the
+   country until then, and Data Saver holds a download back as Low Data Mode does on iOS. HIGH on
+   Android, as on iOS: a download that starts by itself, a retry in a loop or one without a tap;
+   another host, or a name that the list lacks; a redirect followed; a header, parameter or cookie
+   about the user or the phone; a file used before its check, or kept after a failed one; a server
+   that an intent, a setting or a build flag can change in a release build; and a country in a
+   backup. Its one map from the internet is Google's, by Marc's words of 2026-12-09, "Google Maps
+   for sure.", and of 2026-12-22, "go for 5 and 7 (as long as the maps.google.com we use is free)",
+   and his "Yes to 1-3" of 2026-12-23 that invariant 4 quotes: the Maps SDK loads it from Google's
+   servers, and `Connectivity` only watches the default network, as `CountryMapStore` only asks
+   whether Data Saver holds a download back. The SDK needs the build's Maps key, which
+   `ci/android-bundle.sh` takes from `MAPS_API_KEY`, checks against `^AIza[0-9A-Za-z_-]{35}$` and
+   hands to the build alone, which writes it into the meta-data `com.google.android.geo.API_KEY` of
+   the manifest; every other build has none, and there, as on a phone without Google Play services
+   ready, the Outlines map shows in its place, with a note that says why. Settings links Google's
+   two pages that the Google Maps Platform Terms of Service ask the app to name,
+   `https://maps.google.com/help/terms_maps/` and `https://policies.google.com/privacy`, which go to
+   the browser on a tap, and `LinksTest` fails on any other address in the app's code but the
+   repository's and OpenStreetMap's copyright page. HIGH: a map ID, which would also bill the map's
    loads; Street View; another Maps Platform API or another API of Google's; anything on the map
    that opens Google Maps or another app, such as its toolbar; a dialog of Google's to install or
-   update Google Play services; a request from the app's own code; and the Maps key in a log, an
-   output or anywhere but that meta-data.
-   The Android app's other map, Outlines, by Marc's words of 2026-12-09, "Online + Outlines + OSM",
-   and his "Yes to 1-3" of 2026-12-23, which answered "2. May MapLibre for Android go into the
-   Android build?", is drawn by MapLibre Native Android from the app's own files alone, as on iOS:
-   `LibreMap.kt` sets MapLibre up once in the process, with `MapLibre.setConnected(false)` and an
-   ambient cache of 0 bytes, which `OfflineManager` confirms before the first map loads, and hands
-   it `outlinesStyle()` of `Maps.kt`, `LibreStyle`'s style with no country, as JSON through
+   update Google Play services; a request from the app's own code to Google; and the Maps key in a
+   log, an output or anywhere but that meta-data.
+   The Android app's other maps, Outlines and OpenStreetMap, by Marc's words of 2026-12-09, "Online
+   + Outlines + OSM", and his "Yes to 1-3" of 2026-12-23, which answered "2. May MapLibre for
+   Android go into the Android build?", are drawn by MapLibre Native Android from the app's own
+   files alone, as on iOS: `LibreMap.kt` sets MapLibre up once in the process, with
+   `MapLibre.setConnected(false)` and an ambient cache of 0 bytes, which `OfflineManager` confirms
+   before the first map loads, and hands it `libreStyle()` of `Maps.kt`, `LibreStyle`'s style with
+   no country for Outlines and the ready countries for OpenStreetMap, each as `pmtiles://` of its
+   file's `file://` URL in `Maps` under the no-backup files directory, as JSON through
    `Style.Builder().fromJson`, whose glyphs are `asset://MapGlyphs/` files that the build copies
-   from `App/MapGlyphs`; `MapsTest` fails on `http:` or `https:` anywhere in it. Its sources get the
-   app's own data: the overview, the path and the position of the app's own `MapFix`. Its view, in
-   an `UnsavedFrame` that saves no state, has no compass, logo or (i) button, the last until
-   OpenStreetMap's credit comes with work package 4, and no action journal. HIGH on Android
-   besides: a style or source loaded from a URL, or one that names `http:` or `https:`; an ambient
-   cache above 0, or a map that loads before it is set; `setConnected(true)`; MapLibre's location
-   engine, or a `LocationComponent` fed by anything but the app's own fixes; telemetry, the action
-   journal or an offline region of `OfflineManager`; and the map's camera in saved state.
+   from `App/MapGlyphs`; `MapsTest` fails on `http:` or `https:` anywhere in it, and on any URL but
+   those. Its sources get the app's own data: the overview, the path, the position of the app's own
+   `MapFix`, and the countries' files. Its view, in an `UnsavedFrame` that saves no state, has no
+   compass, logo or (i) button, and no action journal. While countries show, the app's own "©
+   OpenStreetMap" on the map hands `https://www.openstreetmap.org/copyright` to the browser on a
+   tap, as on iOS, and does nothing else, and the Licences page links the same page. Where Google's
+   map cannot show, Outlines takes its place, never OpenStreetMap. HIGH on Android besides: a style
+   or source loaded from a URL, or one that names `http:` or `https:`, or a file outside that
+   folder; an ambient cache above 0, or a map that loads before it is set; `setConnected(true)`;
+   MapLibre's location engine, or a `LocationComponent` fed by anything but the app's own fixes;
+   telemetry, the action journal or an offline region of `OfflineManager`; and the map's camera in
+   saved state.
 6. **Capabilities.** No new entitlement, capability, URL scheme or App Transport Security exception
    without Marc's decision. The Android app in `android/app` asks for `ACCESS_FINE_LOCATION` and
    `ACCESS_COARSE_LOCATION`, and, for route tracking off screen by Marc's word of 2026-12-22 that
    invariant 4 quotes, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` and, for Android 13 and
-   later, `POST_NOTIFICATIONS`, and, for Google's map alone, `INTERNET` and `ACCESS_NETWORK_STATE`,
-   by Marc's words of 2026-12-09, "Online + Outlines + OSM" and "Google Maps for sure.", of
-   2026-12-22, "go for 5 and 7 (as long as the maps.google.com we use is free)", and his "Yes to
-   1-3" of 2026-12-23 that invariant 4 quotes, given to the plan of `ANDROID.md`, which has named
-   both since its concept of 2026-12-01: the Maps SDK loads the map, and `Connectivity` only watches
-   the default network. Its one service, `RecordingService`, is not exported and has the
-   `foregroundServiceType` location alone, and its `<application>` names the backup rules of
-   invariant 4. Its merged manifest, under
+   later, `POST_NOTIFICATIONS`, and, for Google's map and the downloads of invariant 5, `INTERNET`
+   and `ACCESS_NETWORK_STATE`, by Marc's words of 2026-12-09, "Online + Outlines + OSM" and "Google
+   Maps for sure.", of 2026-12-22, "go for 5 and 7 (as long as the maps.google.com we use is free)",
+   and his "Yes to 1-3" of 2026-12-23 that invariant 4 quotes, given to the plan of `ANDROID.md`,
+   which has named both since its concept of 2026-12-01: the Maps SDK loads the map,
+   `CountryMapStore` downloads the countries, and `Connectivity` only watches the default network.
+   Its one service, `RecordingService`, is not exported and has the `foregroundServiceType` location
+   alone, and its `<application>` names the backup rules of invariant 4. Its merged manifest, under
    `android/app/build/intermediates/merged_manifest/release/` after a build, holds besides them what
    AndroidX adds: the signature permission `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` for its own
    receivers; the provider `androidx.startup.InitializationProvider`, not exported; the receiver

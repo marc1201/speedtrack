@@ -20,9 +20,9 @@ class MapFix(val position: GeoPoint, val accuracy: Double)
 
 /**
  * The maps that Settings offers, as App/MapChoice.swift, with Google's map where iOS has Apple's:
- * Google's, by Marc's word of 2026-12-09, "Google Maps for sure.", and the outlines, by his "Online
- * + Outlines + OSM" of the same day. Its explanation is iOS's, with Google's map for Apple's.
- * OpenStreetMap joins them with work package 4 of ANDROID.md.
+ * Google's, by Marc's word of 2026-12-09, "Google Maps for sure.", and the outlines and the
+ * countries downloaded for OpenStreetMap, by his "Online + Outlines + OSM" of the same day. Their
+ * explanations are iOS's, with Google's map for Apple's.
  */
 enum class MapChoice(val rawValue: String, val title: String, val explanation: String) {
     Google(
@@ -34,6 +34,12 @@ enum class MapChoice(val rawValue: String, val title: String, val explanation: S
         "outlines",
         "Outlines",
         "Coastlines, borders, main roads, railways and towns, built into the app. Needs no internet.",
+    ),
+    OpenStreetMap(
+        "openStreetMap",
+        "OpenStreetMap",
+        "Roads, towns and land of the countries downloaded below, over the outlines. Needs no internet once a " +
+            "country is downloaded.",
     ),
     ;
 
@@ -62,6 +68,9 @@ object MapCaption {
 
     /** Where MapLibre could not set its cache to hold nothing, so the outlines do not load. */
     const val outlinesFailed = "The built-in map could not start"
+
+    /** iOS's, on OpenStreetMap while no country is downloaded, which shows the outlines alone. */
+    const val noCountry = "No country downloaded: see Settings"
 }
 
 /**
@@ -71,17 +80,24 @@ object MapCaption {
 const val outlinesDrawn = "Built-in map drawn"
 
 /**
- * The map that shows, and the note on it that says why it is not the one chosen, where it is not.
+ * The map that shows, the note on it that says why it is not the one chosen, where it is not, or
+ * that OpenStreetMap has no country yet, and the [countries] that OpenStreetMap draws, which are
+ * null for every other map.
  */
-data class ShownMap(val map: MapChoice, val note: String?)
+data class ShownMap(val map: MapChoice, val note: String?, val countries: List<String>? = null)
 
 /**
  * The map that shows for the [chosen] one. Google's needs the build's Maps key, and Google Play
  * services ready on the phone, which GoogleApiAvailability answers with [playServices], a code of
- * ConnectionResult; without either the outlines show, with a note that says why. The app never
- * offers to install, update or turn on Google Play services itself: the note only says why.
+ * ConnectionResult; without either the outlines show, with a note that says why, never
+ * OpenStreetMap. The app never offers to install, update or turn on Google Play services itself:
+ * the note only says why. OpenStreetMap draws the [countries] downloaded, the URLs of their files,
+ * over the outlines, which show alone while there is none, as on iOS.
  */
-fun shownMap(chosen: MapChoice, hasKey: Boolean, playServices: Int): ShownMap {
+fun shownMap(chosen: MapChoice, hasKey: Boolean, playServices: Int, countries: List<String>): ShownMap {
+    if (chosen == MapChoice.OpenStreetMap) {
+        return ShownMap(chosen, note = if (countries.isEmpty()) MapCaption.noCountry else null, countries = countries)
+    }
     if (chosen != MapChoice.Google) return ShownMap(chosen, note = null)
     val why = when {
         !hasKey -> MapCaption.noKey
@@ -216,13 +232,14 @@ object Settling {
 }
 
 /**
- * The style of the Outlines map: LibreStyle's with no country, whose label font is App/MapGlyphs,
- * which the build copies into the APK's assets, where MapLibre reads it through asset:// URLs. So
- * the style names nothing on the internet, and the app hands it to MapLibre as JSON, never as an
- * address.
+ * The style of the Outlines and OpenStreetMap maps: LibreStyle's with the [countries] downloaded,
+ * none for Outlines, each the file:// URL of its file, which LibreStyle names as pmtiles://. Its
+ * label font is App/MapGlyphs, which the build copies into the APK's assets, where MapLibre reads it
+ * through asset:// URLs. So the style names nothing on the internet, and the app hands it to
+ * MapLibre as JSON, never as an address.
  */
-fun outlinesStyle(): String =
-    Json.write(LibreStyle.json(glyphs = "asset://MapGlyphs/NotoSans-{range}.pbf", countries = emptyList()))
+fun libreStyle(countries: List<String>): String =
+    Json.write(LibreStyle.json(glyphs = "asset://MapGlyphs/NotoSans-{range}.pbf", countries = countries))
 
 /** The newest fix as LibreStyle's position, from the app's own fixes, or no position. */
 fun positionFeatures(fix: MapFix?): String = features(listOfNotNull(fix?.let { point(it.position) }))

@@ -15,18 +15,20 @@
     <!-- Its notification, which Android 13 and later let the user refuse. Recording works then too. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- Google's map, by Marc's words of 2026-12-09, "Online + Outlines + OSM" and "Google Maps for
-         sure.", of 2026-12-22, "go for 5 and 7 (as long as the maps.google.com we use is free)",
-         and of 2026-12-23, "Yes to 1-3", given to the plan of ANDROID.md, which has named both
-         permissions since its concept of 2026-12-01: the Maps SDK loads the area on screen over
-         the internet, and the app watches the default network, and only watches it, to draw the
-         built-in overview when there is none. Its library declares both as well. -->
+    <!-- Google's map and the countries of OpenStreetMap, by Marc's words of 2026-12-09, "Online +
+         Outlines + OSM" and "Google Maps for sure.", of 2026-12-22, "go for 5 and 7 (as long as
+         the maps.google.com we use is free)", and of 2026-12-23, "Yes to 1-3", given to the plan of
+         ANDROID.md, which has named both permissions since its concept of 2026-12-01: the Maps SDK
+         loads the area on screen over the internet, and a tap in Settings downloads a country from
+         maps.1201.de, as on iOS. The app watches the default network, and only watches it, to draw
+         the built-in overview when there is none, and asks whether Data Saver holds a download
+         back. Google's library declares both as well. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- MapLibre's library, for the Outlines map, asks for ACCESS_WIFI_STATE as well, and declares
          the Wi-Fi feature that it implies. The app reads nothing of Wi-Fi, and MapLibre draws only
-         files in the app, so both stay out, as ANDROID.md says. Its other permissions are the
+         the app's own files, so both stay out, as ANDROID.md says. Its other permissions are the
          app's own above. -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" tools:node="remove" />
     <uses-feature android:name="android.hardware.wifi" tools:node="remove" />

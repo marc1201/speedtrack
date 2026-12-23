@@ -46,5 +46,5 @@ fun journeyDetail(journey: Journey, unit: SpeedUnit, locale: Locale, dates: Date
 )
 
 /** Milliseconds since 1970, as Android counts the time. */
-private val Date.millisSince1970: Long
+val Date.millisSince1970: Long
     get() = (timeIntervalSince1970 * 1_000).toLong()

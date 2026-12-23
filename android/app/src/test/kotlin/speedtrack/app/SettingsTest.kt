@@ -22,10 +22,13 @@ class SettingsTest {
         settings.map = MapChoice.Outlines
         assertEquals("outlines", preferences.getString("map", null))
         assertEquals(MapChoice.Outlines, Settings(preferences).map)
+        settings.map = MapChoice.OpenStreetMap
+        assertEquals("openStreetMap", preferences.getString("map", null))
+        assertEquals(MapChoice.OpenStreetMap, Settings(preferences).map)
         settings.map = MapChoice.Google
         assertEquals("google", preferences.getString("map", null))
-        // A map that a later version stored and this one lacks.
-        preferences.edit().putString("map", "openStreetMap").apply()
+        // A map that this one lacks, such as iOS's Apple Maps.
+        preferences.edit().putString("map", "apple").apply()
         assertEquals(MapChoice.Google, settings.map)
     }
 }

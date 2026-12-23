@@ -25,11 +25,13 @@ class LinksTest {
     }
 
     /**
-     * The app's code names the repository and Google's two pages that Settings links, as the Google
-     * Maps Platform Terms of Service ask, and no other address, so that none comes in unread.
+     * The app's code names the repository, Google's two pages that Settings links, as the Google
+     * Maps Platform Terms of Service ask, and OpenStreetMap's copyright page, which its credit
+     * links, and no other address, so that none comes in unread. The map server's is
+     * CountryMap.server, in android/logic.
      */
     @Test
-    fun theAppNamesNoAddressButItsOwnAndGooglesTerms() {
+    fun theAppNamesNoAddressButItsOwnGooglesTermsAndOpenStreetMapsCredit() {
         val address = Regex("""https?://[^\s"$]+""")
         val named = File("src/main/kotlin").walk()
             .filter { it.isFile && it.extension == "kt" }
@@ -39,6 +41,7 @@ class LinksTest {
             "https://github.com/marc1201/speedtrack",
             "https://maps.google.com/help/terms_maps/",
             "https://policies.google.com/privacy",
+            "https://www.openstreetmap.org/copyright",
         )
         assertEquals(known, named)
     }

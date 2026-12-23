@@ -46,12 +46,12 @@ import speedtrack.logic.SpeedUnit
 
 /**
  * The three tabs, as on iOS: the speed, the saved journeys, and Settings, which holds the unit
- * since Marc's word of 2026-12-01, and the map, which every map of the app shows. Location follows
- * the activity, not the tab: it goes on while another tab shows, as on iOS, and off screen only
- * while a path is recorded.
+ * since Marc's word of 2026-12-01, and the map, which every map of the app shows, with the
+ * countries of [countryMaps] for OpenStreetMap. Location follows the activity, not the tab: it goes
+ * on while another tab shows, as on iOS, and off screen only while a path is recorded.
  */
 @Composable
-fun SpeedtrackApp(monitor: SpeedMonitor, settings: Settings) {
+fun SpeedtrackApp(monitor: SpeedMonitor, settings: Settings, countryMaps: CountryMapStore) {
     val colors = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
     MaterialTheme(colorScheme = colors) {
         var unit by remember { mutableStateOf(settings.unit) }
@@ -62,7 +62,7 @@ fun SpeedtrackApp(monitor: SpeedMonitor, settings: Settings) {
         // Back leads from another tab to the speed, and from there out of the app, as in Android's
         // own apps. A page open in a tab takes it first, being the inner one.
         BackHandler(enabled = tab != Tab.Speed) { tab = Tab.Speed }
-        CompositionLocalProvider(LocalMapChoice provides map) {
+        CompositionLocalProvider(LocalMapChoice provides map, LocalCountryMaps provides countryMaps.readyFiles) {
             Scaffold(
                 bottomBar = {
                     NavigationBar {
@@ -93,6 +93,7 @@ fun SpeedtrackApp(monitor: SpeedMonitor, settings: Settings) {
                                     map = it
                                     settings.map = it
                                 },
+                                countryMaps,
                             )
                         }
                     }

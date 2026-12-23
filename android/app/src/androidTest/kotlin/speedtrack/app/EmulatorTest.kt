@@ -22,6 +22,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import speedtrack.logic.CountryMap
 import speedtrack.logic.Date
 import speedtrack.logic.GeoPoint
 import speedtrack.logic.Journey
@@ -171,6 +172,33 @@ class EmulatorTest : Instrumentation() {
         expect("out of the tunnel", speed(300.0), status(sinceFix = 0.0))
         repeat(9) { fix(300.0, course, 60.0) }
         expect("at the end", topSpeed(kmh = 300.0))
+        openStreetMapWithoutCountries()
+    }
+
+    /**
+     * Settings lists every country of the app's CountryMaps.json with its Download button, and
+     * offers OpenStreetMap, which with no country downloaded shows the outlines, with iOS's note
+     * that says so. The test downloads nothing: maps.1201.de's budget is for users. It leaves the
+     * stored choice of map as it found it.
+     */
+    private fun openStreetMapWithoutCountries() {
+        val countries = CountryMap.all(targetContext.assets.open("CountryMaps.json").use { it.readBytes() })
+        check(countries.isNotEmpty()) { "the app lists no country" }
+        val chosen = Settings(targetContext).map
+        try {
+            // The tabs' names and the Download buttons' labels stand here as the app writes them,
+            // in SpeedtrackApp.kt and SettingsScreen.kt.
+            tap("Settings")
+            scrollTo("Settings offers OpenStreetMap", MapChoice.OpenStreetMap.title)
+            tap(MapChoice.OpenStreetMap.title)
+            val rows = countries.flatMap { listOf(it.title, "Download ${it.title}") }
+            scrollTo("Settings lists every country", *rows.toTypedArray())
+            tap("Speed")
+            expect("OpenStreetMap without a country", MapCaption.noCountry, seconds = 5.0)
+            expect("the outlines on it", outlinesDrawn, seconds = 30.0)
+        } finally {
+            Settings(targetContext).map = chosen
+        }
     }
 
     /** A flight at 900 km/h and 11,000 m above sea level, heading north-east. */
@@ -360,12 +388,17 @@ class EmulatorTest : Instrumentation() {
         }
     }
 
-    /** Taps what says [label], or the nearest node around it that takes a tap, once it is enabled. */
+    /**
+     * Taps what says [label], or the nearest node around it that takes a tap, once it is enabled:
+     * the first such, so that a text that takes none, such as Settings' header "Speed" above the
+     * tab of that name, does not stand in the way.
+     */
     private fun tap(label: String) {
         var tappedNode: AccessibilityNodeInfo? = null
         val tapped = waitUntil(5.0) {
-            var node = screen().firstOrNull { it.first == label }?.second
-            while (node != null && !node.isClickable) node = node.parent
+            val node = screen().filter { it.first == label }.firstNotNullOfOrNull { (_, found) ->
+                generateSequence(found) { it.parent }.firstOrNull { it.isClickable }
+            }
             tappedNode = node
             node != null && node.isEnabled && node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
         }
@@ -373,6 +406,44 @@ class EmulatorTest : Instrumentation() {
         // Which node took the tap, so that a tap that lands on the wrong one shows in the summary.
         val node = tappedNode
         report("  tap   \"$label\", on ${node?.className} \"${node?.contentDescription ?: node?.text}\"")
+    }
+
+    /**
+     * Checks that the app's screen shows every one of [texts], each as a node's whole text, as one
+     * line of the summary for [moment], scrolling forward as far as it must, and stays where the
+     * last of them shows. Compose leaves what lies outside the screen out of the accessibility
+     * tree, so the test scrolls as a screen reader does, and waits for each scroll to end.
+     */
+    private fun scrollTo(moment: String, vararg texts: String) {
+        checks++
+        val seen = mutableSetOf<String>()
+        var scrolls = 0
+        while (true) {
+            SystemClock.sleep(700)
+            seen += screen().map { it.first }
+            if (texts.all { it in seen }) {
+                report("  ok    $moment: ${texts.joinToString { "\"$it\"" }}")
+                return
+            }
+            if (scrolls++ == 20) break
+            if (scrollable()?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) != true) break
+        }
+        failures++
+        val missing = texts.filter { it !in seen }.joinToString { "\"$it\"" }
+        report("  FAIL  $moment: $missing not found; the app showed ${seen.joinToString(" | ")}; ${appState()}")
+        showSystem()
+    }
+
+    /** The first node of the app's windows that scrolls, such as Settings' column. */
+    private fun scrollable(): AccessibilityNodeInfo? {
+        fun find(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+            if (node.isScrollable) return node
+            for (index in 0 until node.childCount) node.getChild(index)?.let(::find)?.let { return it }
+            return null
+        }
+        return uiAutomation.windows.firstNotNullOfOrNull { window ->
+            window.root?.takeIf { it.packageName?.toString() == targetContext.packageName }?.let(::find)
+        }
     }
 
     /**

@@ -3,6 +3,7 @@ package speedtrack.app
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Parcelable
 import android.util.SparseArray
@@ -37,12 +38,13 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.google.android.gms.common.GoogleApiAvailability
 import kotlinx.coroutines.Dispatchers
+import java.io.File
 import kotlinx.coroutines.withContext
 import speedtrack.logic.GeoBox
 import speedtrack.logic.OverviewMap
 import speedtrack.logic.RouteTrack
 
-// What Google's map and the Outlines map share on screen, as App/MapParts.swift has it on iOS.
+// What Google's map and the MapLibre maps share on screen, as App/MapParts.swift has it on iOS.
 
 /**
  * The map chosen in Settings, which SpeedtrackApp provides, as iOS's ChosenMap reads its setting.
@@ -50,10 +52,17 @@ import speedtrack.logic.RouteTrack
 val LocalMapChoice = compositionLocalOf { MapChoice.default }
 
 /**
+ * The files of the countries downloaded for OpenStreetMap, which SpeedtrackApp provides from the
+ * process's CountryMapStore, as iOS's ChosenMap reads them from its store.
+ */
+val LocalCountryMaps = compositionLocalOf { emptyList<File>() }
+
+/**
  * The map under the speed and on a saved journey's page, as App/MapParts.swift's ChosenMap: the one
  * chosen in Settings, where it can show. Where Google's map cannot, the outlines take its place,
- * with a note that says why. [fix] is the newest fix and [speed] its speed in metres per second.
- * Given an [area], as for a saved journey, the map shows that area, no position.
+ * with a note that says why. OpenStreetMap draws the countries downloaded over the outlines. [fix]
+ * is the newest fix and [speed] its speed in metres per second. Given an [area], as for a saved
+ * journey, the map shows that area, no position.
  */
 @Composable
 fun ChosenMap(
@@ -65,23 +74,28 @@ fun ChosenMap(
 ) {
     val context = LocalContext.current
     val chosen = LocalMapChoice.current
-    var shown by remember(chosen) { mutableStateOf(shownMap(chosen, context)) }
+    // Each file as its file:// URL, as Swift's absoluteString writes it, which LibreStyle expects.
+    val files = LocalCountryMaps.current
+    val countries = remember(files) { files.map { Uri.fromFile(it).toString() } }
+    var shown by remember(chosen, countries) { mutableStateOf(shownMap(chosen, context, countries)) }
     // Google Play services can be turned off, on or updated while the app is off screen.
-    LifecycleStartEffect(chosen, context) {
-        shown = shownMap(chosen, context)
+    LifecycleStartEffect(chosen, context, countries) {
+        shown = shownMap(chosen, context, countries)
         onStopOrDispose {}
     }
     when (shown.map) {
         MapChoice.Google -> PositionMap(fix, speed, route, area, modifier)
-        MapChoice.Outlines -> LibreMap(fix, speed, route, area, shown.note, modifier)
+        MapChoice.Outlines, MapChoice.OpenStreetMap ->
+            LibreMap(fix, speed, route, area, shown.note, shown.countries, modifier)
     }
 }
 
-/** The map that shows for [chosen] in this build on this phone. */
-private fun shownMap(chosen: MapChoice, context: Context): ShownMap = shownMap(
+/** The map that shows for [chosen] in this build on this phone, with these [countries] downloaded. */
+private fun shownMap(chosen: MapChoice, context: Context, countries: List<String>): ShownMap = shownMap(
     chosen,
     hasKey = mapsKey(context).isNotEmpty(),
     playServices = GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context),
+    countries = countries,
 )
 
 /** The build's Maps key, from its manifest, where Google's map reads it: empty in a build without. */

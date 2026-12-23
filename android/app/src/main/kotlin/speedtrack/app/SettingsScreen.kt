@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.AssetManager
 import android.net.Uri
+import android.text.format.Formatter
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,15 +16,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,25 +39,34 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import java.io.IOException
+import speedtrack.logic.CountryMap
 import speedtrack.logic.SpeedUnit
 
 /**
- * The third tab, as App/SettingsView.swift: what the app is, the unit, the map, and the links that
- * App Review asks of the iOS app too, with the Licences page. The countries for OpenStreetMap come
- * with work package 4 of ANDROID.md.
+ * The third tab, as App/SettingsView.swift: what the app is, the unit, the map, the countries
+ * downloaded for OpenStreetMap, and the links that App Review asks of the iOS app too, with the
+ * Licences page.
  */
 @Composable
-fun SettingsTab(unit: SpeedUnit, chooseUnit: (SpeedUnit) -> Unit, map: MapChoice, chooseMap: (MapChoice) -> Unit) {
+fun SettingsTab(
+    unit: SpeedUnit,
+    chooseUnit: (SpeedUnit) -> Unit,
+    map: MapChoice,
+    chooseMap: (MapChoice) -> Unit,
+    countryMaps: CountryMapStore,
+) {
     var showsLicences by rememberSaveable { mutableStateOf(false) }
     // Kept here, so that Settings is where it was when the page closes, as on iOS.
     val scroll = rememberScrollState()
     if (showsLicences) {
         LicencesPage(back = { showsLicences = false })
     } else {
-        SettingsScreen(unit, chooseUnit, map, chooseMap, scroll, openLicences = { showsLicences = true })
+        SettingsScreen(unit, chooseUnit, map, chooseMap, countryMaps, scroll, openLicences = { showsLicences = true })
     }
 }
 
@@ -62,6 +76,7 @@ private fun SettingsScreen(
     chooseUnit: (SpeedUnit) -> Unit,
     map: MapChoice,
     chooseMap: (MapChoice) -> Unit,
+    countryMaps: CountryMapStore,
     scroll: ScrollState,
     openLicences: () -> Unit,
 ) {
@@ -94,6 +109,15 @@ private fun SettingsScreen(
         SettingsSection(header = "Map", footer = map.explanation) {
             Choice(MapChoice.entries, map, { it.title }, chooseMap)
         }
+        // iOS's countries for OpenStreetMap, under the choice of map.
+        SettingsSection(
+            header = "OpenStreetMap countries",
+            footer = "Each country downloads once from maps.1201.de, then works without internet. The map server " +
+                "sees your IP address and which country you download, never your position. Map data © " +
+                "OpenStreetMap contributors, prepared by Protomaps.",
+        ) {
+            for (country in countryMaps.maps) CountryRow(country, countryMaps)
+        }
         // The notice that 3.2.2 of the Google Maps Platform EEA Terms of Service, which a billing
         // address in Portugal makes the ones that apply, asks of an app with Google's map, as the
         // global terms do: that it has Google Maps features and content, and that Google's two
@@ -106,7 +130,6 @@ private fun SettingsScreen(
             LinkRow("Google Maps End User Additional Terms of Service") { context.openInBrowser(GooglePage.mapsTerms) }
             LinkRow("Google Privacy Policy") { context.openInBrowser(GooglePage.privacyPolicy) }
         }
-        // The countries for OpenStreetMap come here, with work package 4.
         SettingsSection {
             LinkRow("Privacy policy") { context.openInBrowser(ProjectPage.privacyPolicy) }
             LinkRow("Help and contact") { context.openInBrowser(ProjectPage.support) }
@@ -160,6 +183,71 @@ private fun LinkRow(text: String, open: () -> Unit) {
 }
 
 /**
+ * A country for OpenStreetMap, as iOS's CountryRow: its name, under it its size, as the phone
+ * writes a file's, and its state, and what can be done with it. Download, also after a failure, and
+ * once a pause of the map server is over; Cancel while it downloads; and Delete, which asks first,
+ * since a map takes long to download again, by Marc's word of 2026-12-05. The buttons tell a screen
+ * reader which country they act on.
+ */
+@Composable
+private fun CountryRow(country: CountryMap, store: CountryMapStore) {
+    val context = LocalContext.current
+    val state = store.state(country)
+    val size = Formatter.formatFileSize(context, country.bytes)
+    val dates = remember(context) { PhoneDates(context) }
+    var confirmsDelete by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, top = 4.dp, end = 8.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(country.title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                countryDetail(state, size, dates),
+                color = if (state is CountryMapStore.State.Failed) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        when (state) {
+            CountryMapStore.State.Absent, is CountryMapStore.State.Failed, is CountryMapStore.State.Paused ->
+                TextButton(
+                    onClick = { store.download(country) },
+                    modifier = Modifier.semantics { contentDescription = "Download ${country.title}" },
+                    enabled = state !is CountryMapStore.State.Paused,
+                ) { Text("Download") }
+            is CountryMapStore.State.Downloading -> {
+                LinearProgressIndicator(progress = { state.fraction.toFloat() }, Modifier.width(80.dp))
+                TextButton(
+                    onClick = { store.cancel(country) },
+                    modifier = Modifier.semantics { contentDescription = "Cancel the download of ${country.title}" },
+                ) { Text("Cancel") }
+            }
+            CountryMapStore.State.Ready -> TextButton(
+                onClick = { confirmsDelete = true },
+                modifier = Modifier.semantics { contentDescription = "Delete the map of ${country.title}" },
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) { Text("Delete") }
+        }
+    }
+    if (confirmsDelete) {
+        DeletionQuestion(
+            title = "Delete the map of ${country.title}?",
+            text = "This frees $size. Showing it again takes a new download.",
+            cancel = { confirmsDelete = false },
+            delete = {
+                confirmsDelete = false
+                store.delete(country)
+            },
+        )
+    }
+}
+
+/**
  * The [options], of which one is [chosen], as iOS's inline picker offers the units and the maps.
  */
 @Composable
@@ -202,10 +290,16 @@ private object GooglePage {
 }
 
 /**
+ * OpenStreetMap's copyright page, which its credit on the map and on the Licences page hands to the
+ * browser, as on iOS. LinksTest checks that the app names no other address.
+ */
+const val openStreetMapCopyright = "https://www.openstreetmap.org/copyright"
+
+/**
  * Hands a fixed address to the browser, as a link on iOS hands it to Safari. The app itself loads
  * nothing from these pages: only the browser does.
  */
-private fun Context.openInBrowser(address: String) {
+fun Context.openInBrowser(address: String) {
     try {
         startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address)))
     } catch (_: ActivityNotFoundException) {
@@ -219,7 +313,8 @@ private fun Context.openInBrowser(address: String) {
  */
 @Composable
 private fun LicencesPage(back: () -> Unit) {
-    val assets = LocalContext.current.assets
+    val context = LocalContext.current
+    val assets = context.assets
     val texts = remember { licences.map { licence -> licence.asset?.let { paragraphs(read(assets, it)) }.orEmpty() } }
     Page("Licences", back) {
         LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
@@ -227,6 +322,12 @@ private fun LicencesPage(back: () -> Unit) {
                 item { SectionHeader(licence.title, Modifier.padding(top = 8.dp)) }
                 licence.note?.let { note ->
                     item { Text(note, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
+                }
+                // Named as iOS names it, by the address without its scheme.
+                licence.link?.let { address ->
+                    item {
+                        LinkRow(address.substringAfter("://").removePrefix("www.")) { context.openInBrowser(address) }
+                    }
                 }
                 items(texts[index]) { paragraph ->
                     Text(

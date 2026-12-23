@@ -2,11 +2,11 @@
 <!-- What Android 12 and later back up to Google and move to a new phone: the settings, with the
      top speed of the day, and the saved journeys, which Marc's "B-d Ok" of 2026-12-10 sends into
      Google's backup of the phone, as they go into the iPhone's. Nothing else, such as the maps of
-     countries to come, which would take the backup past the 25 MB beyond which Auto Backup backs
-     up nothing at all. To Google only where the phone's screen lock encrypts the backup end to
-     end: on a phone without one, the backup leaves the app out. A device transfer does not pass
-     Google's servers, so it moves them either way. backup_rules.xml says the same for Android 9
-     to 11. -->
+     countries for OpenStreetMap, which lie in the no-backup files directory and can be downloaded
+     again: one would take the backup past the 25 MB beyond which Auto Backup backs up nothing at
+     all. To Google only where the phone's screen lock encrypts the backup end to end: on a phone
+     without one, the backup leaves the app out. A device transfer does not pass Google's servers,
+     so it moves them either way. backup_rules.xml says the same for Android 9 to 11. -->
 <data-extraction-rules>
     <cloud-backup disableIfNoEncryptionCapabilities="true">
         <include domain="sharedpref" path="settings.xml" />

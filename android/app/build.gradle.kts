@@ -125,9 +125,10 @@ dependencies {
 /**
  * The assets that the app takes from outside src/main/assets at build time, each from its one
  * source: App/OverviewMap.dat, the built-in overview that both apps draw on the online map
- * without internet and as the Outlines map; App/MapGlyphs, the label font of Outlines with its
- * licence, which MapLibre reads as asset://MapGlyphs/; and the open source notices that the AARs
- * of Google Play services carry.
+ * without internet and as the Outlines map; App/MapGlyphs, the label font of Outlines and
+ * OpenStreetMap with its licence, which MapLibre reads as asset://MapGlyphs/; App/CountryMaps.json,
+ * the list of the countries that Settings downloads for OpenStreetMap and the map server
+ * publishes; and the open source notices that the AARs of Google Play services carry.
  * Each such AAR holds third_party_licenses.txt, the notices one after another, each under a line
  * with its name, and third_party_licenses.json, which says where each starts and how long it is.
  * They come from the AARs that the build resolved and checked against
@@ -143,6 +144,10 @@ abstract class SharedAssets : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val glyphs: DirectoryProperty
 
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val countries: RegularFileProperty
+
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.NAME_ONLY)
     abstract val playServices: ConfigurableFileCollection
@@ -157,6 +162,7 @@ abstract class SharedAssets : DefaultTask() {
         File(folder, "licences").mkdirs()
         overview.get().asFile.copyTo(File(folder, "OverviewMap.dat"))
         glyphs.get().asFile.copyRecursively(File(folder, "MapGlyphs"))
+        countries.get().asFile.copyTo(File(folder, "CountryMaps.json"))
         File(folder, "licences/play-services.txt").writeText(notices(playServices.files.sortedBy { it.name }))
     }
 
@@ -197,6 +203,7 @@ androidComponents {
         val assets = tasks.register<SharedAssets>("${variant.name}SharedAssets") {
             overview = layout.projectDirectory.file("../../App/OverviewMap.dat")
             glyphs = layout.projectDirectory.dir("../../App/MapGlyphs")
+            countries = layout.projectDirectory.file("../../App/CountryMaps.json")
             // The AARs themselves, as Gradle fetched and checked them for this variant.
             playServices.from(
                 variant.runtimeConfiguration.incoming.artifactView {
@@ -210,7 +217,7 @@ androidComponents {
 }
 
 tasks.withType<Test>().configureEach {
-    // LicencesTest and MapsTest read the debug build's generated assets too.
+    // LicencesTest, MapsTest and CountryMapStoreTest read the debug build's generated assets too.
     val shared = tasks.named<SharedAssets>("debugSharedAssets").flatMap { it.output }
     inputs.dir(shared).withPropertyName("sharedAssets").withPathSensitivity(PathSensitivity.RELATIVE)
     jvmArgumentProviders += CommandLineArgumentProvider {
