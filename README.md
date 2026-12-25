@@ -4,16 +4,18 @@ A small native iOS app that shows how fast the device is moving and where it is 
 SwiftUI, CoreLocation, CoreMotion, MapKit and [MapLibre Native](https://maplibre.org). Under the
 speed a compass shows the direction of travel, with the altitude and whether altitude and speed are
 rising or falling, all from GPS. Start tracking draws the path taken on the map, also while the
-iPhone is locked, and keeps it in memory only. Settings chooses the unit and the map: Apple's,
-built-in outlines made from [Natural Earth](https://www.naturalearthdata.com) data, which is in the
-public domain, or OpenStreetMap for countries downloaded once and used offline. The OpenStreetMap
-data is © OpenStreetMap contributors, prepared by [Protomaps](https://protomaps.com). The label font
-is Noto Sans, under the SIL Open Font License.
+iPhone is locked, and Stop saves it as a journey on the iPhone or removes it. Settings chooses the
+unit and the map: Apple's, built-in outlines made from
+[Natural Earth](https://www.naturalearthdata.com) data, which is in the public domain, or
+OpenStreetMap for countries downloaded once and used offline. The OpenStreetMap data is
+© OpenStreetMap contributors, prepared by [Protomaps](https://protomaps.com). The label font is Noto
+Sans, under the SIL Open Font License.
 
 ## Privacy and support
 
-The app has no account, ads, analytics or tracking, and sends your location nowhere, as its
-[privacy policy](PRIVACY.md) explains. Questions and problems go to the [support page](SUPPORT.md).
+The app has no account, ads or analytics, sends your location nowhere and keeps the journeys you
+save on the iPhone, as its [privacy policy](PRIVACY.md) explains. Questions and problems go to the
+[support page](SUPPORT.md).
 
 ## Build
 
