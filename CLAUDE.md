@@ -213,10 +213,12 @@ credential.
 
 - **A release:** compile pushes must not deploy, so a release is a deliberate commit. Every release
   shows a new version, by Marc's word of 2026-11-07: first raise the last number of
-  `MARKETING_VERSION` by one, in an ordinary commit that goes through the gates. With HEAD pushed and
-  its gates green, write HEAD's hash to `release/testflight`, commit only that file as
-  `Release <MARKETING_VERSION> to TestFlight`, and push that commit alone. Xcode Cloud does not wait
-  for Actions: any change under `release/` on `main` deploys at once.
+  `MARKETING_VERSION` by one, or set the version that Marc names, as he named 1.2 on 2026-12-25
+  ("Make a bigger version change for this. Release it as 1.2"), in an ordinary commit that goes
+  through the gates. A version has three numbers, because the store job takes no other form, so his
+  1.2 is 1.2.0. With HEAD pushed and its gates green, write HEAD's hash to `release/testflight`,
+  commit only that file as `Release <MARKETING_VERSION> to TestFlight`, and push that commit alone.
+  Xcode Cloud does not wait for Actions: any change under `release/` on `main` deploys at once.
 - **The result:** run `ci/release-status.py` every 5 minutes. It needs no token and no window. Exit 0
   is green, 1 red, 2 no verdict yet. Green means Apple archived the build, not that it reached a
   phone, so also check the assistant's read-only mail search for App Store Connect mail about
