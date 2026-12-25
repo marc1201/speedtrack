@@ -7,10 +7,12 @@ Marc's decisions of 2026-11-12 are marked as his. The listing leads with train a
 which Marc named as the app's main use on 2026-11-12.
 
 The store job has set the listing since 2026-11-18 (store run 44329499449). Marc committed its
-workflow as ba7a8c7, then as 2d0eb8e, which allows his key's 12-character ID, and the
-1201-assistant session matched both to the text it reviewed. Marc raised the key's user from
-Marketing to App Manager on 2026-12-02 ("checked, it's App Manager only"), and the same key went on
-working: Apple answered the store job's first call with 200 that day (store run 46847972423).
+workflow as ba7a8c7, then as 2d0eb8e, which allows his key's 12-character ID, and the 1201-assistant
+session matched both to the text it reviewed. Marc raised the key's user from Marketing to App
+Manager on 2026-12-02 ("checked, it's App Manager only"), and the same key went on working: Apple
+answered the store job's first call with 200 that day (store run 46847972423). On 2026-12-25 Marc
+committed the workflow's third revision as a80b35f, which reads each build of the release run by its
+id, and its hash matched the text that the 1201-assistant session had accepted on 2026-12-03.
 
 ## Listing, English (U.S.)
 
@@ -90,8 +92,12 @@ app exactly.
   be able to push to the store". On 2026-12-02 he confirmed to the 1201-assistant session that it
   creates them and submits them on his command, with the key's role widened from Marketing to App
   Manager, and that App Review's mail to the key's user reaches him. To the speedtrack session he
-  confirmed the same day: "confirmed: create and submit on my command with App Manager, I release
-  by my own click." See `CLAUDE.md`. The job created 1.0.4 that day (store run 46865980951) and
-  wrote its listing, but both runs of his command to submit it stopped before any write, because
-  Apple's list of the release run's builds came without their values (store runs 46866249187 and
-  46917469015). He then submitted 1.0.4 by hand, as he reported on 2026-12-03.
+  confirmed the same day: "confirmed: create and submit on my command with App Manager, I release by
+  my own click." See `CLAUDE.md`. The job created 1.0.4 that day (store run 46865980951) and wrote
+  its listing, but both runs of his command to submit it stopped before any write, because Apple's
+  list of the release run's builds came without their values (store runs 46866249187 and
+  46917469015). He then submitted 1.0.4 by hand, as he reported on 2026-12-03. On 2026-12-25 he
+  asked for the next version in the App Store and named it: "Release it as 1.2", which is 1.2.0,
+  because the job takes a version of three numbers. The job created 1.2.0 that day and wrote its
+  listing (store run 51775473500), and on his command it submitted build 1.2.0 (19), made from the
+  release commit 2adf991, for App Review (store run 51781149447).
